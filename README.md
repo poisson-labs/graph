@@ -30,6 +30,7 @@ Python 3.11 and up. MIT.
 | `join` | one change from many reports of it |
 | `to_json`, `from_json`, `public` | one change per line of JSON; `public` is the form that may leave your side |
 | `poisson_upstream.testing` | the kit for adapter authors, below |
+| `poisson_upstream.sets` | change sets: the changes since your agent was last measured, as one frozen list of candidates, below |
 
 Three things worth knowing before you use it:
 
@@ -258,6 +259,170 @@ loaded = load_source(
 `polls` is the changes it holds (`poll` returns those in the interval asked for); `pushes` is
 `(body, changes)` pairs (any other body is rejected); `pins` and `evidences` are
 `(change key, answer)` pairs; `raises` is an exception that every call raises.
+
+## Change sets
+
+Between two points where your agent was measured, several things under it change. Before you pay
+to find out which one mattered, you need those changes as a fixed list. That list is a **change
+set**, and it lives in `poisson_upstream.sets`. Its names are public there and are not at the top
+of the package, so import the module:
+
+```python
+from poisson_upstream import sets
+```
+
+### What a set is
+
+A set covers one environment, from the last measurement (the **before point**) up to and
+including a **close**. It is a frozen value. It holds:
+
+| | |
+|---|---|
+| `candidates` | one per thing that moved and ended somewhere new. Three deploys of one service are one candidate, from the version that was measured to the last one, with the versions in between listed. A thing is a service together with a kind of change, so a service's code and its config are two things |
+| `rolled_back` | things that moved and ended at the version they were measured at. Listed, and not candidates |
+| `held` | changes the set cannot place, each with the reason: its time is only approximate and crosses one end of the set (`straddles_close`, `straddles_before`), or its order against another change to the same thing cannot be known (`order_unknown`). Listed, and not candidates |
+| `gaps` | what was not heard: for each source you expected, the stretches of the set it did not vouch for, and why (`not_polled`, `error`, `push_only`) |
+| `refusals` | per source, how many reported records were refused and so are not in the set |
+| `conflicts` | where two sources disagreed about a change the set lists |
+| `id` | a short name for the set, made from its two ends and what it lists. A check records it as the thing it tested |
+
+Each candidate also says which of its two ends can be pinned for a replay (`pinnable`), where its
+chain has a missing link (`breaks`: a change in between was not reported), whether any of its
+steps took effect before the last measurement and was not measured (`late`), and whether any
+step's time is only approximate (`approximate`).
+
+A set decides nothing about your agent. It computes no statistic, applies no policy and starts no
+check. It says what the candidates are and what you did not hear.
+
+### The two functions
+
+**`close_time`** says when the set that follows the last measurement stops taking changes:
+
+```python
+close = sets.close_time(reports, environment="production", before=last,
+                        quiet=timedelta(minutes=10), longest_wait=timedelta(hours=1))
+```
+
+It returns a `Close` (a time, and the rule that set it), or `None` when no change has opened a
+set. A set closes once no change has taken effect for the quiet period, or at the longest wait
+after its first change, whichever comes first. The quiet period runs between the times changes
+took effect, not the times their reports arrived. A change whose time is only approximate never
+opens a set and never moves its close.
+
+**`build`** makes the set:
+
+```python
+change_set = sets.build(reports, environment="production", before=last, close=close,
+                        approximate_within=timedelta(minutes=2),
+                        intakes=intakes, sources=expected)
+```
+
+`approximate_within` is how far off you take an approximate time to be, either side. `sources` is
+the `SourceInfo` of every source you expected to hear from, and `intakes` is every intake you
+hold. Both are required, so a set never says "no gaps" by default: pass neither and you have said
+you expected no one.
+
+Around them: `environments(reports)` lists the environments your reports name, so you can build
+one set for each; `next_before(change_set)` gives the before point for the set after this one;
+`to_json` and `from_json` write and read a set; and `public(change_set)` is the form that may
+leave your side, with every source's findings emptied.
+
+### What you must hold
+
+The module reads no clock and keeps no store. Every one of these is yours:
+
+- **The clock.** `close_time` returns a time. Compare it to your own clock, wait, ask again with
+  whatever has arrived since, and call `build` only once that time has passed. The module cannot
+  check that you waited. If one of your sources is slow to report, wait longer before you build.
+- **The quiet period and the longest wait.** Your project sets both. Neither has a default, and
+  the longest wait may not be shorter than the quiet period. The same goes for
+  `approximate_within`.
+- **The last measurement.** A `BeforePoint`: when the agent was last measured, a name for that
+  measurement, and the version each thing was measured at, where you know it. The first one may
+  know nothing. After that, take it from `next_before(change_set)` and keep it until the next
+  set. When a full run measures everything again, build the close yourself:
+  `sets.Close(at=<the run's time>, by="measurement", quiet=None, longest_wait=None)`.
+- **Every report, every time.** Pass every report your sources gave you to every call, straight
+  from the sources: never an earlier join's changes and never the changes inside a set. A change
+  reported after its set was built is picked up by the next set, marked `late`, as long as the
+  last measurement knows that thing's version.
+- **The sets you have built.** A set is a value; once a check has started on it, keep it as it
+  is. Nothing in the module alters a set or keeps one for you.
+- **What is on policy.** The module tests every change you give it. Leave out the kinds and
+  environments your project does not check, and keep your own record of what you left out.
+
+### One worked example
+
+Pricing is deployed twice, by two different sources. Search is deployed and then rolled back.
+
+```python
+from datetime import UTC, datetime, timedelta
+
+from poisson_upstream import Change, Scope, Sighting, SourceInfo, sets
+
+
+def deploy(service, before, after, minute, *, source, event):
+    return Change(
+        service=service, kind="code_deploy", environment="production",
+        before=before, after=after,
+        scope=Scope(fraction=1.0, random=None), pinnable=frozenset(),
+        sightings=(
+            Sighting(source=source, id=event, precision="exact", evidence=None,
+                     effective_at=datetime(2026, 11, 12, 14, minute, tzinfo=UTC)),
+        ),
+    )
+
+
+# Every report you hold, as the sources gave them (the changes of your intakes).
+reports = [
+    deploy("pricing", "v0", "v1", 5, source="git", event="push-1"),
+    deploy("pricing", "v1", "v2", 12, source="hud", event="dep-7"),
+    deploy("search", "s0", "s1", 8, source="git", event="push-2"),
+    deploy("search", "s1", "s0", 14, source="git", event="push-3"),
+]
+
+# The last measurement: a full run at 14:00, against pricing v0 and search s0.
+last = sets.BeforePoint(
+    at=datetime(2026, 11, 12, 14, 0, tzinfo=UTC),
+    ref="run-0412",
+    measured=(
+        sets.Measured(service="pricing", kind="code_deploy", version="v0"),
+        sets.Measured(service="search", kind="code_deploy", version="s0"),
+    ),
+)
+
+close = sets.close_time(reports, environment="production", before=last,
+                        quiet=timedelta(minutes=10), longest_wait=timedelta(hours=1))
+close.at    # 14:24: ten quiet minutes after the last change, at 14:14
+close.by    # "quiet"
+
+# Your own clock passes 14:24 and nothing new has arrived. Now build the set. You expected to
+# hear from git and you hold no intake from it here, so the set will say so.
+git = SourceInfo(name="git", kinds=frozenset({"code_deploy"}), modes=frozenset({"poll"}),
+                 precision="exact", pins=False, judges=False)
+change_set = sets.build(reports, environment="production", before=last, close=close,
+                        approximate_within=timedelta(minutes=2), intakes=[], sources=[git])
+
+(candidate,) = change_set.candidates
+candidate.service, candidate.before, candidate.after   # ("pricing", "v0", "v2")
+candidate.versions                                      # ("v1",): the version in between
+candidate.sources                                       # ("git", "hud")
+
+(rolled,) = change_set.rolled_back
+rolled.service, rolled.version                          # ("search", "s0"): back where it was
+
+(gap,) = change_set.gaps
+gap.source, gap.why                                     # ("git", "not_polled"), 14:00 to 14:24
+
+change_set.id                                           # 16 characters; what a check records
+text = sets.to_json(sets.public(change_set))            # the form that may leave your side
+
+# The before point for the next set: at 14:24, named by this set's id, pricing now at v2.
+last = sets.next_before(change_set)
+```
+
+One candidate comes out, so one thing is tested: pricing, from `v0` to `v2`. Search is listed as
+rolled back and is not tested, because it ended where it was measured.
 
 ## Development
 
