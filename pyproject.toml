@@ -1,0 +1,54 @@
+[build-system]
+requires = ["hatchling>=1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "poisson-upstream"
+version = "0.0.0"
+description = "What changed under your agent, from every change source: one frozen change record, the interface a change source implements, and how reports of the same change become one record."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Poisson Labs", email = "work@poissonlabs.ai" }]
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+# The core depends on the standard library only (the spec's section 2), and on no other Poisson
+# package. tests/test_cs1_imports.py holds it to that.
+dependencies = []
+
+[project.optional-dependencies]
+# Floors, not pins: the versions the frozen suite was first collected and run on.
+dev = [
+    "pytest>=9.2.0",
+    "hypothesis>=6.170.15",
+    "mypy>=2.4.1",
+    "ruff>=0.17.4",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/poisson_upstream"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["I", "E501", "E702", "E731", "B905"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src"]
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The tests load sources by import path from the test tree (`tests.outside.acme:AcmeDeploys`),
+# which needs the repository root on the import path, for `python -m pytest` and a bare `pytest`.
+pythonpath = ["."]
