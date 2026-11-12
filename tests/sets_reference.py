@@ -11,17 +11,20 @@ a real set, so the two can be compared.
 Clarity over speed: every node is worked out from scratch, ties are settled by trying every
 order, and nothing is cached.
 
-Where the spec does not settle a case, `Unspecified` is raised and the generated tests skip that
-example (ruled 2026-11-12: no test is frozen on these until each is ruled). The cases:
+The five cases first left untested were ruled on 2026-11-12, after the first freeze (the spec's
+amendment, "Ruled after the freeze"), and are worked out here as ruled:
 
-- (a) an approximate change whose uncertainty crosses both the before point and the close;
-- (b) two approximate changes of one node that land in the same place in its chain, unless both
-  are placed by time at different times; and two candidates for the anchor at one instant when
-  one of them is approximate, or both are;
-- (c) a same-instant tie that the versions do not settle, when one of its changes also has a
-  precise sighting at another instant, or when the anchor is inside it.
+- (a) an approximate change whose uncertainty crosses both the before point and the close is held,
+  `straddles_close`;
+- (b) approximate changes of one node that land in one place of its chain are all held,
+  `order_unknown`, unless all were placed by time at different times; two that would both be the
+  first, late, step are one place; between a precise and an approximate candidate for the anchor
+  at one instant, the precise one;
+- (c) an unsettled tie cuts its changes' runs at its instant, and an anchor inside an unsettled tie
+  leaves the node with no anchor.
 
-(d) and (e) of the same ruling are about intakes and `BeforePoint.measured` and do not reach here.
+(d) and (e) are about intakes and `BeforePoint.measured` and do not reach here. `Unspecified` is
+kept for any case a later reading finds unsettled; nothing raises it now.
 """
 
 from __future__ import annotations
@@ -120,35 +123,20 @@ def precise_steps(changes: list[Any]) -> Precise:
             unsettled.append((instant, frozenset(c.key for c, _ in members)))
             entries.extend((c, ss, index) for c, ss in members)
 
-    runs: list[tuple[Any, list[Any], set[int]]] = []
+    # (c) as ruled: an unsettled tie cuts its changes' runs at its instant, so a run never
+    # continues into or out of one.
+    runs: list[tuple[Any, list[Any], int | None]] = []
     for change, sightings, tie in entries:
-        if runs and runs[-1][0].key == change.key:
+        if runs and runs[-1][0].key == change.key and tie is None and runs[-1][2] is None:
             runs[-1][1].extend(sightings)
-            if tie is not None:
-                runs[-1][2].add(tie)
         else:
-            runs.append((change, list(sightings), set() if tie is None else {tie}))
+            runs.append((change, list(sightings), tie))
 
     steps = []
-    for change, sightings, ties in runs:
+    for change, sightings, tie in runs:
         first = min(sightings, key=sighting_order)
-        if len(ties) > 1:
-            raise Unspecified("(c) one step spans two unsettled ties")
-        steps.append(RStep(change=change, at=first.effective_at, precision=first.precision,
-                           tied=next(iter(ties)) if ties else None))
+        steps.append(RStep(change=change, at=first.effective_at, precision=first.precision, tied=tie))
     return Precise(steps=steps, unsettled=unsettled)
-
-
-def unsettled_reaches_elsewhere(changes: list[Any], found: Precise) -> bool:
-    """(c): a change in an unsettled tie also has a precise sighting at another instant, so
-    the arbitrary order inside the tie would decide how its steps are cut."""
-    for instant, keys in found.unsettled:
-        for change in changes:
-            if change.key in keys and any(
-                s.precision in PRECISE and s.effective_at != instant for s in change.sightings
-            ):
-                return True
-    return False
 
 
 # --- §5.3, and the anchor ruling of 2026-11-12 for approximate changes ------------------------
@@ -168,7 +156,8 @@ def find_anchor(
     """The last earlier step that set the node to the measured version. Given approximate
     changes, one whose whole uncertainty is at or before the before point counts, at its own
     time: that is the anchor an approximate change is placed against. Given none, it is §5.3's
-    anchor for precise steps."""
+    anchor for precise steps. As ruled for (b) and (c): at one instant a precise step comes
+    before an approximate change, and an anchor inside an unsettled tie is no anchor."""
     found: list[tuple[datetime, int, Anchor]] = []
     for i, step in enumerate(precise):
         if step.at <= before_at and step.change.after == measured:
@@ -181,10 +170,11 @@ def find_anchor(
         return None
     latest = max(when for when, _, _ in found)
     last = [entry for entry in found if entry[0] == latest]
-    if len(last) > 1 and any(kind == 1 for _, kind, _ in last):
-        raise Unspecified("(b) two candidates for the anchor at one instant, one approximate")
-    if len(last) > 1:  # two precise steps at one instant: the later in the settled order
-        return max((entry[2] for entry in last), key=lambda a: a.index if a.index is not None else -1)
+    precise_last = [entry[2] for entry in last if entry[1] == 0]
+    if precise_last:  # the later in the settled order
+        chosen = max(precise_last, key=lambda a: a.index if a.index is not None else -1)
+        assert chosen.index is not None
+        return None if precise[chosen.index].tied is not None else chosen
     return last[0][2]
 
 
@@ -204,15 +194,7 @@ def work_out_node(
 ) -> NodeResult:
     precise_changes = [c for c in changes if not is_approximate(c)]
     approximates = sorted((c for c in changes if is_approximate(c)), key=lambda c: (c.effective_at, c.key))
-    found = precise_steps(precise_changes)
-    if found.unsettled and unsettled_reaches_elsewhere(precise_changes, found):
-        if any(instant <= close_at for instant, _ in found.unsettled) or any(
-            s.precision in PRECISE and s.effective_at <= close_at
-            for c in precise_changes if any(c.key in keys for _, keys in found.unsettled)
-            for s in c.sightings
-        ):
-            raise Unspecified("(c) an unsettled tie whose changes have sightings elsewhere")
-    steps = found.steps
+    steps = precise_steps(precise_changes).steps
 
     # Which precise steps are in the set: late ones (§5.3, whose anchor is precise only) and
     # those in (before_at, close_at] (§5.2).
@@ -223,8 +205,6 @@ def work_out_node(
         anchor = find_anchor(steps, approximates, before_at=before_at, measured=measured, width=width)
     late: list[int] = []
     if precise_anchor is not None and precise_anchor.index is not None:
-        if steps[precise_anchor.index].tied is not None:
-            raise Unspecified("(c) the anchor is inside an unsettled tie")
         late = [i for i, s in enumerate(steps) if s.at <= before_at and i > precise_anchor.index]
     inside = [i for i, s in enumerate(steps) if before_at < s.at <= close_at]
     chain_precise = [steps[i] for i in late + inside]
@@ -243,7 +223,7 @@ def work_out_node(
         elif lo > before_at and lo <= close_at < hi:
             held.append((change, "straddles_close"))
         elif lo <= before_at and hi > close_at:
-            raise Unspecified("(a) the uncertainty crosses both the before point and the close")
+            held.append((change, "straddles_close"))  # (a) as ruled
         elif lo > close_at:
             continue  # later
         else:
@@ -260,8 +240,9 @@ def work_out_node(
             elif crosses_before:
                 held.append((change, "straddles_before"))
             # else: earlier; not listed
-    if len(late_approximate) > 1:
-        raise Unspecified("(b) two approximate changes of one node both first in its chain")
+    if len(late_approximate) > 1:  # (b) as ruled: one place, so all held
+        held.extend((step.change, "order_unknown") for step in late_approximate)
+        late_approximate = []
 
     # §5.5's first two rows, the second as the amendment of 2026-11-12 replaces it.
     placed: dict[int, list[tuple[datetime, bool, RStep]]] = {}
@@ -294,7 +275,8 @@ def work_out_node(
         if len(here) > 1:
             times = [t for t, _, _ in here]
             if not all(by_time for _, by_time, _ in here) or len(set(times)) != len(times):
-                raise Unspecified("(b) two approximate changes in one place of a chain")
+                held.extend((step.change, "order_unknown") for _, _, step in here)  # (b) as ruled
+                here = []
             here = sorted(here, key=lambda entry: entry[0])
         chain.extend(step for _, _, step in here)
         if k < len(chain_precise):
@@ -449,10 +431,7 @@ def close_time(
     times: list[datetime] = []
     for node, node_changes in nodes.items():
         precise_changes = [c for c in node_changes if not is_approximate(c)]
-        found = precise_steps(precise_changes)
-        if found.unsettled and unsettled_reaches_elsewhere(precise_changes, found):
-            raise Unspecified("(c) an unsettled tie whose changes have sightings elsewhere")
-        steps = found.steps
+        steps = precise_steps(precise_changes).steps
         m = measured.get(node)
         anchor = None
         if m is not None:
@@ -461,8 +440,6 @@ def close_time(
             if step.at > before_at:
                 times.append(step.at)
             elif anchor is not None and anchor.index is not None:
-                if steps[anchor.index].tied is not None:
-                    raise Unspecified("(c) the anchor is inside an unsettled tie")
                 if i > anchor.index:
                     times.append(before_at)
     if not times:

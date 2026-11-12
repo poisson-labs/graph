@@ -308,7 +308,7 @@ def test_cs4_54_no_set_lists_the_previous_set_s_steps_again(changes: list[Any], 
                 if s.change.key in listed_before:
                     assert s.at > first.close.at, "a change of one set's chain is in the next only by a step of its own"
         hard = {h.change.key for h in first.held if h.reason != "straddles_close"}
-        assert not hard & {s.change.key for c in second.candidates for s in c.steps}
+        assert not hard & {s.change.key for c in second.candidates for s in c.steps if s.at <= first.close.at}
 
 
 # --- CS4.40 and CS4.41 over generated histories ----------------------------------------------------------
@@ -342,13 +342,13 @@ def test_cs4_40_a_later_sighting_of_a_frozen_set_s_change(changes: list[Any], me
     assert sh.summary(nxt) == sh.listed(expected)
     assert sets.to_json(s) == text
     node_changes = [x for x in pu.join(more).changes if (x.service, x.kind, x.environment) == (c.service, c.kind, c.environment)]
-    # "Unless a different version followed": followed the change at its earliest precise sighting,
+    # "Unless a different version followed": at or after the change's earliest precise sighting,
     # which the late sighting itself may have moved earlier.
     joined_c = next(x for x in node_changes if x.key == c.key)
     precise_times = [si.effective_at for si in joined_c.sightings if si.precision != "approximate"]
     earliest = min(precise_times) if precise_times else joined_c.effective_at - gen.WIDTH
-    others_after = any(x.key != c.key and any(si.effective_at > earliest for si in x.sightings) for x in node_changes)
-    if not others_after:
+    others_after = any(x.key != c.key and any(si.effective_at >= earliest for si in x.sightings) for x in node_changes)
+    if not others_after and (c.service, c.kind) in versions:  # CS4.40 as ruled 2026-11-12
         assert (c.service, c.kind) not in [(x.service, x.kind) for x in nxt.candidates]
     rebuilt_expected = settled(lambda: ref.build(more, environment=sh.ENV, before_at=s.before.at, measured=sh.versions_of(s.before),
                                                  close_at=s.close.at, width=gen.WIDTH))

@@ -4,8 +4,8 @@ Intakes are built directly, so each test chooses what a source covered, whether 
 and what was refused. The set is (0, 30] in minutes from 14:00 UTC. A gap is written [since,
 until): the source vouched for nothing in it.
 
-Not tested until ruled (2026-11-12, (d)): refusals from an intake whose source is not in
-`sources`. Every intake here is from a source the caller named.
+Refusals from an intake whose source is not in `sources` are counted (ruled 2026-11-12, after
+the first freeze, (d)).
 
 Frozen by Session A; Session B changes none.
 """
@@ -168,6 +168,14 @@ def test_cs4_44_a_rejected_push_is_counted_as_one_refused_record() -> None:
     rejected = sh.intake("hud", refused=["the request failed verification"])
     made = sh.build([ch("v0", "v1", 5)], intakes=[rejected], sources=[pushy])
     assert [(r.source, r.count) for r in made.refusals] == [("hud", 1)]
+
+
+def test_cs4_44_refusals_from_a_source_not_named_are_counted() -> None:
+    # Ruled 2026-11-12, (d): a refused record is a reported change the set does not hold.
+    intakes = [sh.intake("otel", refused=["one", "two"]), sh.intake("git", covered=(at(0), at(30)))]
+    made = sh.build([ch("v0", "v1", 5)], intakes=intakes, sources=[GIT])
+    assert [(r.source, r.count) for r in made.refusals] == [("otel", 2)]
+    assert [g.source for g in made.gaps] == []
 
 
 def test_cs4_44_no_refusal_no_entry() -> None:

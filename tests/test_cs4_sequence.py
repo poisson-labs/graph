@@ -10,7 +10,8 @@ embedded changes (the ruling of 2026-11-12 on CS4.1).
 CS4.6 holds for every function but `public` (ruled 2026-11-12): `public(s)` is the form of `s`
 that may leave the customer's side, and keeps its id by design (CS4.49).
 
-CS4.41 is read as ruled on 2026-11-12: the next set lists a change reported late wherever CS4.20
+CS4.40 is read as ruled on 2026-11-12: no candidate where `next_before(s)` knows the node's
+version. CS4.41 is read as ruled on 2026-11-12: the next set lists a change reported late wherever CS4.20
 makes it late, and a change superseded inside the earlier set, or to a node no before point
 knows, is listed by no set.
 
@@ -246,6 +247,23 @@ def test_cs4_40_a_sighting_that_moves_the_step_after_the_before_point_lists_the_
     assert entry.version == "v1"
     assert [sh.step_tuple(st) for st in entry.steps] == [(c1.key, at(40), "exact", False)]
     assert entry.versions == ()
+
+
+def test_cs4_40_where_the_next_before_point_forgot_the_node_a_moved_step_is_a_candidate() -> None:
+    # CS4.40 as ruled 2026-11-12: the claim holds where next_before(s) knows the node's version.
+    # Here an approximate change near the step links nowhere and is held, so the node is
+    # forgotten; a better-timed sighting moves the step into the next set, which tests it from
+    # the change's own before (§5.4).
+    c1 = ch("v0", "v1", 5, source="git", precision="minute")
+    unplaced = approx("v7", "v8", 6)
+    s = first_set([c1, unplaced], {PRICING: "v0"})
+    assert [h.reason for h in s.held] == ["order_unknown"] and len(s.candidates) == 1
+    assert PRICING not in sh.versions_of(S().next_before(s))
+    better = ch("v0", "v1", 40, source="hud", precision="exact")
+    nxt = then(s, [c1, unplaced, better])
+    (candidate,) = nxt.candidates
+    assert (candidate.before, candidate.after) == ("v0", "v1")
+    assert [sh.step_tuple(st) for st in candidate.steps] == [(c1.key, at(40), "exact", False)]
 
 
 # --- CS4.41 ---------------------------------------------------------------------------------------

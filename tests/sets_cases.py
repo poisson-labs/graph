@@ -523,6 +523,76 @@ def an_approximate_change_overlapping_an_approximate_anchor_is_held() -> Case:
     return Case([away, back], {"held": [(away.key, "order_unknown")]}, before={PRICING: "v0"})
 
 
+# --- the five cases ruled after the first freeze, 2026-11-12 ---------------------------------------
+
+
+@case("CS4.31")
+def approximate_crossing_both_ends_is_held_as_straddling_the_close() -> Case:
+    # (a): a twenty-minute width, so the uncertainty 15 +- 20 crosses both 0 and 30.
+    a = approx("v0", "v1", 15)
+    return Case([a], {"held": [(a.key, "straddles_close")]}, before={PRICING: "v0"}, width=timedelta(minutes=20))
+
+
+@case("CS4.53", "CS4.31")
+def two_approximate_changes_placed_in_one_place_are_both_held() -> Case:
+    # (b): both link after the precise step at 15 and before nothing, so they share a place.
+    p = ch("v0", "v1", 15)
+    a1 = approx("v1", "v2", 14)
+    a2 = approx("v1", "v3", 16)
+    return Case(
+        [a2, p, a1],
+        {"candidates": [dict(after="v1", steps=steps((p, 15)))],
+         "held": [(a1.key, "order_unknown"), (a2.key, "order_unknown")]},
+        before={PRICING: "v0"},
+    )
+
+
+@case("CS4.31")
+def two_approximate_changes_at_one_time_in_one_place_are_both_held() -> Case:
+    a1 = approx("v0", "v1", 15)
+    a2 = approx("v0", "v2", 15)
+    held = sorted([a1, a2], key=lambda c: c.key)
+    return Case([a1, a2], {"held": [(c.key, "order_unknown") for c in held]}, before={PRICING: "v0"})
+
+
+@case("CS4.31")
+def two_approximate_changes_placed_by_time_at_different_times_go_in_time_order() -> Case:
+    a1 = approx("v0", "v1", 10)
+    a2 = approx("v1", "v2", 20)
+    return Case([a2, a1], {"candidates": [dict(after="v2", steps=steps((a1, 10, "approximate"), (a2, 20, "approximate")))]},
+                before={PRICING: "v0"})
+
+
+@case("CS4.31", "CS4.32")
+def two_approximate_changes_that_would_both_be_the_first_late_step_are_both_held() -> Case:
+    a1 = approx("v0", "v1", -5)
+    a2 = approx("v0", "v2", -10)
+    return Case([a1, a2], {"held": [(a2.key, "order_unknown"), (a1.key, "order_unknown")]}, before={PRICING: "v0"})
+
+
+@case("CS4.30")
+def an_unsettled_tie_cuts_its_changes_runs() -> Case:
+    # (c): X is seen at 5 to the minute and at 40 exactly; at 40 it ties with Y and the versions do
+    # not settle the tie. Cut at the tie, X's step in the set stays at 5.
+    x_early = ch("v0", "v1", 5, source="git", precision="minute")
+    x_tied = ch("v0", "v1", 40, source="otel")
+    y_tied = ch("v0", "v2", 40, source="hud")
+    return Case(
+        [x_tied, y_tied, x_early],
+        {"candidates": [dict(before="v0", after="v1", steps=steps((x_early, 5, "minute")))]},
+        before={PRICING: "v0"},
+    )
+
+
+@case("CS4.20")
+def an_anchor_inside_an_unsettled_tie_is_no_anchor() -> Case:
+    # (c): the last change to v1 ties with another at -10, so nothing after it is late.
+    x = ch("v0", "v1", -10, source="git")
+    y = ch("v0", "v2", -10, source="hud")
+    after = ch("v1", "v3", -5)
+    return Case([x, y, after], {}, before={PRICING: "v1"})
+
+
 def all_cases() -> list[tuple[str, Case]]:
     return [(name, make()) for name, make in CASES.items()]
 

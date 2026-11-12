@@ -245,6 +245,20 @@ def test_cs4_11_measured_holds_one_entry_per_service_and_kind() -> None:
     assert len(one("BeforePoint", measured=other_kind).measured) == 2
 
 
+def test_cs4_11_measured_given_out_of_order_is_held_in_order() -> None:
+    # Ruled 2026-11-12, (e): sorted by service, then kind; not refused.
+    sets = S()
+    entries = [
+        sets.Measured(service="search", kind="code_deploy", version="s0"),
+        sets.Measured(service="pricing", kind="config", version="c0"),
+        sets.Measured(service="pricing", kind="code_deploy", version="v0"),
+    ]
+    given = one("BeforePoint", measured=tuple(entries))
+    assert [(m.service, m.kind) for m in given.measured] == [
+        ("pricing", "code_deploy"), ("pricing", "config"), ("search", "code_deploy")]
+    assert given == one("BeforePoint", measured=tuple(sorted(entries, key=lambda m: (m.service, m.kind))))
+
+
 def test_cs4_11_a_before_point_may_know_nothing() -> None:
     assert one("BeforePoint", measured=()).measured == ()
 

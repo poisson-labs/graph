@@ -320,6 +320,20 @@ def test_cs4_30_a_tie_the_links_do_not_settle_holds_the_node(name: str) -> None:
         assert built(name, changes=list(order))[1] == made
 
 
+def test_cs4_30_an_unsettled_tie_cuts_its_changes_runs_at_its_instant() -> None:
+    # Ruled 2026-11-12, (c).
+    c, made = check("an_unsettled_tie_cuts_its_changes_runs")
+    for order in itertools.permutations(c.changes):
+        assert built("an_unsettled_tie_cuts_its_changes_runs", changes=list(order))[1] == made
+
+
+def test_cs4_20_an_anchor_inside_an_unsettled_tie_is_no_anchor() -> None:
+    # Ruled 2026-11-12, (c): nothing earlier is late, and nothing opens a set.
+    c, made = check("an_anchor_inside_an_unsettled_tie_is_no_anchor")
+    assert made.candidates == () and made.held == ()
+    assert sh.close_time(c.changes, before=sh.before_point(c.before)) is None
+
+
 def test_cs4_30_a_tie_is_never_settled_by_key() -> None:
     # Whichever of the two afters sorts first by key, neither is named as the last version.
     for afters in (("v1", "v2"), ("v2", "v1"), ("x9", "a0")):

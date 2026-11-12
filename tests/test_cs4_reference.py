@@ -78,8 +78,8 @@ def test_reference_never_lists_a_set_s_steps_again_in_the_next(changes: list[Any
                     assert when > close_a[0], "a step of one set is listed again by the next"
         held_hard = {k for k, why in first["held"] if why != "straddles_close"}
         for entry in second["candidates"]:
-            for k, _, _, _ in entry["steps"]:
-                assert k not in held_hard
+            for k, when, _, _ in entry["steps"]:
+                assert k not in held_hard or when > close_a[0], "a held change is a candidate without a step of its own"
 
 
 @given(gen.history(), gen.measured_at_start())
