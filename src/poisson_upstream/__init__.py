@@ -1,5 +1,82 @@
 """Poisson Upstream: what changed under your agent, from every change source.
 
-Nothing is built yet. This file exists so that `import poisson_upstream` succeeds and the frozen
-tests of the change record and the source interface fail on missing behaviour, not on collection.
+One frozen change record, the interface a change source implements, how a source is found by
+its import path, how reports of the same change become one record, and the JSON form. The kit an
+adapter author runs against their own source is `poisson_upstream.testing`; it is not imported
+here.
+
+The core is the standard library only. It makes no network call, reads no key and no
+environment variable, and imports no source it was not asked for by name.
 """
+
+from __future__ import annotations
+
+from ._join import Conflict, Joined, join
+from ._json import from_json, public, to_json
+from ._record import (
+    CHANGE_FORMAT,
+    CHANGE_SOURCE_INTERFACE_VERSION,
+    KINDS,
+    PIN_KINDS,
+    PRECISIONS,
+    SIDES,
+    Change,
+    ChangeError,
+    Evidence,
+    InstrumentError,
+    InvalidChange,
+    NewerFormat,
+    Pin,
+    Rejected,
+    Scope,
+    Sighting,
+    UnknownSource,
+)
+from ._source import (
+    ChangeSource,
+    Intake,
+    LoadedSource,
+    Refused,
+    SourceInfo,
+    load_source,
+    run_evidence,
+    run_pin,
+    run_poll,
+    run_receive,
+)
+
+__all__ = [
+    "CHANGE_FORMAT",
+    "CHANGE_SOURCE_INTERFACE_VERSION",
+    "KINDS",
+    "PIN_KINDS",
+    "PRECISIONS",
+    "SIDES",
+    "Change",
+    "ChangeError",
+    "ChangeSource",
+    "Conflict",
+    "Evidence",
+    "InstrumentError",
+    "Intake",
+    "InvalidChange",
+    "Joined",
+    "LoadedSource",
+    "NewerFormat",
+    "Pin",
+    "Rejected",
+    "Refused",
+    "Scope",
+    "Sighting",
+    "SourceInfo",
+    "UnknownSource",
+    "from_json",
+    "join",
+    "load_source",
+    "public",
+    "run_evidence",
+    "run_pin",
+    "run_poll",
+    "run_receive",
+    "to_json",
+]
