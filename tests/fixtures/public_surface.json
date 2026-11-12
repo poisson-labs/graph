@@ -1,0 +1,70 @@
+{
+  "interface_version": 1,
+  "format": "poisson.change/1",
+  "names": [
+    "CHANGE_SOURCE_INTERFACE_VERSION", "CHANGE_FORMAT", "KINDS", "PRECISIONS", "SIDES", "PIN_KINDS",
+    "Change", "Sighting", "Scope", "Evidence", "Pin", "ChangeSource", "SourceInfo", "Intake",
+    "Refused", "Joined", "Conflict", "LoadedSource", "load_source", "run_poll", "run_receive",
+    "run_pin", "run_evidence", "join", "to_json", "from_json", "public", "ChangeError",
+    "InvalidChange", "InstrumentError", "Rejected", "UnknownSource", "NewerFormat"
+  ],
+  "testing_names": ["ScriptedSource", "check_source", "Report", "Failure"],
+  "kinds": ["code_deploy", "model", "prompt", "tool_schema", "index", "memory", "flag", "config"],
+  "precisions": ["exact", "minute", "approximate"],
+  "sides": ["before", "after"],
+  "pin_kinds": ["image", "commit", "snapshot", "variant", "hash", "recording"],
+  "modes": ["poll", "push"],
+  "during": ["describe", "poll", "receive", "pin", "evidence"],
+  "fields": {
+    "Scope": ["fraction", "random"],
+    "Evidence": ["word", "detail"],
+    "Sighting": ["source", "id", "effective_at", "precision", "evidence"],
+    "Pin": ["side", "kind", "ref"],
+    "Change": ["service", "kind", "environment", "before", "after", "scope", "pinnable", "sightings"],
+    "SourceInfo": ["name", "kinds", "modes", "precision", "pins", "judges"],
+    "Intake": ["source", "changes", "refused", "error", "covered"],
+    "Refused": ["reason", "invariant"],
+    "Joined": ["changes", "conflicts"],
+    "Conflict": ["key", "field", "values", "sources"],
+    "LoadedSource": ["info", "source"],
+    "Report": ["passed", "failed", "skipped"],
+    "Failure": ["check", "reason"]
+  },
+  "derived": {
+    "Change": ["key", "effective_at", "precision", "sources"]
+  },
+  "instrument_error_carries": ["source", "during"],
+  "protocol_methods": {
+    "describe": [],
+    "poll": ["since", "until"],
+    "receive": ["headers", "body"],
+    "pin": ["change", "side"],
+    "evidence": ["change"]
+  },
+  "signatures": {
+    "load_source": {"positional": ["spec"], "keyword_only": ["settings"]},
+    "run_poll": {"positional": ["source"], "keyword_only": ["since", "until"]},
+    "run_receive": {"positional": ["source"], "keyword_only": ["headers", "body"]},
+    "run_pin": {"positional": ["source"], "keyword_only": ["change", "side"]},
+    "run_evidence": {"positional": ["source"], "keyword_only": ["change"]},
+    "join": {"positional": ["changes"], "keyword_only": []},
+    "to_json": {"positional": ["change"], "keyword_only": []},
+    "from_json": {"positional": ["text"], "keyword_only": []},
+    "public": {"positional": ["change"], "keyword_only": []}
+  },
+  "testing_signatures": {
+    "ScriptedSource": {
+      "positional": [],
+      "keyword_only": ["info", "polls", "pushes", "pins", "evidences", "raises"]
+    },
+    "check_source": {"positional": ["loaded"], "keyword_only": ["sample_push", "window", "markers"]}
+  },
+  "errors": {
+    "ChangeError": ["Exception"],
+    "InvalidChange": ["ChangeError", "ValueError"],
+    "InstrumentError": ["ChangeError"],
+    "Rejected": ["ChangeError"],
+    "UnknownSource": ["ChangeError"],
+    "NewerFormat": ["ChangeError"]
+  }
+}
