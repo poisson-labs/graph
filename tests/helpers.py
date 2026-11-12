@@ -4,8 +4,9 @@ Everything here reaches `poisson_upstream` through attribute lookups made when a
 when a module is imported, so a missing name fails the test that needs it and nothing fails at
 collection.
 
-Readings this suite was frozen under, each raised to Taylor as a yes/no in the session record
-(vault, change-attribution/log/cs1-a/README.md). A "no" to one changes the lines named here:
+Readings this suite was frozen under. Each was raised to Taylor as a yes/no and ruled yes on
+2026-11-12; they are in the spec's "Rulings, 2026-11-12, on Session A's yes/nos" and in the session
+record (vault, change-attribution/log/cs1-a/README.md). The lines each one rests on:
 
 - `handle`: the `run_*` functions and `check_source` are given the `LoadedSource` that
   `load_source` returned, not the bare implementation (the spec says both; CS1.16 forbids a

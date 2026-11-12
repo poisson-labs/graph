@@ -4,7 +4,7 @@ environment variable and no current directory changes what is found.
 
 `NETWORK_MODULES` is this suite's own list. The spec points CS1.19 at "the list Prove's suite
 keeps as NETWORK_BLOCKED_MODULES"; that list names Prove's test modules, not network libraries,
-so there was nothing to copy (raised as a yes/no in the session record).
+so there was nothing to copy (raised as a yes/no; ruled 2026-11-12 that this list is the suite's own).
 
 Frozen by Session A; Session B changes none.
 """

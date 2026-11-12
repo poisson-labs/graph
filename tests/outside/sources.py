@@ -212,3 +212,18 @@ class Shedding:
 
     def describe(self) -> Any:
         return _info()
+
+
+class ConstructorRaises(PollOnly):
+    """Found by its path, and cannot be built (ruled 2026-11-12: an instrument error at load)."""
+
+    def __init__(self) -> None:
+        raise RuntimeError("could not read the adapter's config")
+
+
+class NeedsASetting(PollOnly):
+    """Cannot be built without a setting the caller did not give."""
+
+    def __init__(self, *, project: str) -> None:
+        super().__init__()
+        self.project = project

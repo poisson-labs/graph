@@ -148,7 +148,8 @@ def test_cs1_40_the_adapter_passes_the_kit_an_adapter_author_runs() -> None:
     headers, body = push("d1")
     report = h.kit().check_source(loaded(), sample_push=(headers, body), window=(SINCE, UNTIL), markers=[SECRET])
     assert report.failed == ()
-    assert sorted(report.passed) == [str(n) for n in range(1, 11)]
+    assert set(report.passed) == {str(n) for n in range(1, 11)}
+    assert len(report.passed) == 10
 
 
 def test_cs1_40_the_acceptance_needs_no_partner_s_module() -> None:

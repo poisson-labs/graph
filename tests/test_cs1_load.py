@@ -174,6 +174,25 @@ def test_cs1_17_a_describe_that_raises_is_an_instrument_error_during_describe() 
     assert refused.value.during == "describe"
 
 
+@pytest.mark.parametrize(
+    ("name", "settings"),
+    [("ConstructorRaises", None), ("NeedsASetting", None), ("NeedsASetting", {"projct": "p-17"})],
+)
+def test_cs1_17_a_source_that_cannot_be_built_is_an_instrument_error_during_describe(name: str, settings: Any) -> None:
+    # Ruled 2026-11-12: the class was found, so this is not an unknown source; it misbehaved
+    # at load, before it could describe itself.
+    with pytest.raises(pu.InstrumentError) as refused:
+        pu.load_source(f"tests.outside.sources:{name}", settings=settings)
+    assert refused.value.during == "describe"
+    assert not isinstance(refused.value, pu.UnknownSource)
+    assert h.one_line(str(refused.value))
+
+
+def test_cs1_17_the_same_class_given_its_setting_loads() -> None:
+    loaded = pu.load_source("tests.outside.sources:NeedsASetting", settings={"project": "p-17"})
+    assert loaded.source.project == "p-17"
+
+
 def test_cs1_17_a_source_info_must_say_its_precision() -> None:
     fields = {k: v for k, v in GOOD.items() if k != "precision"}
     with pytest.raises(h.bad_call()):

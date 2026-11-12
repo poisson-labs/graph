@@ -160,8 +160,9 @@ IDS = ["e1", "e2"]
 TIMES = [h.T0, h.T0 + timedelta(minutes=1), h.T0 + timedelta(minutes=1), h.T0 + timedelta(seconds=90)]
 
 #: What a source says about an event is fixed per (source, id): two copies of one sighting may
-#: differ in time and precision, never in evidence alone. The spec does not say which copy is
-#: kept when they differ in evidence only (raised as a yes/no), so no generated list asks.
+#: differ in time and precision, never in evidence alone. Which copy is kept when they differ in
+#: evidence only was ruled on 2026-11-12 and has its own tests in tests/test_cs1_join.py
+#: (`test_cs1_32_*evidence*`); the generated lists leave that case to them.
 JUDGED = {
     ("hud", "e1"): ("Stable", {"checks": 3}),
     ("hud", "e2"): ("Failing", {"findings": [{"rule": "latency", "p95": 1.5}], "note": PROMPT_MARKER}),

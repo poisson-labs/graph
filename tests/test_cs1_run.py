@@ -398,6 +398,18 @@ def test_cs1_26_a_poll_that_worked_covers_exactly_its_interval(found: int) -> No
     assert len(intake.changes) == found
 
 
+def test_cs1_26_a_poll_that_returned_a_refused_record_still_covers_its_interval() -> None:
+    # Ruled 2026-11-12: the call worked, and the refusal is listed beside what was kept, so the
+    # layer above can see both that the interval was heard and that one record in it was not taken.
+    kept = h.change(after="g1", id="good1", when=h.at(-5))
+    unwanted = h.change(source="hud", id="bad")
+    intake = h.run_poll(h.load("Fake", poll=[unwanted, kept]), since=SINCE, until=UNTIL)
+    assert intake.error is None
+    assert len(intake.refused) == 1
+    assert intake.changes == (kept,)
+    assert intake.covered == (SINCE, UNTIL)
+
+
 def test_cs1_26_a_push_never_covers_an_interval_whatever_came_of_it() -> None:
     worked = h.run_receive(h.load("Fake", receive=[h.change()]))
     empty = h.run_receive(h.load("Fake", receive=[]))

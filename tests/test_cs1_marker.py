@@ -11,7 +11,7 @@ Two things are allowed to hold a marker, and are checked to be the only two: `Ev
 on the customer's side (findings are kept verbatim, and dropped by `public`), and the exception
 object the adapter itself raised, which is the adapter's and not the module's.
 
-One reading is frozen here and raised as a yes/no in the session record: an instrument error's
+One reading is frozen here, raised as a yes/no and ruled yes on 2026-11-12: an instrument error's
 one line never repeats the words of the adapter's exception, nor shows the value the adapter
 returned, because either can hold a path, a key or a payload.
 

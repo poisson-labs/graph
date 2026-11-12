@@ -3,8 +3,8 @@
 CS1.48 is in tests/test_cs1_imports.py.
 
 The spec names the kit's pieces and leaves four things about them unsaid. This file was frozen
-under one reading of each, raised to Taylor as yes/nos in the session record; a "no" to one
-changes the tests marked with its letter and nothing else in the suite.
+under one reading of each, raised to Taylor as yes/nos and ruled yes on 2026-11-12 (the spec's
+"Rulings, 2026-11-12, on Session A's yes/nos"). The tests that rest on each carry its letter.
 
   K1  What `ScriptedSource` is scripted with. Read as a fake upstream that answers by what it
       is asked, not by how many times: `polls` is the changes it holds, and `poll` returns those

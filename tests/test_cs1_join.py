@@ -2,8 +2,9 @@
 
 CS1.36 as the spec writes it cannot hold together with CS1.35 once two sources disagree: a
 joined change does not carry its disagreement, so joining it again forgets it, and a third
-report can then fill in the very `before` the first two disagreed on. That is a spec defect,
-raised as a yes/no in the session record. The tests here hold what can be held:
+report can then fill in the very `before` the first two disagreed on. That was raised as a spec
+defect and ruled on 2026-11-12: the two properties are claimed only where no source disagrees,
+and the product always joins from the sources' own reports. The tests here hold:
 
 - shuffling the reports never changes the result, disagreements included;
 - joining a join's changes again never changes the changes, disagreements included;
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import builtins
 import io
+import itertools
 import os
 import pathlib
 import random
@@ -81,6 +83,51 @@ def test_cs1_32_the_kept_copy_keeps_its_own_evidence() -> None:
         result = only(pu.join(given_order))
         assert len(result.sightings) == 1
         assert result.sightings[0].evidence == pu.Evidence(word="Monitoring", detail={})
+
+
+# Ruled 2026-11-12: two copies of one sighting that tie on precision and time are told apart by
+# their evidence. A copy with evidence is kept over one without; between two with evidence, the
+# one whose evidence sorts first as JSON text (the word, then the detail with its keys sorted).
+
+
+def copies_differing_only_in_evidence() -> list[Any]:
+    return [
+        h.change(source="hud", id="d1", evidence=None),
+        h.change(source="hud", id="d1", evidence=pu.Evidence(word="Stable", detail={})),
+        h.change(source="hud", id="d1", evidence=pu.Evidence(word="Monitoring", detail={"checks": 2})),
+        h.change(source="hud", id="d1", evidence=pu.Evidence(word="Monitoring", detail={"checks": 1})),
+    ]
+
+
+def test_cs1_32_of_copies_differing_only_in_evidence_one_with_evidence_is_kept() -> None:
+    none, stable = copies_differing_only_in_evidence()[:2]
+    for given_order in ([none, stable], [stable, none], [none, stable, none]):
+        result = only(pu.join(given_order))
+        assert len(result.sightings) == 1
+        assert result.sightings[0].evidence == pu.Evidence(word="Stable", detail={})
+
+
+def test_cs1_32_of_two_judgements_of_one_sighting_the_one_that_sorts_first_is_kept() -> None:
+    _, stable, monitoring_2, monitoring_1 = copies_differing_only_in_evidence()
+    by_word = only(pu.join([stable, monitoring_2]))
+    assert by_word.sightings[0].evidence.word == "Monitoring"
+    by_detail = only(pu.join([monitoring_2, monitoring_1]))
+    assert by_detail.sightings[0].evidence == pu.Evidence(word="Monitoring", detail={"checks": 1})
+
+
+def test_cs1_32_which_copy_s_evidence_is_kept_never_depends_on_the_order_heard() -> None:
+    copies = copies_differing_only_in_evidence()
+    expected = pu.join(copies)
+    assert only(expected).sightings[0].evidence == pu.Evidence(word="Monitoring", detail={"checks": 1})
+    for order in itertools.permutations(copies):
+        assert pu.join(list(order)) == expected
+    assert pu.join([*pu.join(copies[:2]).changes, *copies[2:]]) == expected
+
+
+def test_cs1_32_time_and_precision_still_come_before_evidence() -> None:
+    earlier_unjudged = h.change(source="hud", id="d1", when=h.at(-1), evidence=None)
+    later_judged = h.change(source="hud", id="d1", when=h.at(1), evidence=pu.Evidence(word="Stable", detail={}))
+    assert only(pu.join([later_judged, earlier_unjudged])).sightings[0].evidence is None
 
 
 def test_cs1_32_the_same_source_and_id_under_another_key_is_another_change() -> None:
