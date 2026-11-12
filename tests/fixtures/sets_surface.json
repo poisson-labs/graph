@@ -1,0 +1,38 @@
+{
+  "format": "poisson.change_set/1",
+  "closed_by": ["quiet", "longest_wait", "measurement"],
+  "held_reasons": ["straddles_before", "straddles_close", "order_unknown", "late"],
+  "gap_reasons": ["not_polled", "error", "push_only"],
+  "names": [
+    "CHANGE_SET_FORMAT", "CLOSED_BY", "HELD_REASONS", "GAP_REASONS",
+    "Measured", "BeforePoint", "Close", "Step", "Candidate", "RolledBack", "Held", "Gap",
+    "Refusals", "ChangeSet", "InvalidChangeSet",
+    "environments", "close_time", "build", "next_before", "to_json", "from_json", "public"
+  ],
+  "fields": {
+    "Measured": ["service", "kind", "version"],
+    "BeforePoint": ["at", "ref", "measured"],
+    "Close": ["at", "by", "quiet", "longest_wait"],
+    "Step": ["change", "at", "precision", "late"],
+    "Candidate": ["service", "kind", "before", "after", "steps"],
+    "RolledBack": ["service", "kind", "version", "steps"],
+    "Held": ["change", "reason"],
+    "Gap": ["source", "since", "until", "why"],
+    "Refusals": ["source", "count"],
+    "ChangeSet": ["environment", "before", "close", "candidates", "rolled_back", "held", "gaps", "refusals", "conflicts"]
+  },
+  "derived": {
+    "Candidate": ["key", "at", "versions", "breaks", "pinnable", "sources", "late", "approximate"],
+    "RolledBack": ["at", "versions"],
+    "ChangeSet": ["id", "empty"]
+  },
+  "signatures": {
+    "environments": ["changes"],
+    "close_time": ["changes", "environment", "before", "quiet", "longest_wait"],
+    "build": ["changes", "environment", "before", "close", "approximate_within", "intakes", "sources"],
+    "next_before": ["change_set"],
+    "to_json": ["change_set"],
+    "from_json": ["text"],
+    "public": ["change_set"]
+  }
+}
