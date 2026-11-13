@@ -434,6 +434,46 @@ def test_cs2_ruling_20_the_reference_fails_on_the_same_values() -> None:
     assert ref.version(node, {"index/build.json": b'{"index": {"build": 481}}'}) == "481"
 
 
+# --- ruling 24 of 2026-11-13: a declared id written with a fractional part ------------------------------
+
+WITH_A_FRACTION = ["481.0", "480.00", "0.0", "-481.0", "481.5", "4.81e2"]
+
+
+@pytest.mark.parametrize("where", ["at-the-earlier-tip", "at-the-later-tip"])
+@pytest.mark.parametrize("written", WITH_A_FRACTION)
+def test_cs2_ruling_24_a_declared_id_written_with_a_fractional_part_is_an_instrument_error(written: str, where: str, tmp_path: Path) -> None:
+    # 481.0 included: what is written is not a whole number, whatever it is equal to.
+    good, bad = cases.index("idx-480"), ('{"index": {"build": ' + written + "}}\n").encode()
+    trees = (bad, good) if where == "at-the-earlier-tip" else (good, bad)
+    _, _, registry = history(tmp_path, {"index/build.json": trees[0]}, {"index/build.json": trees[1]}, declared=INDEX)
+    got = oh.intake(oh.setup(registry))
+    oh.assert_failed(got)
+    assert got.refused == ()
+
+
+@pytest.mark.parametrize("written", ["481.0", "480.00", "4.81e2"])
+def test_cs2_ruling_24_the_same_in_a_toml_file(written: str, tmp_path: Path) -> None:
+    declared = [decl("kb-index", "index", ["index/build.toml"], read="id", key="index.build")]
+    good, bad = b"[index]\nbuild = 480\n", f"[index]\nbuild = {written}\n".encode()
+    _, _, registry = history(tmp_path, {"index/build.toml": good}, {"index/build.toml": bad}, declared=declared)
+    oh.assert_failed(oh.intake(oh.setup(registry)))
+
+
+def test_cs2_ruling_24_the_same_number_written_whole_is_taken_and_never_given_a_fraction(tmp_path: Path) -> None:
+    # The control: 480 and 481 as whole numbers are the ids "480" and "481".
+    got = versions(tmp_path, {"index/build.json": b'{"index": {"build": 480}}\n'}, {"index/build.json": b'{"index": {"build": 481}}\n'},
+                   declared=INDEX)
+    assert got == [("480", "481")]
+
+
+def test_cs2_ruling_24_the_reference_fails_on_the_same_values() -> None:
+    # Needs no adapter.
+    node = ref.Declared("kb-index", "index", ("index/build.json",), read="id", key="index.build")
+    for written in WITH_A_FRACTION:
+        with pytest.raises(ref.Fails):
+            ref.version(node, {"index/build.json": ('{"index": {"build": ' + written + "}}").encode()})
+
+
 # --- CS2.31: pinning -----------------------------------------------------------------------------------
 
 

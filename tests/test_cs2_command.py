@@ -237,6 +237,35 @@ def test_cs2_ruling_19_only_a_full_id_is_taken_as_given_a_short_one_the_checkout
         assert done.returncode == 3 and done.stdout == b"", oh.said(done)
 
 
+CAPITALS = ["F" * 40, "f" * 39 + "F", "A" + "f" * 39, "0123456789ABCDEF0123456789abcdef01234567"]
+
+
+@pytest.mark.parametrize("named", CAPITALS)
+def test_cs2_ruling_25_a_commit_of_40_hexadecimal_characters_with_a_capital_that_the_checkout_does_not_hold_is_exit_3(
+    named: str, co: Checkout,
+) -> None:
+    # Ruling 25 of 2026-11-13: a full id is lowercase (§3), so this is not one and is not taken as given.
+    assert len(named) == 40 and named != named.lower() and not co.repo.readable(named.lower())
+    done = co.run(*BASE, "--commit", named)
+    assert done.returncode == 3, oh.said(done)
+    assert done.stdout == b""
+
+
+def test_cs2_ruling_25_the_same_commit_in_lowercase_is_a_full_id_and_is_taken_as_given(co: Checkout) -> None:
+    # The control, by ruling 19.
+    for named in CAPITALS:
+        assert co.ok("--commit", named.lower()).after == named.lower()
+
+
+def test_cs2_ruling_25_outside_a_checkout_too(co: Checkout, tmp_path: Path) -> None:
+    outside = tmp_path / "not-a-checkout"
+    outside.mkdir()
+    for named in CAPITALS:
+        refused = deploy(*BASE, "--commit", named, cwd=outside)
+        assert refused.returncode == 3 and refused.stdout == b"", oh.said(refused)
+    assert deploy(*BASE, "--commit", CAPITALS[0].lower(), cwd=outside).returncode == 0
+
+
 def test_cs2_ruling_19_the_line_for_a_commit_no_clone_holds_offers_the_pipeline_source_no_after_side(co: Checkout, tmp_path: Path) -> None:
     spool = tmp_path / "spool"
     spool.mkdir()
