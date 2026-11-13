@@ -138,11 +138,21 @@ def test_cs2_setup_one_service_may_be_declared_under_two_kinds(tmp_path: Path) -
 
 
 def test_cs2_28_a_declared_file_edited_and_not_committed_is_not_a_change(tmp_path: Path) -> None:
-    r, (c0,), registry = history(tmp_path, {"prompts/system.md": P0}, declared=PROMPT)
+    # The ref has moved twice, once with the prompt and once without it, and the working tree
+    # then holds an edit of the prompt that nobody committed.
+    edit = b"an edit nobody committed\n"
+    r, (c0, c1, c2), registry = history(
+        tmp_path, {"prompts/system.md": P0, "app.py": "0\n"}, {"prompts/system.md": P1, "app.py": "0\n"},
+        {"prompts/system.md": P1, "app.py": "1\n"}, declared=PROMPT,
+    )
     edited = r.path / "prompts" / "system.md"
     edited.parent.mkdir()
-    edited.write_bytes(P1)
-    assert oh.polled(oh.setup(registry)) == ()
+    edited.write_bytes(edit)
+    got = oh.rows(oh.polled(oh.setup(registry)))
+    # The committed change is reported as it was committed, and the edit is in nothing.
+    assert got == [row("support-prompt", sha(P0), sha(P1), at(1), mid(N, c0, c1, at(1)), kind="prompt", source="setup")]
+    assert oh.polled(oh.setup(registry), at(2), oh.UNTIL) == (), "the second movement did not touch the prompt as committed"
+    assert sha(edit) not in {version for r_ in got for version in (r_["before"], r_["after"])}
 
 
 def test_cs2_28_no_file_is_read_from_the_working_tree(tmp_path: Path) -> None:
