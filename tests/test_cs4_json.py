@@ -33,7 +33,9 @@ def rich() -> Any:
         ch("v9", "v1", 5, source="hud", evidence=STABLE()),  # disagrees on before: a conflict
         ch("v1", "v2", 12, source="hud", evidence=STABLE()),
         ch("s0", "s1", 6, node=SEARCH), ch("s1", "s0", 9, node=SEARCH),
-        approx("c0", "c1", 29, node=sh.PRICING_CONFIG),
+        # held across the close, and carrying a finding, so CS4.49's test sees a `public` that
+        # leaves a held change's findings in (CS4 Session B's yes/no 11, ruled yes 2026-11-12)
+        approx("c0", "c1", 29, node=sh.PRICING_CONFIG, evidence=STABLE()),
     ]
     return sh.build(
         changes,
@@ -377,7 +379,9 @@ def test_cs4_49_public_passes_every_embedded_change_through_cs1_s_public_and_not
         assert (mine.service, mine.kind, mine.before, mine.after) == (theirs.service, theirs.kind, theirs.before, theirs.after)
         assert [st.change for st in mine.steps] == [pu.public(st.change) for st in theirs.steps]
         assert [(st.at, st.precision, st.late) for st in mine.steps] == [(st.at, st.precision, st.late) for st in theirs.steps]
+    assert [sg.evidence.detail for h in s.held for sg in h.change.sightings if sg.evidence], "the held change carries a finding"
     assert [h.change for h in p.held] == [pu.public(h.change) for h in s.held]
+    assert all(sg.evidence.detail == {} for h in p.held for sg in h.change.sightings if sg.evidence)
     assert [h.reason for h in p.held] == [h.reason for h in s.held]
     assert [[st.change for st in r.steps] for r in p.rolled_back] == [[pu.public(st.change) for st in r.steps] for r in s.rolled_back]
 
