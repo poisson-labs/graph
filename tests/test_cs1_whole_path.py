@@ -4,11 +4,19 @@ the package changed, and the result is what the test scripted.
 
 The source is `tests/outside/acme.py`, an adapter for a made-up deploy service. Everything
 expected below is built by hand from the public names, not by calling the adapter's own code.
+
+The last test (the plan's rule 4) runs the whole path in a fresh interpreter and asks what it
+loaded there. It used to read what the test run's own process had loaded, which depended on which
+tests ran before it once our own adapter exists (ruling 26 on CS2 Session A's yes/nos, 2026-11-13;
+fixed the way CS4.52's tests were).
+
 Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations
 
+import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -30,6 +38,23 @@ DEPLOYS = [
 ]
 IMAGES = {"aaa1": "registry/pricing:aaa1", "bbb2": "registry/pricing:bbb2", "ddd4": "registry/search:ddd4"}
 VERDICTS = {"bbb2": "Stable"}
+
+PARTNERS = ("hud", "hud_sdk", "ddtrace", "datadog", "sentry_sdk", "ldclient", "launchdarkly")
+ROOT = Path(__file__).resolve().parent.parent
+
+#: Run in a fresh interpreter: the whole path, then the name of every module it loaded that is a
+#: partner's or an adapter's (any top-level module beside the core whose name begins with the core's).
+FRESH = """
+import json, sys
+sys.path.insert(0, {root!r})
+import tests.test_cs1_whole_path as path
+path.whole_path()
+partners = {partners!r}
+print(json.dumps(sorted(
+    name for name in sys.modules
+    if name.split(".")[0] in partners or name.split(".")[0].startswith("poisson_upstream_")
+)))
+"""
 
 
 def loaded() -> Any:
@@ -152,13 +177,25 @@ def test_cs1_40_the_adapter_passes_the_kit_an_adapter_author_runs() -> None:
     assert len(report.passed) == 10
 
 
+def whole_path() -> None:
+    """Every step of the acceptance above. Run by the test below in an interpreter of its own."""
+    test_cs1_40_the_source_lives_outside_the_package_and_is_found_by_its_import_path()
+    test_cs1_40_a_poll_gives_what_the_test_scripted()
+    test_cs1_40_a_signed_push_gives_what_the_test_scripted()
+    test_cs1_40_a_push_signed_with_the_wrong_secret_is_refused()
+    test_cs1_40_pins_are_what_the_test_scripted()
+    test_cs1_40_evidence_is_what_the_test_scripted()
+    test_cs1_40_the_whole_path_ends_in_the_join_the_test_scripted()
+    test_cs1_40_the_adapter_passes_the_kit_an_adapter_author_runs()
+
+
 def test_cs1_40_the_acceptance_needs_no_partner_s_module() -> None:
     # The plan's rule 4: every module's acceptance runs with no Hud, Datadog, Sentry or
-    # LaunchDarkly module installed. Nothing above may have pulled one in.
-    pu.run_poll(h.handle(loaded()), since=SINCE, until=UNTIL)
-    partners = ("hud", "hud_sdk", "ddtrace", "datadog", "sentry_sdk", "ldclient", "launchdarkly")
-    pulled_in = [
-        name for name in sys.modules
-        if name.split(".")[0] in partners or name.split(".")[0].startswith("poisson_upstream_")
-    ]
-    assert pulled_in == []
+    # LaunchDarkly module installed. The whole path above, run in a fresh interpreter, may not
+    # pull one in, nor any adapter. What an earlier test of this run loaded cannot reach it.
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", FRESH.format(root=str(ROOT), partners=PARTNERS)],
+        cwd=ROOT, capture_output=True, text=True, timeout=300, check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout.splitlines()[-1]) == [], "the acceptance loaded a partner's module or an adapter"
