@@ -57,6 +57,11 @@ def assert_names_come_last(calls: list[dict[str, Any]], names: list[str]) -> int
     return named
 
 
+def given_to_git(calls: list[dict[str, Any]], name: str) -> bool:
+    """Whether any call to git had an argument that is the name or begins with it (`-x^{commit}`)."""
+    return any(str(arg).startswith(name) for call in calls for arg in call["args"])
+
+
 def through_a_recording_git(tmp_path: Path, spec: str, settings: dict[str, Any], **more: Any) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     log = tmp_path / f"git-{len(list(tmp_path.glob('git-*')))}.log"
     path = f"{og.scripted_git(tmp_path / 'bin', log=log)}:{os.environ['PATH']}"
@@ -111,7 +116,7 @@ def test_cs2_40_an_id_on_a_line_that_begins_with_a_dash_is_refused_before_git_ru
     seen, calls = through_a_recording_git(tmp_path, oh.PIPELINE, settings)
     (result,) = seen["results"]
     assert result["error"] is not None and result["changes"] == []
-    assert not any(bad in call["args"] for call in calls), "git was never given it"
+    assert not given_to_git(calls, bad), "git was never given it, alone or with anything after it"
 
 
 @pytest.mark.parametrize("flag", ["--commit", "--before"])
@@ -125,7 +130,7 @@ def test_cs2_40_a_ref_given_to_the_command_that_begins_with_a_dash_is_refused_be
     done = deploy(*base, f"{flag}={bad}", cwd=r.path, env={"PATH": path})
     assert done.returncode in (2, 3), oh.said(done)
     assert done.stdout == b""
-    assert not any(bad in call["args"] for call in og.calls(log)), "git was never given it"
+    assert not given_to_git(og.calls(log), bad), "git was never given it, alone or with anything after it"
     control = deploy(*base, cwd=r.path, env={"PATH": path})
     assert control.returncode == 0 and og.calls(log), "and the same command without it runs git and works"
 
