@@ -11,8 +11,8 @@ source, which read the same log.
 
 Every log here is made not whole by git itself: `git reflog delete` for one entry, `git reflog
 expire` for the older ones or for all (`own_git.Repo.forget`, `expire`, `empty`). An expiry made
-with git's `--rewrite` option leaves an oldest entry that reads as a creation; no test is frozen
-on it (raised as a yes/no).
+with git's `--rewrite` option leaves an oldest entry that reads as a creation; by ruling 21 such a
+log is read as whole, and one test holds that.
 
 Frozen by Session A; Session B changes none.
 """
@@ -237,6 +237,22 @@ def test_cs2_rulings_17_and_18_the_failure_shows_no_path_and_nothing_the_log_hol
         got = oh.intake(SOURCES[which][0]([registered]))
     oh.assert_failed(got)
     oh.assert_no_marker([marker], oh.raised_text(got.error), logs.text(), oh.h.everything_in(got))
+
+
+@BOTH
+def test_cs2_ruling_21_a_log_trimmed_with_git_s_rewrite_option_is_read_as_whole(which: str, tmp_path: Path) -> None:
+    # Ruling 21 of 2026-11-13. `git reflog expire --rewrite` leaves an oldest entry with no earlier
+    # commit, which reads exactly as the entry that created the ref: the clone cannot tell, so the
+    # log is read as whole, a poll may start before that entry, and the entry reports nothing.
+    r, ids, registered = moved(tmp_path)
+    stamp = str(int(at(3).timestamp()))
+    r.git("reflog", "expire", "--rewrite", f"--expire={stamp}", f"--expire-unreachable={stamp}", og.WATCHED)
+    assert r.entries() == [(None, ids[3], at(3)), (ids[3], ids[4], at(4))]
+    loaded = SOURCES[which][0]([registered])
+    rows = expected(which, (r, registered))
+    for since in (oh.SINCE, CREATED - timedelta(days=1), at(2), at(3), at(4)):
+        assert oh.rows(oh.polled(loaded, since, oh.UNTIL)) == rows, since
+    assert times(oh.polled(loaded)) == [at(4)]
 
 
 def test_the_reference_says_how_far_back_each_log_reaches(tmp_path: Path) -> None:

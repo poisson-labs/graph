@@ -143,7 +143,7 @@ def test_git_s_own_expiry_leaves_the_oldest_entry_its_earlier_tip_and_its_rewrit
     r.expire(at(3))
     assert r.entries()[0] == (ids["c2"], ids["c3"], at(3)) and len(r.entries()) == 4
     # With `--rewrite`, which nothing runs unless a person asks for it, the oldest entry that stays
-    # is rewritten with no earlier tip: it reads exactly as a creation. No test is frozen on such a log.
+    # is rewritten with no earlier tip: it reads exactly as a creation, and by ruling 21 is read as one.
     other = cases.monorepo(tmp_path / "rewritten").repos[0]
     stamp = str(int(at(3).timestamp()))
     other.git("reflog", "expire", "--rewrite", f"--expire={stamp}", f"--expire-unreachable={stamp}", og.WATCHED)
