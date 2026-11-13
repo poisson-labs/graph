@@ -7,7 +7,9 @@ written here from the spec, with `hashlib` and `hmac` directly, and never taken 
 
 Times: the ref of every case is created twenty minutes before the suite's zero and moves at whole
 minutes after it; every case is polled over `own_helpers.SINCE` to `UNTIL`, which holds them all,
-the creation included.
+the creation included. Because each log begins with the entry that created its ref, the log is
+whole and a poll may start at any time (ruling 18 of 2026-11-13). The two real clones of
+`shallow_pair` keep no such entry and are polled from their first fetch (`own_helpers.FETCHED_SINCE`).
 
 Frozen by Session A; Session B changes none.
 """
@@ -273,6 +275,36 @@ def middle_gone(root: Path) -> Case:
     )
 
 
+def middle_missing(root: Path) -> Case:
+    """A log with two entries gone from its middle, as entries that expired by themselves (ruling
+    16 of 2026-11-13). The ref went c0, c1, c2, c1, c3, c2, c0; the entries that took it to c2 are
+    gone. Where §5.2's rule would give a `before` equal to `after` (the movement c2 to c1, after
+    pricing was last seen at c1), `before` is the movement's own earlier tip. Where it would not
+    (the movement c2 to c0, after pricing was last seen at c3), the rule stands as written."""
+    r = og.Repo(root / "mono")
+    c0, c1, c2, c3 = r.commits([
+        Spec(code()), Spec(code(pricing=1), parent=0), Spec(code(pricing=2), parent=1), Spec(code(pricing=3), parent=1),
+    ])
+    r.move(c0, CREATED)
+    for minute, tip in enumerate((c1, c2, c1, c3, c2, c0), start=1):
+        r.move(tip, at(minute))
+    r.forget(at(2)); r.forget(at(5))
+    n = "mono"
+    m1, m3, m4, m6 = mid(n, c0, c1, at(1)), mid(n, c2, c1, at(3)), mid(n, c1, c3, at(4)), mid(n, c2, c0, at(6))
+    services = [svc("pricing", ["services/pricing"]), svc("search", ["services/search"]), svc("web", [])]
+    return Case(
+        registry=[entry(r, n, services=services)], repos=[r], ids={"c0": c0, "c1": c1, "c2": c2, "c3": c3},
+        branch=[
+            row("pricing", c0, c1, at(1), m1), row("web", c0, c1, at(1), m1),
+            # the rule would give c1, which is `after`: the movement's own earlier tip instead
+            row("pricing", c2, c1, at(3), m3), row("web", c2, c1, at(3), m3),
+            row("pricing", c1, c3, at(4), m4), row("web", c1, c3, at(4), m4),
+            # the rule gives c3, the service's last version the log knows of, and it stands
+            row("pricing", c3, c0, at(6), m6), row("web", c3, c0, at(6), m6),
+        ],
+    )
+
+
 # --- the setup source -----------------------------------------------------------------------------
 
 P0, P1 = b"You are a support agent.\nBe brief.\n", b"You are a support agent.\nBe brief!\n"
@@ -393,6 +425,46 @@ def declared_earlier_gone(root: Path) -> Case:
             row("agent-memory", None, "mem-1", at(1), m1, kind="memory", source="setup", pinnable=()),
             *rest,
         ],
+    )
+
+
+def declared_later_gone(root: Path) -> Case:
+    """The later tip of the first movement can no longer be read (ruling 15 of 2026-11-13):
+    nothing is reported at that movement, and the next one, whose earlier tip is that same commit,
+    reports every declared node, moved or not, with no `before` and only its later side to pin."""
+    r, (c0, c1, c2, c3, c4, c5) = _declared_history(root)
+    r.drop(c1)
+    n = "support-agent"
+    m2 = mid(n, c1, c2, at(2))
+    rest = [r_ for r_ in declared_rows_after_first(n, (c0, c1, c2, c3, c4, c5)) if r_["at"] != at(2)]
+    return Case(
+        registry=[entry(r, n, services=[svc("support-agent")], declared=DECLARED)], repos=[r],
+        ids=dict(zip(("c0", "c1", "c2", "c3", "c4", "c5"), (c0, c1, c2, c3, c4, c5))),
+        setup=[
+            # nothing at the first movement: its later tip cannot be read
+            row("support-prompt", None, sha(P1), at(2), m2, kind="prompt", source="setup", pinnable={"after"}),
+            row("support-tools", None, sha(tools(TOOL_A, TOOL_B0)), at(2), m2, kind="tool_schema", source="setup",
+                pinnable={"after"}),
+            row("app-config", None, sha(CONFIG0), at(2), m2, kind="config", source="setup", pinnable={"after"}),
+            row("kb-index", None, "idx-481", at(2), m2, kind="index", source="setup", pinnable=()),
+            row("agent-memory", None, "mem-2", at(2), m2, kind="memory", source="setup", pinnable=()),
+            *rest,
+        ],
+    )
+
+
+def declared_last_gone(root: Path) -> Case:
+    """The tip the ref is at now can no longer be read (ruling 15): nothing is reported at the
+    last movement, and no later movement has come to report it."""
+    r, (c0, c1, c2, c3, c4, c5) = _declared_history(root)
+    r.drop(c5)
+    n = "support-agent"
+    m1 = mid(n, c0, c1, at(1))
+    rest = [r_ for r_ in declared_rows_after_first(n, (c0, c1, c2, c3, c4, c5)) if r_["at"] != at(5)]
+    return Case(
+        registry=[entry(r, n, services=[svc("support-agent")], declared=DECLARED)], repos=[r],
+        ids=dict(zip(("c0", "c1", "c2", "c3", "c4", "c5"), (c0, c1, c2, c3, c4, c5))),
+        setup=[row("support-prompt", sha(P0), sha(P1), at(1), m1, kind="prompt", source="setup"), *rest],
     )
 
 
@@ -543,6 +615,7 @@ def odd(root: Path) -> tuple[og.Repo, list[dict[str, Any]], list[str]]:
 CASES: dict[str, Callable[[Path], Case]] = {
     "plain": plain, "force": force, "same_second": same_second, "equal_tips": equal_tips,
     "monorepo": monorepo, "two_repos": two_repos, "two_environments": two_environments,
-    "earlier_gone": earlier_gone, "middle_gone": middle_gone,
+    "earlier_gone": earlier_gone, "middle_gone": middle_gone, "middle_missing": middle_missing,
     "declared": declared, "declared_keyed": declared_keyed, "declared_earlier_gone": declared_earlier_gone,
+    "declared_later_gone": declared_later_gone, "declared_last_gone": declared_last_gone,
 }

@@ -129,6 +129,32 @@ def test_a_log_emptied_of_its_entries_is_still_there_and_holds_none(tmp_path: Pa
     case = cases.plain(tmp_path)
     case.repos[0].git("reflog", "expire", "--expire=all", og.WATCHED)
     assert case.repos[0].log_path().exists() and case.repos[0].entries() == []
+    again = cases.plain(tmp_path / "again")
+    again.repos[0].empty()
+    assert again.repos[0].log_path().exists() and again.repos[0].entries() == []
+
+
+def test_git_s_own_expiry_leaves_the_oldest_entry_its_earlier_tip_and_its_rewrite_option_does_not(tmp_path: Path) -> None:
+    # What ruling 18 of 2026-11-13 turns on. As `git gc` expires a log, the oldest entry that stays
+    # keeps the earlier tip it was written with, so it does not read as the creation of the ref.
+    case = cases.monorepo(tmp_path / "expired")
+    r, ids = case.repos[0], case.ids
+    assert r.entries()[0] == (None, ids["c0"], cases.CREATED)
+    r.expire(at(3))
+    assert r.entries()[0] == (ids["c2"], ids["c3"], at(3)) and len(r.entries()) == 4
+    # With `--rewrite`, which nothing runs unless a person asks for it, the oldest entry that stays
+    # is rewritten with no earlier tip: it reads exactly as a creation. No test is frozen on such a log.
+    other = cases.monorepo(tmp_path / "rewritten").repos[0]
+    stamp = str(int(at(3).timestamp()))
+    other.git("reflog", "expire", "--rewrite", f"--expire={stamp}", f"--expire-unreachable={stamp}", og.WATCHED)
+    assert other.entries()[0] == (None, ids["c3"], at(3)) and len(other.entries()) == 4
+
+
+def test_one_entry_taken_out_of_a_log_leaves_the_others_as_they_were(tmp_path: Path) -> None:
+    case = cases.plain(tmp_path)
+    r, ids = case.repos[0], case.ids
+    r.forget(at(1))
+    assert r.entries() == [(None, ids["c0"], cases.CREATED), (ids["c1"], ids["c2"], at(2))]
 
 
 def test_the_marked_history_holds_a_marker_in_each_place_it_says(tmp_path: Path) -> None:
@@ -204,8 +230,12 @@ def test_every_generated_history_builds_and_the_reference_s_answer_holds_the_spe
                 if short_id != long_id:
                     repo = built.repos[gen.SOLO if oh.pu.from_json(a).service == "notifier" else gen.MONO]
                     assert repo.git("rev-parse", "--verify", f"{short_id}^{{commit}}", ok=False) in (long_id, "")
-            if lost is None:
-                assert ref.setup(built.models()) == ref.ordered(ref.setup(built.models()))
+            # Whatever was lost, the reference has an answer for the setup source (ruling 15 of 2026-11-13).
+            declared = ref.setup(built.models())
+            assert declared == ref.ordered(declared)
+            unreadable = built.models()[0].gone
+            lost_movements = {m.id for m in ref.movements(gen.MONO, og.WATCHED, mono.entries()) if m.new in unreadable}
+            assert not any(r["id"] in lost_movements for r in declared), "nothing at a movement whose later tip cannot be read"
 
     holds()
 

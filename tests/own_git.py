@@ -161,6 +161,34 @@ class Repo:
             found.append((None if set(old) == {"0"} else old, new, datetime.fromtimestamp(seconds, tz=UTC)))
         return found
 
+    # --- a log that is no longer whole (rulings 16, 17 and 18 of 2026-11-13) --------------------
+
+    def forget(self, when: datetime, *, ref: str = WATCHED) -> None:
+        """Take the one entry recorded at that time out of the ref's log with `git reflog delete`,
+        as an entry that expired by itself: the entries either side of it are left as they were."""
+        times = [entry_when for _, _, entry_when in self.entries(ref)]
+        assert times.count(when) == 1, "exactly one entry of the log has that time"
+        self.forget_entry(times.index(when), ref=ref)
+        assert when not in [entry_when for _, _, entry_when in self.entries(ref)]
+
+    def forget_entry(self, position: int, *, ref: str = WATCHED) -> None:
+        """Take the entry at that position of the ref's log (0 is the oldest) out of it."""
+        before = self.entries(ref)
+        self.git("reflog", "delete", f"{ref}@{{{len(before) - 1 - position}}}")
+        assert self.entries(ref) == before[:position] + before[position + 1:], "the other entries are as they were"
+
+    def expire(self, before: datetime, *, ref: str = WATCHED) -> None:
+        """Expire every entry of the ref's log older than that time, as `git gc` does once an
+        entry is older than `gc.reflogExpire` (90 days unless set): the entries that stay are
+        left as they were, so the oldest keeps the earlier tip it was written with."""
+        at = str(int(before.timestamp()))
+        self.git("reflog", "expire", f"--expire={at}", f"--expire-unreachable={at}", ref)
+
+    def empty(self, *, ref: str = WATCHED) -> None:
+        """Expire every entry of the ref's log. The log is still there and holds none."""
+        self.git("reflog", "expire", "--expire=all", "--expire-unreachable=all", ref)
+        assert self.log_path(ref).exists() and self.entries(ref) == []
+
     # --- what can no longer be read -----------------------------------------------------------
 
     def drop(self, *shas: str) -> None:

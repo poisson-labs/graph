@@ -119,16 +119,15 @@ def test_cs2_setup_over_generated_histories_gives_what_the_reference_gives(tmp_p
     needs_the_adapter()
 
     @MOVED
-    @given(world=gen.worlds(), window=gen.windows(), lose_the_start=st.booleans())
-    def holds(world: gen.World, window: Window, lose_the_start: bool) -> None:
+    @given(world=gen.worlds(), window=gen.windows(), lost=st.one_of(st.none(), st.integers(0, 4)))
+    def holds(world: gen.World, window: Window, lost: int | None) -> None:
         since, _, until = window
         with folder(tmp_path) as root:
             built = gen.build(world, root)
-            if lose_the_start:
-                # The commit the monorepo's ref started at can no longer be read. Only where the ref
-                # never comes back to it: the setup source at a later tip it cannot read is not specified.
-                assume(world.mono.start not in [target for target, _ in world.mono.moves])
-                built.repos[gen.MONO].drop(built.ids[gen.MONO][world.mono.start])
+            if lost is not None:
+                # One commit of the monorepo's pool can no longer be read: as a movement's earlier
+                # tip (§9.3), as its later tip (ruling 15 of 2026-11-13), or as both.
+                built.repos[gen.MONO].drop(built.ids[gen.MONO][lost % len(built.ids[gen.MONO])])
             expected = ref.setup(built.models())
             loaded = oh.setup(built.registry)
             assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(expected, since, until)
@@ -307,6 +306,59 @@ def test_cs2_19_a_shallow_clone_and_a_whole_clone_of_any_history_give_the_same_c
                     oh.assert_failed(oh.intake(load(clones.registry), earliest - oh.minutes(1)))
                     if since > earliest:
                         oh.assert_failed(oh.intake(load(clones.registry), earliest))
+
+    holds()
+
+
+# --- rulings 16, 17 and 18 of 2026-11-13: a log that is not whole ----------------------------------
+
+
+def test_cs2_ruling_18_over_generated_histories_a_poll_is_answered_exactly_when_every_log_reaches_back_to_it(tmp_path: Path) -> None:
+    needs_the_adapter()
+
+    @MOVED
+    @given(world=gen.worlds(), window=gen.windows(), expire_before=st.integers(1, 8), which=st.sampled_from([gen.MONO, gen.SOLO]))
+    def holds(world: gen.World, window: Window, expire_before: int, which: str) -> None:
+        since, _, until = window
+        with folder(tmp_path) as root:
+            built = gen.build(world, root)
+            # git expires every entry of one repo's log older than a minute of the grid: the
+            # creation always, some or all of the movements with it.
+            built.repos[which].expire(at(expire_before))
+            answered = all(ref.reaches(repo.entries(), since) for repo in built.repos.values())
+            assert not ref.reaches(built.repos[which].entries(), oh.SINCE)
+            for load, reference in ((oh.branch, ref.branch), (oh.setup, ref.setup)):
+                loaded = load(built.registry)
+                oh.assert_failed(oh.intake(loaded))
+                if answered:
+                    assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(reference(built.models()), since, until)
+                else:
+                    oh.assert_failed(oh.intake(loaded, since, until))
+
+    holds()
+
+
+def test_cs2_ruling_16_over_generated_histories_a_log_with_entries_missing_from_its_middle_gives_what_the_reference_gives(tmp_path: Path) -> None:
+    needs_the_adapter()
+
+    @MOVED
+    @given(world=gen.worlds(), window=gen.windows(), missing=st.lists(st.integers(0, 5), min_size=1, max_size=3))
+    def holds(world: gen.World, window: Window, missing: list[int]) -> None:
+        since, _, until = window
+        with folder(tmp_path) as root:
+            built = gen.build(world, root)
+            mono = built.repos[gen.MONO]
+            assume(len(mono.entries()) >= 3)
+            for n in missing:  # never the entry that created the ref: the log still reaches back
+                if len(mono.entries()) > 2:
+                    mono.forget_entry(1 + n % (len(mono.entries()) - 1))
+            assert mono.entries()[0][0] is None
+            for load, reference in ((oh.branch, ref.branch), (oh.setup, ref.setup)):
+                expected = reference(built.models())
+                changes = oh.polled(load(built.registry))
+                assert oh.rows(changes) == expected
+                assert oh.rows(oh.polled(load(built.registry), since, until)) == ref.inside(expected, since, until)
+                assert all(c.before != c.after for c in changes)
 
     holds()
 

@@ -13,14 +13,23 @@ read. Everything else is the spec's rule, written out a second time:
 - §9.2, §9.3: the version of a declared node, and its record.
 
 Readings this reference was frozen under, each raised as a yes/no in the session record (vault,
-change-attribution/log/cs2a-a/README.md):
+change-attribution/log/cs2a-a/README.md) and ruled yes on 2026-11-13 (the spec's "Rulings,
+2026-11-13 (CS2 Session A first pass)", 6 and 7):
 
 - a node declared over several files is `absent` when any one of them is missing at a tip;
 - a `read = "id"` value that is not an identifier is the hash of the value's own text;
 - a keyed hash uses the UTF-8 bytes of the variable's value as its key.
 
-`Unspecified` is raised for the one case the spec does not settle: the setup source at a movement
-whose later tip cannot be read.
+Three more rulings of 2026-11-13 are written out here:
+
+- 15: the setup source reports nothing at a movement whose later tip cannot be read; the next
+  movement, whose earlier tip is that same commit, reports every node with no `before`;
+- 16: where a log with an entry missing from its middle would give a service a `before` equal to
+  its `after`, `before` is the movement's own earlier tip;
+- 20: a declared id whose value is neither text nor a whole number fails the poll (`Fails`).
+
+What a poll may reach back to (rulings 17 and 18) is not a matter of rows: `reaches` says whether
+a log lets a poll start at a given time.
 
 Frozen by Session A; Session B changes none.
 """
@@ -45,8 +54,8 @@ BOTH = frozenset({"before", "after"})
 UNPINNED_KINDS = ("index", "memory")
 
 
-class Unspecified(Exception):
-    """The spec does not say what this history gives; nothing is tested on it until ruled."""
+class Fails(Exception):
+    """A poll over this history is an instrument error: no rows, nothing vouched for."""
 
 
 @dataclass(frozen=True)
@@ -108,6 +117,16 @@ def movements(name: str, ref: str, entries: Iterable[Entry]) -> list[Movement]:
     return found
 
 
+def reaches(entries: Sequence[Entry], since: datetime) -> bool:
+    """Whether a poll that starts at `since` may be answered from this log (rulings 17 and 18 of
+    2026-11-13): the log holds an entry, and either its oldest entry created the ref, so the log
+    is whole, or the poll does not start before that oldest entry."""
+    if not entries:
+        return False
+    old, _, when = entries[0]
+    return old is None or since >= when
+
+
 # --- §5 -----------------------------------------------------------------------------------------
 
 
@@ -135,10 +154,12 @@ def branch_rows(model: Model) -> list[Row]:
                 if not touched(service, m, model.trees, model.gone):
                     continue
                 before = last.get(service.service, m.old)
+                if before == m.new:
+                    # Ruling 16: only a log with an entry missing from its middle gives this.
+                    before = m.old
                 last[service.service] = m.new
                 if service.deploys != "branch":
                     continue
-                assert before != m.new, "the reference found a change that changed nothing"
                 sides = {side for side, tip in (("before", before), ("after", m.new)) if tip not in model.gone}
                 rows.append(row(service.service, before, m.new, m.when, m.id, environment=environment, pinnable=sides))
     return rows
@@ -185,7 +206,7 @@ def version(node: Declared, files: Files, key: bytes | None = None) -> str:
                 return "absent"
             value = value[part]
         if isinstance(value, bool) or not isinstance(value, (str, int)):
-            raise Unspecified("a declared id that is neither text nor a whole number")
+            raise Fails("a declared id that is neither text nor a whole number (ruling 20)")
         value = str(value)
     return value if is_identifier(value) else _named(_digest(value.encode("utf-8"), key), key)
 
@@ -195,7 +216,7 @@ def setup_rows(model: Model, key: bytes | None = None) -> list[Row]:
     for ref, environment in model.watches:
         for m in movements(model.name, ref, model.entries[ref]):
             if m.new in model.gone:
-                raise Unspecified("the setup source at a movement whose later tip cannot be read")
+                continue  # ruling 15: nothing here; the next movement reports every node
             for node in model.declared:
                 after = version(node, model.trees[m.new], key)
                 before = None if m.old in model.gone else version(node, model.trees[m.old], key)

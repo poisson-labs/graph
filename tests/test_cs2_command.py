@@ -207,6 +207,45 @@ def test_cs2_18_a_before_that_is_a_full_id_is_taken_as_given_when_the_checkout_d
     assert co.ok("--before", co.x).before == co.x
 
 
+def test_cs2_ruling_19_a_commit_that_is_a_full_id_the_checkout_does_not_hold_is_taken_as_given(co: Checkout) -> None:
+    # Ruling 19 of 2026-11-13: inside a checkout, like `--before`.
+    assert not co.repo.readable(co.x)
+    change = co.ok("--commit", co.x)
+    assert (change.before, change.after) == (None, co.x)
+    both = co.ok("--commit", co.x, "--before", co.b)
+    assert (both.before, both.after) == (co.b, co.x)
+    neither = co.ok("--commit", co.x, "--before", "e" * 40)
+    assert (neither.before, neither.after) == ("e" * 40, co.x)
+
+
+def test_cs2_ruling_19_the_same_in_a_shallow_checkout_that_does_not_hold_the_commit(co: Checkout, tmp_path: Path) -> None:
+    shallow = og.clone(co.repo, tmp_path / "shallow", depth=1)
+    assert not shallow.readable(co.a)
+    done = deploy(*BASE, "--commit", co.a, cwd=shallow.path)
+    assert done.returncode == 0, oh.said(done)
+    assert the_line(done).after == co.a
+
+
+def test_cs2_ruling_19_a_full_id_that_is_not_held_named_as_both_commits_is_still_nothing_changed(co: Checkout) -> None:
+    done = co.run(*BASE, "--commit", co.x, "--before", co.x)
+    assert done.returncode == 0 and done.stdout == b"" and done.stderr.strip() != b""
+
+
+def test_cs2_ruling_19_only_a_full_id_is_taken_as_given_a_short_one_the_checkout_does_not_hold_is_exit_3(co: Checkout) -> None:
+    for name in (co.x[:39], co.x[:12], co.x + "f"):
+        done = co.run(*BASE, "--commit", name)
+        assert done.returncode == 3 and done.stdout == b"", oh.said(done)
+
+
+def test_cs2_ruling_19_the_line_for_a_commit_no_clone_holds_offers_the_pipeline_source_no_after_side(co: Checkout, tmp_path: Path) -> None:
+    spool = tmp_path / "spool"
+    spool.mkdir()
+    done = co.run(*BASE, "--commit", co.x, "--before", co.a, "--out", str(spool / "deploys.jsonl"))
+    assert done.returncode == 0, oh.said(done)
+    (change,) = oh.polled(oh.pipeline(co.registry, spool=str(spool)))
+    assert (change.before, change.after, change.pinnable) == (co.a, co.x, frozenset({"before"}))
+
+
 @pytest.mark.parametrize("which", ["no-such-name", "short-none", "short-several", "before-short-none", "before-several"])
 def test_cs2_38_exit_3_a_commit_that_cannot_be_resolved_to_one_full_id(which: str, co: Checkout) -> None:
     args = {
