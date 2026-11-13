@@ -53,6 +53,11 @@ BOTH = ref.BOTH
 NONE: frozenset[str] = frozenset()
 #: The interval the hand-written cases are polled over: every movement of every case is inside it.
 SINCE, UNTIL = at(-30), at(600)
+#: Where a poll of a real clone starts: the time of the first entry in its log of the remote
+#: branch, which in every fixture is a fetch one minute after the suite's zero. A fresh clone keeps
+#: no entry for the branch's creation, so a poll that reaches back before its log's oldest entry is
+#: an instrument error (ruling 18 of 2026-11-13).
+FETCHED_SINCE = at(1)
 SECRET_ENV = "POISSON_TEST_PUSH_SECRET"
 HASH_KEY_ENV = "POISSON_TEST_HASH_KEY"
 SECRET = "push-secret-for-the-tests"

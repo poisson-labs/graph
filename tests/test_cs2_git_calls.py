@@ -60,7 +60,8 @@ def assert_names_come_last(calls: list[dict[str, Any]], names: list[str]) -> int
 def through_a_recording_git(tmp_path: Path, spec: str, settings: dict[str, Any], **more: Any) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     log = tmp_path / f"git-{len(list(tmp_path.glob('git-*')))}.log"
     path = f"{og.scripted_git(tmp_path / 'bin', log=log)}:{os.environ['PATH']}"
-    seen = oh.probe(tmp_path, spec, settings, [oh.poll_call()], env={"PATH": path, **more.pop("env", {})}, **more)
+    call = oh.poll_call(more.pop("since", oh.SINCE))
+    seen = oh.probe(tmp_path, spec, settings, [call], env={"PATH": path, **more.pop("env", {})}, **more)
     assert seen["load_error"] is None, seen["load_error"]
     return seen, og.calls(log)
 
@@ -168,7 +169,7 @@ def test_cs2_40_every_call_to_git_has_prompts_turned_off(which: str, tmp_path: P
     else:
         settings = {"repos": [registered]}
     spec = {"branch": oh.BRANCH, "setup": oh.SETUP_SOURCE, "pipeline": oh.PIPELINE}[which]
-    seen, calls = through_a_recording_git(tmp_path, spec, settings)
+    seen, calls = through_a_recording_git(tmp_path, spec, settings, since=oh.FETCHED_SINCE)  # a real clone (ruling 18)
     (result,) = seen["results"]
     assert result["error"] is None and len(result["changes"]) == 1
     assert calls and all(call["prompt"] == "0" for call in calls), "GIT_TERMINAL_PROMPT=0 in every call's environment"

@@ -90,7 +90,8 @@ def test_cs2_06_the_command_without_to_works_with_every_socket_call_patched_to_r
 
 def fetched(tmp_path: Path) -> tuple[og.Repo, og.Repo, dict[str, Any], tuple[str, str, str]]:
     """A real clone of a real repository on this disk, registered with its remote named, that
-    already holds one movement of its own."""
+    already holds one movement of its own. Its log begins at that movement, so every poll of it
+    starts there (`oh.FETCHED_SINCE`; ruling 18 of 2026-11-13)."""
     origin = og.Repo(tmp_path / "origin")
     c0, c1, c2 = origin.commits([
         Spec({"prompts/system.md": "0\n"}), Spec({"prompts/system.md": "1\n"}, parent=0), Spec({"prompts/system.md": "2\n"}, parent=1),
@@ -110,10 +111,10 @@ def test_cs2_06_a_repo_that_names_a_remote_is_fetched_at_every_poll(which: str, 
     origin, clone, registered, (c0, c1, c2) = fetched(tmp_path)
     oh.no_sockets(monkeypatch)  # the remote is a folder on this disk
     loaded = SOURCES[which]([registered])
-    assert [(c.before is not None, c.effective_at) for c in oh.polled(loaded)] == [(True, at(1))]
+    assert [(c.before is not None, c.effective_at) for c in oh.polled(loaded, oh.FETCHED_SINCE)] == [(True, at(1))]
     origin.branch(c2)  # pushed; nobody has fetched the clone
     started = datetime.now(UTC).replace(microsecond=0)
-    changes = oh.polled(loaded, at(-30), started + timedelta(hours=1))
+    changes = oh.polled(loaded, oh.FETCHED_SINCE, started + timedelta(hours=1))
     assert len(changes) == 2 and clone.entries()[-1][:2] == (c1, c2), "the poll itself fetched"
     (new,) = [c for c in changes if c.effective_at != at(1)]
     assert started - timedelta(seconds=2) <= new.effective_at <= datetime.now(UTC) + timedelta(seconds=2)
@@ -149,9 +150,9 @@ def test_cs2_06_a_fetch_that_fails_is_an_instrument_error_never_the_clone_s_old_
     origin, clone, registered, _ = fetched(tmp_path)
     oh.no_sockets(monkeypatch)
     # With no remote named, the clone as it stands holds a change in the interval.
-    assert len(oh.polled(SOURCES[which]([{**registered, "fetch": None}]))) == 1
+    assert len(oh.polled(SOURCES[which]([{**registered, "fetch": None}]), oh.FETCHED_SINCE)) == 1
     remote = FETCH_FAILURES[failure](origin, clone)
-    got = oh.intake(SOURCES[which]([{**registered, "fetch": remote}]))
+    got = oh.intake(SOURCES[which]([{**registered, "fetch": remote}]), oh.FETCHED_SINCE)
     oh.assert_failed(got)
     assert got.refused == ()
     assert len(clone.entries()) == 1, "the clone still holds its old state"

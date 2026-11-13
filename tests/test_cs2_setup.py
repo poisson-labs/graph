@@ -436,7 +436,7 @@ def test_cs2_19_a_shallow_clone_gives_the_setup_source_exactly_what_a_whole_clon
     full, shallow, ids = cases.shallow_pair(tmp_path)
     _, expected = cases.shallow_rows(ids)
     answers = [
-        oh.polled(oh.setup([entry(clone, services=cases.SHALLOW_SERVICES, declared=cases.SHALLOW_DECLARED)]))
+        oh.polled(oh.setup([entry(clone, services=cases.SHALLOW_SERVICES, declared=cases.SHALLOW_DECLARED)]), oh.FETCHED_SINCE)
         for clone in (full, shallow)
     ]
     assert answers[0] == answers[1]
@@ -447,7 +447,7 @@ def test_cs2_19_a_shallow_clone_reports_a_movement_whose_earlier_tip_it_dropped_
     _, shallow, ids = cases.shallow_pair(tmp_path)
     shallow.drop(ids["c1"])
     registered = entry(shallow, services=cases.SHALLOW_SERVICES, declared=cases.SHALLOW_DECLARED)
-    got = oh.rows(oh.polled(oh.setup([registered])))
+    got = oh.rows(oh.polled(oh.setup([registered]), oh.FETCHED_SINCE))
     assert got == ref.setup([oh.model_of(shallow, registered)])
     assert (got[0]["before"], got[0]["after"], got[0]["pinnable"]) == (None, sha(P1), frozenset({"after"}))
 

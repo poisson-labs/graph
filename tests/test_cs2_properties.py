@@ -293,10 +293,20 @@ def test_cs2_19_a_shallow_clone_and_a_whole_clone_of_any_history_give_the_same_c
             whole, shallow = gen.build_cloned(world, root / "whole", depth=None), gen.build_cloned(world, root / "shallow", depth=1)
             assert all(clone.log_path().exists() for built in (whole, shallow) for clone in built.repos.values())
             assert (shallow.repos[gen.MONO].dot_git / "shallow").exists()
+            # A clone's log begins at its first fetch that moved the branch, so a poll of the two
+            # repos starts where the later of the two logs does (ruling 18 of 2026-11-13); one
+            # that reaches back before either is an instrument error.
+            since = max(clone.entries()[0][2] for clone in shallow.repos.values())
+            earliest = min(clone.entries()[0][2] for clone in shallow.repos.values())
             for load, reference in ((oh.branch, ref.branch), (oh.setup, ref.setup)):
-                from_whole, from_shallow = oh.polled(load(whole.registry)), oh.polled(load(shallow.registry))
+                from_whole, from_shallow = oh.polled(load(whole.registry), since), oh.polled(load(shallow.registry), since)
                 assert from_shallow == from_whole
-                assert oh.rows(from_shallow) == reference(shallow.models())
+                assert oh.rows(from_shallow) == ref.inside(reference(shallow.models()), since, oh.UNTIL)
+                for clones in (whole, shallow):
+                    oh.assert_failed(oh.intake(load(clones.registry)))
+                    oh.assert_failed(oh.intake(load(clones.registry), earliest - oh.minutes(1)))
+                    if since > earliest:
+                        oh.assert_failed(oh.intake(load(clones.registry), earliest))
 
     holds()
 

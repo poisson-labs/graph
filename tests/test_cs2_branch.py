@@ -168,7 +168,7 @@ def test_cs2_14_a_force_push_brought_by_a_real_fetch_is_reported_like_any_other(
     origin.branch(x); clone.fetch(at(2))
     origin.branch(c1); clone.fetch(at(3))
     n = "pricing-service"
-    assert oh.rows(oh.polled(oh.branch([entry(clone, n)]))) == [
+    assert oh.rows(oh.polled(oh.branch([entry(clone, n)]), oh.FETCHED_SINCE)) == [
         row("pricing", c0, c1, at(1), mid(n, c0, c1, at(1))),
         row("pricing", c1, x, at(2), mid(n, c1, x, at(2))),
         row("pricing", x, c1, at(3), mid(n, x, c1, at(3))),
@@ -272,7 +272,7 @@ def test_cs2_19_a_shallow_clone_fetched_since_reports_exactly_what_a_whole_clone
     expected, _ = cases.shallow_rows(ids)
     assert (shallow.dot_git / "shallow").exists() and not shallow.readable(ids["c0"])
     answers = [
-        oh.polled(oh.branch([entry(clone, services=cases.SHALLOW_SERVICES)])) for clone in (full, shallow)
+        oh.polled(oh.branch([entry(clone, services=cases.SHALLOW_SERVICES)]), oh.FETCHED_SINCE) for clone in (full, shallow)
     ]
     assert answers[0] == answers[1]
     assert oh.rows(answers[1]) == ref.ordered(expected)
@@ -282,7 +282,7 @@ def test_cs2_19_a_shallow_clone_reports_a_movement_whose_tip_it_dropped_by_cs2_1
     _, shallow, ids = cases.shallow_pair(tmp_path)
     shallow.drop(ids["c1"])
     registered = entry(shallow, services=cases.SHALLOW_SERVICES)
-    got = oh.rows(oh.polled(oh.branch([registered])))
+    got = oh.rows(oh.polled(oh.branch([registered]), oh.FETCHED_SINCE))
     assert got == ref.branch([oh.model_of(shallow, registered)])
     first = [r for r in got if r["at"] == at(1)]
     assert sorted(r["service"] for r in first) == ["pricing", "search", "web"]
