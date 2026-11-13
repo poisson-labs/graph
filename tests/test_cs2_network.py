@@ -161,10 +161,14 @@ def test_cs2_06_a_fetch_that_fails_is_an_instrument_error_never_the_clone_s_old_
 @pytest.mark.parametrize("which", sorted(SOURCES))
 def test_cs2_06_one_repo_whose_fetch_fails_fails_the_poll_for_the_repos_that_need_none(which: str, tmp_path: Path) -> None:
     origin, clone, registered, _ = fetched(tmp_path / "remote")
+    # The other repo declares a node of its own name: one node declared in two repos is refused (§9.4).
+    registered = {**registered, "declared": [decl("pricing-prompt", "prompt", ["prompts/system.md"])]}
     local = cases.declared(tmp_path / "local")
     assert len(oh.polled(SOURCES[which](local.registry))) > 0
+    both = SOURCES[which]([*local.registry, registered])
+    assert len(oh.polled(both, oh.FETCHED_SINCE)) > 0, "with the remote there, the two repos are polled together"
     shutil.rmtree(origin.path)
-    oh.assert_failed(oh.intake(SOURCES[which]([*local.registry, registered])))
+    oh.assert_failed(oh.intake(both, oh.FETCHED_SINCE))
 
 
 # --- CS2.7: what an import brings in -------------------------------------------------------------------
