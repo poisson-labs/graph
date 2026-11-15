@@ -424,6 +424,85 @@ last = sets.next_before(change_set)
 One candidate comes out, so one thing is tested: pricing, from `v0` to `v2`. Search is listed as
 rolled back and is not tested, because it ended where it was measured.
 
+## Our own adapter
+
+Three sources that need no partner ship in this same distribution, each in a module beside the
+core (`import poisson_upstream` imports none of them), and one command. They need the `git`
+program, 2.24 or later, and nothing else.
+
+| import path | what it reports | time |
+|---|---|---|
+| `poisson_upstream_git:BranchSource` | a code deploy for each movement of a watched branch that touched a service's paths | approximate: when the clone's own log recorded the movement |
+| `poisson_upstream_git:PipelineSource` | a code deploy for each report line a pipeline wrote to a spool directory or sent as a signed push | exact |
+| `poisson_upstream_setup:SetupSource` | a prompt, tool schema, config, index id or memory id whose declared files changed between the two commits of a movement | approximate, as the branch source |
+
+All three take one setting, `repos`, the list of registered repos:
+
+```python
+repos = [{
+    "name": "pricing-service",                # how the repo is named in what the sources emit
+    "path": "/srv/clones/pricing-service",    # the clone on this machine; never emitted
+    "fetch": None,                            # None, or a remote to fetch at every poll
+    "watch": [{"ref": "refs/remotes/origin/main", "environment": "production"}],
+    "services": [{"service": "pricing", "paths": ["services/pricing"], "deploys": "branch"}],
+    "declared": [{"service": "support-prompt", "kind": "prompt",
+                  "files": ["prompts/system.md"], "read": "hash"}],
+}]
+```
+
+A service whose deploys a hook reports says `"deploys": "recorded"`, and the branch source then
+says nothing for it. The pipeline source also takes `secret_env` (the variable that holds the push
+secret), `spool` (a directory of `.jsonl` files), or both. The setup source also takes
+`hash_key_env`, a variable holding a key that makes every hash an HMAC.
+
+### The clone's log, and how far back a poll reaches
+
+The branch source and the setup source take the time of every change from the clone's own log of
+the watched ref. So:
+
+- **Set every registered clone's ref logs never to expire** (`git config gc.reflogExpire never` and
+  `git config gc.reflogExpireUnreachable never` in the clone), when it is registered. A log git has
+  expired cannot answer for the time it no longer covers.
+- A ref with no log, or a log that holds no entry, is an instrument error, never "nothing changed".
+- A poll that starts before the oldest entry of a watched ref's log is an instrument error, unless
+  that entry is the one that created the ref. A fresh clone keeps no such entry for its remote
+  branch, so poll a clone from its first logged movement on.
+- A log trimmed with `git reflog expire --rewrite` leaves an oldest entry with no earlier commit,
+  which reads exactly as the entry that created the ref. The sources cannot tell the two apart and
+  read such a log as whole. Nothing runs `--rewrite` unless a person asks for it.
+
+### `poisson-upstream deploy`
+
+A deploy job runs it after the step that put the new version live:
+
+```
+poisson-upstream deploy --service pricing --environment production --out /var/spool/poisson/deploys.jsonl
+```
+
+It prints exactly one report line on standard output: CS1's change record with one `pipeline`
+sighting at an exact time, the commit as a full id. `--commit` (default `HEAD`) and `--before` are
+resolved in the checkout it runs in. `--out` appends the line to a file; `--to URL --secret-env NAME`
+POSTs it, signed with `Poisson-Signature: v1=<HMAC-SHA256 of the body>`. Exit codes: 0 reported
+(or nothing changed), 2 wrong arguments, 3 a commit could not be resolved to one full id, 4 made
+and not delivered (the line is still printed), 5 the secret's variable is unset or empty.
+
+A job with no Python can write the same line itself. In Node:
+
+```js
+const crypto = require("crypto");
+const [environment, service, kind] = ["production", "pricing", "code_deploy"];
+const after = process.env.GITHUB_SHA;  // the deployed commit's full id
+const key = crypto.createHash("sha256")
+  .update([environment, service, kind, after].map((part) => part + "\0").join(""))
+  .digest("hex").slice(0, 16);
+console.log(JSON.stringify({
+  schema: "poisson.change/1", key, service, kind, environment, before: null, after,
+  scope: { fraction: 1, random: null }, pinnable: [],
+  sightings: [{ source: "pipeline", id: "gha-" + process.env.GITHUB_RUN_ID,
+                effective_at: new Date().toISOString(), precision: "exact", evidence: null }],
+}));
+```
+
 ## Development
 
 ```

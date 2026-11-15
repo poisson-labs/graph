@@ -29,8 +29,11 @@ dev = [
     "ruff>=0.17.4",
 ]
 
+[project.scripts]
+poisson-upstream = "poisson_upstream_git:main"
+
 [tool.hatch.build.targets.wheel]
-packages = ["src/poisson_upstream"]
+packages = ["src/poisson_upstream", "src/poisson_upstream_git", "src/poisson_upstream_setup"]
 
 [tool.ruff]
 line-length = 100

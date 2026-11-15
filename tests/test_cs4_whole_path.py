@@ -3,8 +3,14 @@
 Two of CS1's `ScriptedSource`, written in the test tree (`tests/outside/sets_sources.py`), are
 found by their import paths and driven through `run_poll` and `run_receive`. Their intakes'
 changes go through `close_time`, `build`, `next_before` and `to_json`, twice, and the result is
-what the test scripted, built by hand from the scripts. No adapter is installed, no partner's
-module is imported, and no file of `poisson_upstream` is changed.
+what the test scripted, built by hand from the scripts. No partner's module is installed, the
+path loads no adapter, and no file of `poisson_upstream` is changed.
+
+CS4.52 as reworded on 2026-11-13 (the CS4 spec's "CS4.52 reworded, 2026-11-13"; ruling 23 on CS2
+Session A's yes/nos): its purpose is that change sets work with no partner's adapter loaded. Our
+own adapter ships in the core's own distribution (CS2 §2), so its modules can be found once it is
+built; what must hold is that the path loads none of them. The path is run in a fresh interpreter,
+so the test does not depend on what an earlier test of the same run loaded.
 
 Frozen by Session A; Session B changes none.
 """
@@ -14,6 +20,7 @@ from __future__ import annotations
 import importlib.metadata
 import importlib.util
 import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -24,11 +31,25 @@ from tests.outside import sets_sources as scripted
 from tests.sets_helpers import S, at
 
 PARTNERS = ("hud", "datadog", "ddtrace", "sentry_sdk", "ldclient", "launchdarkly", "launchdarkly_server_sdk")
-ADAPTERS = ("poisson_upstream_git", "poisson_upstream_hud", "poisson_upstream_otel", "poisson_upstream_setup")
+ROOT = Path(__file__).resolve().parent.parent
+
+#: Run in a fresh interpreter: the whole path, then the name of every module it loaded that is a
+#: partner's or an adapter's (any top-level module beside the core whose name begins with the core's).
+FRESH = """
+import json, sys
+sys.path.insert(0, {root!r})
+import tests.test_cs4_whole_path as path
+path.whole_path()
+partners = {partners!r}
+print(json.dumps(sorted(
+    name for name in sys.modules
+    if name.split(".")[0] in partners or name.split(".")[0].startswith("poisson_upstream_")
+)))
+"""
 
 
-def test_cs4_52_no_adapter_and_no_partner_is_installed() -> None:
-    for name in (*ADAPTERS, *PARTNERS):
+def test_cs4_52_no_partner_s_module_is_installed_and_the_core_holds_no_scripted_source() -> None:
+    for name in PARTNERS:
         assert importlib.util.find_spec(name) is None, name
     installed = {d.metadata["Name"].lower() for d in importlib.metadata.distributions()}
     assert not [n for n in installed if n.startswith("poisson-upstream-")]
@@ -37,6 +58,16 @@ def test_cs4_52_no_adapter_and_no_partner_is_installed() -> None:
 
 
 def test_cs4_52_two_scripted_sources_through_close_time_build_next_before_and_to_json() -> None:
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", FRESH.format(root=str(ROOT), partners=PARTNERS)],
+        cwd=ROOT, capture_output=True, text=True, timeout=300, check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout.splitlines()[-1]) == [], "the whole path loaded a partner's module or an adapter"
+
+
+def whole_path() -> None:
+    """The whole path, with what it must give. Run by the test above in an interpreter of its own."""
     sets = S()
     repo = pu.load_source("tests.outside.sets_sources:REPO")
     monitor = pu.load_source("tests.outside.sets_sources:MONITOR")
@@ -94,6 +125,4 @@ def test_cs4_52_two_scripted_sources_through_close_time_build_next_before_and_to
     assert sets.from_json(second_text) == second
     assert sets.from_json(first_text) == first
     assert sets.to_json(first) == first_text
-
-    assert not [m for m in sys.modules if m.split(".")[0] in PARTNERS or m.split(".")[0] in ADAPTERS]
 
