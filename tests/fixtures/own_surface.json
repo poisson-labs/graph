@@ -1,11 +1,10 @@
 {
-  "about": "The public surface of the first pass of our own adapter (CS2 section 13, CS2.45), and what each source says it is (CS2.8). GitHubSource and the poisson_upstream_otel module are the second pass: its Session A adds them here in the commit that freezes their tests.",
+  "about": "The public surface of our own adapter (CS2 section 13, CS2.45), and what each source says it is (CS2.8). The second pass's Session A added GitHubSource to poisson_upstream_git's names, the poisson_upstream_otel module's names, and the github and otel infos, in the commit that froze their tests (ruling 4 of 2026-11-13). poisson_upstream_otel's names are held under their own key so that the first pass's test of the names under 'names' reads the same two modules it was frozen on.",
   "names": {
-    "poisson_upstream_git": ["BranchSource", "PipelineSource", "SIGNATURE_HEADER", "main", "sign"],
+    "poisson_upstream_git": ["BranchSource", "GitHubSource", "PipelineSource", "SIGNATURE_HEADER", "main", "sign"],
     "poisson_upstream_setup": ["SetupSource"]
   },
-  "second_pass": {
-    "poisson_upstream_git": ["GitHubSource"],
+  "otel_names": {
     "poisson_upstream_otel": ["Detected", "Observation", "TraceSource", "detect"]
   },
   "signature_header": "Poisson-Signature",
@@ -13,6 +12,8 @@
   "infos": {
     "git": {"kinds": ["code_deploy"], "modes": ["poll"], "precision": "approximate", "pins": true, "judges": false},
     "pipeline": {"kinds": ["code_deploy"], "precision": "exact", "pins": true, "judges": false},
-    "setup": {"kinds": ["config", "index", "memory", "prompt", "tool_schema"], "modes": ["poll"], "precision": "approximate", "pins": true, "judges": false}
+    "setup": {"kinds": ["config", "index", "memory", "prompt", "tool_schema"], "modes": ["poll"], "precision": "approximate", "pins": true, "judges": false},
+    "github": {"kinds": ["code_deploy"], "modes": ["poll"], "precision": "exact", "pins": true, "judges": false},
+    "otel": {"kinds": ["code_deploy", "model"], "modes": ["poll"], "precision": "approximate", "pins": true, "judges": false}
   }
 }
