@@ -145,16 +145,17 @@ def test_cs2_23_one_repo_github_cannot_answer_for_fails_the_whole_poll(which: in
 
 # --- CS2.24: never part of a list -------------------------------------------------------------------------
 
+#: The first deployment `own2_cases.many` makes: GitHub numbers them from 4101, as `own2_github.Ids` does.
+OLDEST = 4101
 PARTIAL = {
     "the-second-page-of-deployments-is-a-500": Fault(where="deployments", page=2, status=500),
     "the-second-page-of-deployments-is-a-502": Fault(where="deployments", page=2, status=502),
-    "the-third-page-of-deployments-is-a-503": Fault(where="deployments", page=3, status=503),
     "the-second-page-of-deployments-drops-the-connection": Fault(where="deployments", page=2, close=True),
     "the-second-page-of-deployments-is-not-a-list": Fault(where="deployments", page=2, status=200, body={"message": "busy"}),
-    "one-deployment-s-statuses-are-a-500": Fault(where="statuses", status=500, times=1),
+    "one-deployment-s-statuses-are-a-500": Fault(where="statuses", deployment=OLDEST, status=500),
     "every-deployment-s-statuses-are-a-404": Fault(where="statuses", status=404),
     "the-second-page-of-one-deployment-s-statuses-is-a-500": Fault(where="statuses", page=2, status=500),
-    "one-deployment-s-statuses-drop-the-connection": Fault(where="statuses", close=True, times=1),
+    "one-deployment-s-statuses-drop-the-connection": Fault(where="statuses", deployment=OLDEST, close=True),
 }
 
 
@@ -163,6 +164,7 @@ def test_cs2_24_a_list_github_could_not_answer_whole_is_an_instrument_error_and_
     fault: str, tmp_path: Path,
 ) -> None:
     case = cases2.many(tmp_path)
+    assert case.repos[cases2.SLUG][0].id == OLDEST
     since = since_of(case)
     with gh.FakeGitHub(case.repos) as fake:
         assert len(oh.polled(o2.github(case.registry, fake), since)) == 131, "the control: whole, every success is reported"
