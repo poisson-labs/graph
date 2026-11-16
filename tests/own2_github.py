@@ -16,8 +16,13 @@ change-attribution/log/cs2b-a/README.md):
   `Link` header of a paged answer.
 - A `Link` header on every paged answer with more than one page (`next`, `last`, `first`, `prev`).
 - `x-ratelimit-*` headers on every answer.
-- `401` without a valid `Authorization: Bearer <token>` (or `token <token>`); `403` without a
-  `User-Agent`; `404` for a repository or a deployment it does not hold.
+- `404` with no `Authorization` header, as GitHub answers for a private repository it will not
+  confirm; `401` for a token that is not the one it holds (`Authorization: Bearer <token>` or
+  `token <token>`); `403` without a `User-Agent`; `404` for a repository or a deployment it does
+  not hold.
+- Every field of a deployment, a status and their `creator` (a "simple user") that GitHub's
+  reference pages list, `performed_via_github_app` included (`null`, as GitHub writes a blank
+  field). Checked against those pages on 2026-11-16.
 
 A test can make any one request fail (`Fault`): a status and a body, a rate limit, a redirect, or
 a connection closed with no answer. Every request is kept, with its headers.
@@ -114,11 +119,18 @@ class Request:
 
 
 def user(login: str, api: str) -> dict[str, Any]:
-    """The documented shape of a user object, as a deployment's or a status's `creator`."""
+    """The documented shape of a "simple user", as a deployment's or a status's `creator`."""
+    at_user = f"{api}/users/{login}"
     return {
+        "name": None, "email": None,
         "login": login, "id": 1, "node_id": "MDQ6VXNlcjE=", "avatar_url": "https://avatars.example.invalid/u/1",
-        "gravatar_id": "", "url": f"{api}/users/{login}", "html_url": f"https://github.example.invalid/{login}",
-        "type": "User", "site_admin": False,
+        "gravatar_id": "", "url": at_user, "html_url": f"https://github.example.invalid/{login}",
+        "followers_url": f"{at_user}/followers", "following_url": f"{at_user}/following{{/other_user}}",
+        "gists_url": f"{at_user}/gists{{/gist_id}}", "starred_url": f"{at_user}/starred{{/owner}}{{/repo}}",
+        "subscriptions_url": f"{at_user}/subscriptions", "organizations_url": f"{at_user}/orgs",
+        "repos_url": f"{at_user}/repos", "events_url": f"{at_user}/events{{/privacy}}",
+        "received_events_url": f"{at_user}/received_events", "type": "User", "site_admin": False,
+        "user_view_type": "public",
     }
 
 
@@ -253,6 +265,8 @@ class FakeGitHub:
         rest = path[len(self.prefix):].strip("/").split("/")
         if self.require_agent and not headers.get("user-agent"):
             return error(403, "Request forbidden by administrative rules. Please make sure your request has a User-Agent header")
+        if not headers.get("authorization"):
+            return error(404, "Not Found")
         scheme, _, given = headers.get("authorization", "").partition(" ")
         if scheme.lower() not in ("bearer", "token") or given.strip() != self.token:
             return error(401, "Bad credentials")
@@ -344,6 +358,7 @@ class FakeGitHub:
             "created_at": stamp(d.created_at), "updated_at": stamp(max([d.created_at, *[s.created_at for s in d.statuses]])),
             "statuses_url": f"{base}/deployments/{d.id}/statuses", "repository_url": base,
             "transient_environment": False, "production_environment": d.environment == "production",
+            "performed_via_github_app": None,
         }
 
     def _status(self, slug: str, d: Deployment, s: Status) -> dict[str, Any]:
@@ -354,7 +369,7 @@ class FakeGitHub:
             "environment": d.environment, "target_url": s.target_url,
             "created_at": stamp(s.created_at), "updated_at": stamp(s.created_at),
             "deployment_url": f"{base}/deployments/{d.id}", "repository_url": base,
-            "environment_url": s.environment_url, "log_url": s.log_url,
+            "environment_url": s.environment_url, "log_url": s.log_url, "performed_via_github_app": None,
         }
 
 

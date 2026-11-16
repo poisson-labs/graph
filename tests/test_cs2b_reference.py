@@ -103,10 +103,16 @@ def get(url: str, token: str | None = gh.TOKEN, agent: str | None = "poisson-ups
 DEPLOYMENT_KEYS = {
     "url", "id", "node_id", "sha", "ref", "task", "payload", "original_environment", "environment", "description",
     "creator", "created_at", "updated_at", "statuses_url", "repository_url", "transient_environment", "production_environment",
+    "performed_via_github_app",
 }
 STATUS_KEYS = {
     "url", "id", "node_id", "state", "creator", "description", "environment", "target_url", "created_at", "updated_at",
-    "deployment_url", "repository_url", "environment_url", "log_url",
+    "deployment_url", "repository_url", "environment_url", "log_url", "performed_via_github_app",
+}
+USER_KEYS = {  # a "simple user", less `starred_at`, which GitHub writes only when listing who starred
+    "name", "email", "login", "id", "node_id", "avatar_url", "gravatar_id", "url", "html_url", "followers_url",
+    "following_url", "gists_url", "starred_url", "subscriptions_url", "organizations_url", "repos_url", "events_url",
+    "received_events_url", "type", "site_admin", "user_view_type",
 }
 
 
@@ -117,11 +123,13 @@ def test_the_fake_answers_with_the_documented_shapes_newest_first(tmp_path: Path
         assert status == 200 and headers["content-type"].startswith("application/json")
         assert {"x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset", "x-ratelimit-used", "x-ratelimit-resource"} <= set(headers)
         assert [set(d) for d in deployments] == [DEPLOYMENT_KEYS] * 4
+        assert [set(d["creator"]) for d in deployments] == [USER_KEYS] * 4
         assert [d["created_at"] for d in deployments] == sorted((d["created_at"] for d in deployments), reverse=True)
         assert all(d["created_at"].endswith("Z") and len(d["created_at"]) == 20 for d in deployments)
         first = deployments[-1]
         status, statuses, _ = get(first["statuses_url"])
         assert status == 200 and [set(s) for s in statuses] == [STATUS_KEYS] * 4
+        assert [set(s["creator"]) for s in statuses] == [USER_KEYS] * 4
         assert [s["state"] for s in statuses] == ["inactive", "success", "in_progress", "pending"]
         assert [s["id"] for s in statuses] == sorted((s["id"] for s in statuses), reverse=True)
         assert get(f"{fake.api}/repos/{cases2.SLUG}/deployments?environment=staging")[1][0]["environment"] == "staging"
@@ -153,7 +161,8 @@ def test_the_fake_pages_as_github_does_and_its_link_header_names_the_next_page(t
 def test_the_fake_asks_for_a_token_and_a_user_agent_and_knows_only_its_repositories(tmp_path: Path) -> None:
     case = cases2.basic(tmp_path)
     with gh.FakeGitHub(case.repos) as fake:
-        assert get(f"{fake.api}/repos/{cases2.SLUG}/deployments", token=None)[0] == 401
+        # GitHub: with no token, "404 Not Found or 403 Forbidden", and 404 for a private repository
+        assert get(f"{fake.api}/repos/{cases2.SLUG}/deployments", token=None)[0] == 404
         assert get(f"{fake.api}/repos/{cases2.SLUG}/deployments", token="another")[0] == 401
         assert get(f"{fake.api}/repos/{cases2.SLUG}/deployments", agent=None)[0] == 403
         assert get(f"{fake.api}/repos/acme/elsewhere/deployments")[0] == 404
