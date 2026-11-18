@@ -557,7 +557,7 @@ def test_a_harness_node_is_core_and_is_marked_and_one_declared_with_no_core_key_
 
 # --- GR1.70 and GR1.80: names that are not identifiers ----------------------------------------------------------
 
-AUDIT = mh.read("platform/after-spans.json")["hashed"]["audit worker"].split(":", 1)[1]
+AUDIT = mh.read("platform/after-spans.json")["hashed"]["audit worker"].rsplit(":", 1)[1]   # the 64 characters alone
 HASH_OF = {"CS Agents": "sha256:7702a728f7ba7bdb952991df2519281d090c72e6735db93c7e0127c34a56f206",
            "refund request": "sha256:604028f4ff418397c786517167f6086321fa0ef32997d84e0a3b3216b27b52d1",
            "look up order": "sha256:44d6f60ef5aa23c1704e18bfd18ee8d760b8554340aa712467a9d9b57c9c23de"}
