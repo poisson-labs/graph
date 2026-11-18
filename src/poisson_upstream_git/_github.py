@@ -16,10 +16,16 @@ the environment that key maps to; a GitHub environment no service lists reports 
 nothing here relies on the order GitHub lists them in (ruling 6 of 2026-11-17). The statuses,
 every page, of each deployment created back to `since` less `lookback_s` (how long a deploy may
 take), and then of older deployments, newest made first, until the success just before the
-interval's first one in each environment is found, or no older deployment could have one.
+interval's first one in each environment is found, or no older deployment could have one. Only a
+success that came within `lookback_s` of its deployment's making, counted from the deployment's
+`created_at` and exactly `lookback_s` included, is ever taken as `before` (ruling F1); a slower
+deploy is outside what this source promises (ruling F2). Every request names the REST API version
+2022-11-28 (ruling L2) and has a 30-second timeout (ruling 4 of 2026-11-18).
 
 **Refusals**, each an instrument error for the whole poll, with nothing from any list kept
-(CS2.24): the token's variable unset or empty (S12), and then nothing is asked; no network; any
+(CS2.24): a poll whose interval starts more than 90 days before this machine's clock, since GitHub
+keeps statuses no longer (ruling L5), and then nothing is asked; the token's variable unset or
+empty (S12), and then nothing is asked; no network; any
 answer that is not a 2xx, a redirect (never followed, S9) and a rate limit included; a 2xx that is
 not a list (S10); a page that could not be read; a `sha` that is not one commit (S8). A clone the
 source cannot find or read offers nothing to pin, and the poll still succeeds (S11).
@@ -60,6 +66,8 @@ UNKNOWN_SCOPE = Scope(fraction=1.0, random=None)
 PER_PAGE = 100  # GitHub's largest page
 TIMEOUT_S = 30
 USER_AGENT = "poisson-upstream"
+API_VERSION = "2022-11-28"  # the REST API version this source was written against (ruling L2)
+KEPT = timedelta(days=90)  # how long GitHub keeps a deployment's statuses (ruling L5)
 
 #: `owner/name`: GitHub's own characters, one slash, no `.` or `..` part (ruling S13).
 _OWNER = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\Z")
@@ -289,6 +297,7 @@ class Asker:
                     "Authorization": f"Bearer {self.token}",
                     "User-Agent": USER_AGENT,
                     "Accept": "application/vnd.github+json",
+                    "X-GitHub-Api-Version": API_VERSION,
                 },
             )
             answer = connection.getresponse()
@@ -374,6 +383,10 @@ class GitHubSource:
         return guarded(lambda: commit_pin(self._repos, change, side))
 
     def _poll(self, since: datetime, until: datetime) -> list[Change]:
+        # L5: GitHub keeps statuses for 90 days, so an interval that starts further back than that
+        # from this machine's clock cannot be answered whole. Refused before anything is asked.
+        if since < datetime.now(UTC) - KEPT:
+            raise Failed("the poll starts more than 90 days back, beyond what GitHub keeps")
         token = os.environ.get(self._token_env)  # at the moment of use; never kept
         if not token:
             raise Failed("the variable named for the GitHub token is unset or empty")
@@ -420,7 +433,7 @@ class GitHubSource:
             if not inside:
                 continue
             first = inside[0].order
-            earlier = [s for s in seen if s.order < first]
+            earlier = [s for s in seen if s.order < first and self._quick(s)]
             best = earlier[-1] if earlier else None
             for d in older:
                 if d.environment != environment:
@@ -430,6 +443,8 @@ class GitHubSource:
                 if d.id not in older_read:
                     older_read[d.id] = successes_of(d)
                 for s in older_read[d.id]:
+                    if not self._quick(s):
+                        continue  # F1: slower than lookback_s, never `before`
                     if s.order < first and (best is None or s.order > best.order):
                         best = s
             previous = None if best is None else self._full(best.deployment.sha, clone, resolved)
@@ -475,6 +490,11 @@ class GitHubSource:
                     )
                 )
         return found
+
+    def _quick(self, s: Success) -> bool:
+        """F1 and ruling 1 of 2026-11-18 (Session A's last four): a success that came within
+        `lookback_s` of its deployment's making, exactly `lookback_s` included."""
+        return s.at - s.deployment.created_at <= self._lookback
 
     @staticmethod
     def _full(sha: str, clone: Clone, resolved: dict[str, str]) -> str:
