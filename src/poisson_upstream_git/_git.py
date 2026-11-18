@@ -6,6 +6,10 @@ ref, id, path or remote's name. Commit ids read from a log are handed to git on 
 input only after they are checked to be full ids. Nothing git prints on its error stream is
 kept: it is read and dropped, never copied into an exception, a log line or a record.
 
+A watched ref's log is read from git's log file, or, in a clone whose refs git keeps in a
+reftable (ruling B4 of 2026-11-14), from the reftable's own tables, as git's documentation of the
+format describes them: no git command prints a log entry's earlier commit, which the source needs.
+
 A failure is a `Failed` with one plain line of this module's own. It never holds a path, a URL,
 a ref's name, a line of git's output or any content, and it is raised with nothing chained
 beneath it (ruling 10 of 2026-11-13).
@@ -16,7 +20,9 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import struct
 import subprocess
+import zlib
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -195,6 +201,14 @@ def reaches(entries: Sequence[Entry], since: datetime) -> bool:
     return oldest.old is None or since >= oldest.when
 
 
+def whole(entries: Sequence[Entry]) -> bool:
+    """Ruling S31 of 2026-11-16: only a log's oldest entry may have no earlier commit. Read entry
+    by entry, every other such entry would be a creation that reports nothing, and the poll
+    would vouch for its interval: the false "nothing changed". It holds for the files format and
+    a reftable alike, whatever the poll's interval."""
+    return all(entry.old is not None for entry in entries[1:])
+
+
 # --- a registered clone ------------------------------------------------------------------------
 
 
@@ -206,6 +220,7 @@ class Clone:
         self.repo = repo
         self.env = environment(for_clone=repo.path)
         self._common: Path | None = None
+        self._format: str | None = None
 
     def git(self, *args: str, data: bytes | None = None, failure: str) -> bytes:
         return run(args, env=self.env, cwd=self.repo.path, data=data, failure=failure)
@@ -250,8 +265,23 @@ class Clone:
         )
         return ref.encode("utf-8") in out.split(b"\n")
 
+    def ref_format(self) -> str:
+        """`reftable` when git keeps this clone's refs in a reftable, else `files`. A git older
+        than 2.45 cannot read a reftable and does not know the question, so its clones are
+        read as files."""
+        if self._format is None:
+            out = self.git(
+                "rev-parse",
+                "--show-ref-format",
+                failure="a registered clone is not there or is not a git repository",
+            )
+            self._format = "reftable" if out.strip() == b"reftable" else "files"
+        return self._format
+
     def log(self, ref: str) -> list[Entry] | None:
         """The clone's own log of the ref, oldest first, or None when it keeps none."""
+        if self.ref_format() == "reftable":
+            return reftable_log(self.common_dir() / "reftable", ref)
         path = self.common_dir() / "logs" / ref
         unreadable = False
         raw = b""
@@ -389,6 +419,205 @@ def parse_log(raw: bytes) -> list[Entry]:
     return entries
 
 
+# --- a reftable's logs (ruling B4 of 2026-11-14) -------------------------------------------------
+
+#: How often the stack is read again when a table it named was removed while it was being read:
+#: git compacts a stack by writing a new table and then removing the old ones.
+_REFTABLE_TRIES = 5
+_MAGIC = b"REFT"
+
+
+class _Torn(Exception):
+    """A table the stack named was gone by the time it was read."""
+
+
+def reftable_log(directory: Path, ref: str) -> list[Entry] | None:
+    """The log of one ref in a reftable stack, oldest first, or None when the stack holds no log
+    record of the ref.
+
+    The stack is `tables.list`, oldest table first. A log record is keyed by the ref's name and
+    an update index; a newer table's record, or its deletion, hides an older table's record of
+    the same key. A record whose later commit is the null id is the placeholder git writes when
+    every entry of a log has expired, so that the log is still there: it is not an entry."""
+    for _ in range(_REFTABLE_TRIES):
+        try:
+            return _read_stack(directory, ref)
+        except _Torn:
+            continue
+    raise Failed("the reftable of a registered clone kept changing while it was read")
+
+
+def _read_stack(directory: Path, ref: str) -> list[Entry] | None:
+    unreadable = False
+    listed = b""
+    try:
+        listed = (directory / "tables.list").read_bytes()
+    except OSError:
+        unreadable = True
+    if unreadable:
+        raise Failed("the reftable of a registered clone could not be read")
+    wanted = ref.encode("utf-8")
+    merged: dict[int, tuple[str, str, int] | None] = {}
+    seen = False
+    for name in listed.split():
+        if b"/" in name or name.startswith(b"."):
+            raise Failed("the reftable of a registered clone names a table it may not")
+        gone = False
+        raw = b""
+        try:
+            raw = (directory / os.fsdecode(name)).read_bytes()
+        except FileNotFoundError:
+            gone = True
+        except OSError:
+            unreadable = True
+        if gone:
+            raise _Torn
+        if unreadable:
+            raise Failed("a table of the reftable of a registered clone could not be read")
+        for (refname, update), record in _table_logs(raw).items():
+            if refname == wanted:
+                seen = True
+                merged[update] = record
+    if not seen:
+        return None
+    entries: list[Entry] = []
+    for update in sorted(merged):
+        record = merged[update]
+        if record is None:
+            continue  # deleted by a newer table
+        old, new, seconds = record
+        if _NULL.match(new):
+            continue  # the placeholder of a log whose entries have all expired
+        if not (is_full_id(new) and (is_full_id(old) or _NULL.match(old))):
+            raise Failed("the log of a watched ref holds an entry that could not be read")
+        entries.append(
+            Entry(
+                old=None if _NULL.match(old) else old,
+                new=new,
+                when=datetime.fromtimestamp(seconds, tz=UTC),
+            )
+        )
+    return entries
+
+
+def _varint(data: bytes, at: int) -> tuple[int, int]:
+    """The reftable's variable-length number (git's offset varint)."""
+    byte = data[at]
+    at += 1
+    value = byte & 0x7F
+    while byte & 0x80:
+        byte = data[at]
+        at += 1
+        value = ((value + 1) << 7) | (byte & 0x7F)
+    return value, at
+
+
+def _table_logs(raw: bytes) -> dict[tuple[bytes, int], tuple[str, str, int] | None]:
+    """Every log record of one table: (ref's name, update index) to (earlier commit, later
+    commit, seconds), or None for a deletion. A table that cannot be read as the format says
+    fails the poll."""
+    try:
+        return _parse_table(raw)
+    except Failed:
+        raise
+    except (IndexError, ValueError, struct.error, zlib.error, UnicodeDecodeError):
+        pass
+    raise Failed("a table of the reftable of a registered clone could not be read")
+
+
+def _parse_table(raw: bytes) -> dict[tuple[bytes, int], tuple[str, str, int] | None]:
+    if raw[:4] != _MAGIC or len(raw) < 24:
+        raise Failed("a table of the reftable of a registered clone could not be read")
+    version = raw[4]
+    if version == 1:
+        header, hash_size = 24, 20
+    elif version == 2:
+        header = 28
+        hash_id = raw[24:28]
+        if hash_id == b"sha1":
+            hash_size = 20
+        elif hash_id == b"s256":
+            hash_size = 32
+        else:
+            raise Failed("a table of the reftable of a registered clone names a hash it may not")
+    else:
+        raise Failed("a table of the reftable of a registered clone is of a version not known")
+    footer_size = header + 44
+    if len(raw) < header + footer_size:
+        raise Failed("a table of the reftable of a registered clone is cut short")
+    footer = raw[len(raw) - footer_size :]
+    if (
+        footer[:header] != raw[:header]
+        or zlib.crc32(footer[:-4]) != struct.unpack(">I", footer[-4:])[0]
+    ):
+        raise Failed("a table of the reftable of a registered clone is damaged")
+    (log_position,) = struct.unpack(">Q", footer[header + 24 : header + 32])
+    end = len(raw) - footer_size
+    found: dict[tuple[bytes, int], tuple[str, str, int] | None] = {}
+    # A table's first block holds the file's header; one whose first block is a log block has
+    # its logs at position 0, which is also what a table with no log says.
+    if log_position == 0:
+        if raw[header : header + 1] != b"g":
+            return found
+        at = header
+    else:
+        at = log_position
+    while at < end and raw[at : at + 1] == b"g":
+        block_len = int.from_bytes(raw[at + 1 : at + 4], "big")
+        inflater = zlib.decompressobj()
+        data = inflater.decompress(raw[at + 4 : end])
+        if not inflater.eof:
+            raise Failed("a log block of a registered clone's reftable is cut short")
+        consumed = len(raw[at + 4 : end]) - len(inflater.unused_data)
+        if len(data) != block_len - 4 - (header if at == header else 0):
+            raise Failed("a log block of a registered clone's reftable is not its stated size")
+        _block_logs(data, hash_size, found)
+        at += 4 + consumed
+    return found
+
+
+def _block_logs(
+    data: bytes, hash_size: int, found: dict[tuple[bytes, int], tuple[str, str, int] | None]
+) -> None:
+    restarts = int.from_bytes(data[-2:], "big")
+    stop = len(data) - 2 - 3 * restarts
+    if stop < 0:
+        raise Failed("a log block of a registered clone's reftable could not be read")
+    at = 0
+    last = b""
+    while at < stop:
+        prefix, at = _varint(data, at)
+        suffix_and_type, at = _varint(data, at)
+        suffix, kind = suffix_and_type >> 3, suffix_and_type & 0x7
+        if prefix > len(last) or at + suffix > stop:
+            raise Failed("a log record of a registered clone's reftable could not be read")
+        key = last[:prefix] + data[at : at + suffix]
+        at += suffix
+        last = key
+        name, nul, index = key.partition(b"\x00")
+        if not nul or len(index) != 8:
+            raise Failed("a log record of a registered clone's reftable could not be read")
+        update = 0xFFFFFFFFFFFFFFFF - int.from_bytes(index, "big")
+        if kind == 0:
+            found[(name, update)] = None
+            continue
+        if kind != 1:
+            raise Failed("a log record of a registered clone's reftable is of a type not known")
+        old = data[at : at + hash_size].hex()
+        new = data[at + hash_size : at + 2 * hash_size].hex()
+        at += 2 * hash_size
+        for _ in range(2):  # who: the name, then the email
+            length, at = _varint(data, at)
+            at += length
+        seconds, at = _varint(data, at)
+        at += 2  # the zone
+        length, at = _varint(data, at)
+        at += length  # the message
+        if at > stop:
+            raise Failed("a log record of a registered clone's reftable could not be read")
+        found[(name, update)] = (old, new, seconds)
+
+
 def watched_logs(clone: Clone, since: datetime) -> dict[str, list[Entry]]:
     """§4.2, §4.3, rulings 17 and 18: fetch when the repo names a remote, then read the log of
     each watched ref. A ref that is not there, a log that is not there or holds no entry, and a
@@ -405,6 +634,11 @@ def watched_logs(clone: Clone, since: datetime) -> dict[str, list[Entry]]:
         if not entries:
             raise Failed(
                 "the log of a watched ref holds no entry, so the clone cannot say when it moved"
+            )
+        if not whole(entries):
+            raise Failed(
+                "the log of a watched ref holds an entry with no earlier commit that is not its"
+                " oldest, so the clone cannot say what moved"
             )
         if not reaches(entries, since):
             raise Failed(

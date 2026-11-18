@@ -78,6 +78,8 @@ class Service:
     service: str
     paths: tuple[str, ...]  # each without a trailing slash; empty means the whole repo
     deploys: str
+    #: As given, and not checked here: only the GitHub source reads it, and checks it (S13).
+    github_environments: Any = None
 
 
 @dataclass(frozen=True)
@@ -92,6 +94,8 @@ class Repo:
     declared: tuple[
         Mapping[str, Any], ...
     ]  # checked for §4.1's defects only; §9.4's are the setup source's
+    #: As given, and not checked here: only the GitHub source reads it, and checks it (S13).
+    github: Any = None
 
 
 class Refusal(ValueError):
@@ -170,6 +174,7 @@ def _read_repo(raw: object, position: int) -> Repo:
         watch=watches,
         services=services,
         declared=declared,
+        github=raw.get("github"),
     )
 
 
@@ -223,7 +228,14 @@ def _read_services(raw: object, label: str) -> tuple[Service, ...]:
                 f"{label}: the service {name} has deploys that is neither branch nor recorded"
             )
         paths = _read_paths(item.get("paths", []), f"{label}: the service {name}")
-        services.append(Service(service=name, paths=paths, deploys=item["deploys"]))
+        services.append(
+            Service(
+                service=name,
+                paths=paths,
+                deploys=item["deploys"],
+                github_environments=item.get("github_environments"),
+            )
+        )
     return tuple(services)
 
 

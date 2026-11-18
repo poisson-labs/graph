@@ -33,7 +33,7 @@ dev = [
 poisson-upstream = "poisson_upstream_git:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/poisson_upstream", "src/poisson_upstream_git", "src/poisson_upstream_setup"]
+packages = ["src/poisson_upstream", "src/poisson_upstream_git", "src/poisson_upstream_setup", "src/poisson_upstream_otel"]
 
 [tool.ruff]
 line-length = 100
