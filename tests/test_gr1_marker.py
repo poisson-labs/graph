@@ -300,7 +300,7 @@ def test_gr1_44_a_marker_that_is_not_an_identifier_is_shown_by_no_refusal_wherev
         lambda: mod.changed_from_paths(m, touches=[], services=[marker]),
         lambda: mod.run_reach(m, scenario="refund", at=marker, tools=[marker]),
         lambda: mod.merge(m, edges=[mh.edge_obj(mh.seen_edge("service:rates", f"service:{marker}", "calls"))], nodes=[]),
-        lambda: mod.merge(m, edges=[mh.edge_obj(mh.seen_edge("service:rates", "service:orders", marker))], nodes=[]),
+        lambda: mod.merge(m, edges=[mh.edge_obj({**mh.seen_edge("service:rates", "service:orders", "calls"), "relation": marker})], nodes=[]),
         lambda: mod.merge(m, edges=[mh.edge_obj(mh.seen_edge("service:rates", "service:orders", "calls", source=marker))], nodes=[]),
         lambda: mod.merge(m, edges=[mh.edge_obj(mh.seen_edge("service:rates", "service:orders", "calls", origin=marker))], nodes=[]),
         lambda: mod.merge(m, edges=[], nodes=[mh.node_obj(mh.seen_node("service", marker))]),
