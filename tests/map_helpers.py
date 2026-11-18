@@ -12,14 +12,14 @@ reference is handed the module's own map (as that dict) and must give what the m
 So a field the session could not pick a reading for is left out of one comparison (`same`) and
 never spoils the next.
 
-What `same` leaves out, and why, is the session record's "Not frozen" list (the vault's
-change-attribution/log/gr1-a/README.md): a node's `unit` where its table may not carry one or it
-has no table, and every `unit` in the public form (where the marker test holds it to showing no
-name the public form hashes); `deploys` on a further version; which origins a node carries beyond `declared` or
-not. A document's own `id` is never compared with the reference's: it is checked against the
-SHA-256 of the module's own text (GR1.43).
+`same` leaves out one thing: a document's own `id`, which is never compared with the reference's
+and is checked against the SHA-256 of the module's own text (GR1.43). Until the rulings of
+2026-11-18 it also left out a node's `unit` where its table may not carry one or it has no table,
+every `unit` in the public form, `deploys` on a further version, and which origins a node carries
+beyond `declared` or not. Rulings 28 to 31 settled those, and they are compared now.
 
-The suite is frozen on the spec as revised on 2026-11-17 with every ruling of its §19.
+The suite is frozen on the spec as revised on 2026-11-17 with every ruling of its §19, and on the
+rulings of 2026-11-18 (the spec's section "Rulings, 2026-11-18 (GR1 Session A, 41)").
 
 Written by Session A; Session B changes none.
 """
@@ -269,17 +269,9 @@ def measured(*pairs: tuple[str, str]) -> list[Any]:
 
 
 def masked(document: Mapping[str, Any]) -> dict[str, Any]:
-    """A document with what is not frozen left out (this module's docstring says what and why)."""
+    """A document without its own id (this module's docstring says why)."""
     out = copy.deepcopy(dict(document))
     out.pop("id", None)
-    for n in out.get("nodes", ()):
-        declared = "declared" in n["origins"]
-        n["origins"] = ["declared"] if declared else ["seen"]
-        if n["kind"] in ("channel", "shared") or not declared or (n["kind"] == "agent" and not ref.is_plain(n["name"])) or out.get("form") == "public":
-            n["unit"] = "*"
-        for v in n["versions"]:
-            if v["change_kind"] != ref.PRIMARY[n["kind"]]:
-                v["deploys"] = "*"
     return out
 
 

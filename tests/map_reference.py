@@ -10,9 +10,10 @@ every other value is a plain dict, list or tuple, so a test can lay what the mod
 Clarity over speed: every set is worked out from scratch by its definition, nothing is cached, and
 a walk of several changes really does walk each alone.
 
-Where the spec is silent the reading taken here is named in the session's record (the vault's
-change-attribution/log/gr1-a/README.md, "Yes/nos for Taylor"). `tests.map_helpers.same` leaves out
-of a comparison the few fields the session could not pick a reading for.
+Where the spec was silent the reading taken here was put to Taylor (the vault's
+change-attribution/log/gr1-a/README.md, "Yes/nos for Taylor") and ruled on 2026-11-18: the spec's
+section "Rulings, 2026-11-18 (GR1 Session A, 41)". Those rulings are followed here, ruling 26
+among them: a model or a prompt that nothing joins to the agent is taken as the agent's.
 
 Written by Session A; Session B changes none.
 """
@@ -344,7 +345,7 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
             kind, name, names=sorted(set(aliases)), code=body.get("repo") in granted if "repo" in body else False,
             core=bool(body.get("core", body.get("role") == "harness")), role=body.get("role"), repo=body.get("repo"),
             paths=sorted(set(paths)), form=body.get("form"),
-            unit=None if kind in ("channel", "shared") else body.get("unit", name),
+            unit=None if kind in ("channel", "shared") else body.get("unit", table),
             versions=sorted(versions, key=lambda v: v["change_kind"]),
         )
         for held_name in {name, *aliases}:
@@ -401,8 +402,8 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
             raise Refused("cites is not a table", table=table, key="cites")
         targets = set(body.get("tools", [])) | {o for key in EDGE_KEYS for o in body.get(key, [])}
         for target, entry in cites.items():
-            if target not in targets and target not in depends:
-                raise Refused("neither a table's name nor one of the table's tools", table=table, key="cites")
+            if target not in targets:
+                raise Refused("neither one of the table's tools nor a table this table has an edge to", table=table, key="cites")
             if not isinstance(entry, Mapping) or set(entry) - {"dependent", "dependency", "unconfirmed"}:
                 raise Refused("a cites entry holds dependent, dependency and unconfirmed", table=table, key="cites")
             texts = [t for end in ("dependent", "dependency") for t in _strings(entry.get(end, []), table, "cites")]
@@ -417,6 +418,8 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
         for key, (relation, is_dependent) in EDGE_KEYS.items():
             for other in body.get(key, []):
                 dependent, dependency = (table, other) if is_dependent else (other, table)
+                if (key == "publishes") != (kinds[other] == "channel") and key in ("publishes", "writes"):
+                    raise Refused("publishes names channels only, and writes never names one", table=table, key=key)
                 if not allowed(relation, kinds[dependent], kinds[dependency]):
                     raise Refused("a pair of kinds the relation does not allow", table=table, key=key)
                 state(table, key, other, id_for(dependent), id_for(dependency), relation,
@@ -445,6 +448,14 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
             for version in made_node["versions"]:
                 if version["how"] is None:
                     version["how"] = how
+    # ruling 26 (2026-11-18): a model or a prompt whose own walk reaches no tool, no agent and no core node is taken
+    # as the agent's. It is core whatever its `core` key says, so a change to it reaches every scenario.
+    walked = [e for e in made.values() if not (e["relation"] == "uses" and e["released"])]
+    joined = {n["id"] for n in nodes.values() if n["kind"] == "agent" or n["core"]}
+    alone = [n for n in nodes.values() if n["kind"] in ("model", "prompt") and not any(
+        other in joined or other.startswith("tool:") for other in _down(walked, [n["id"]]))]
+    for n in alone:
+        n["core"] = True
     all_nodes = list(nodes.values())
     for tool_name, tables in tools.items():
         all_nodes.append(a_node("tool", tool_name, code=any(nodes[t]["code"] for t in tables)))
@@ -663,7 +674,8 @@ def edges_from_spans(m: Mapping[str, Any], *, spans: Iterable[Mapping[str, Any]]
             origin, source, count=len(seen), first_seen=time_text(min(times)), last_seen=time_text(max(times)),
             named_by_caller=all(c for _, c, _ in seen), through_unnamed=all(u for _, _, u in seen))]))
     used = {end for e in stated for end in (e["dependent"], e["dependency"])}
-    doc = merge(m, edges=stated, nodes=[n for i, n in new_nodes.items() if i in used])
+    named = [new_nodes[i] if i in new_nodes else {**by_id[i], "origins": [origin]} for i in sorted(used)]
+    doc = merge(m, edges=stated, nodes=named)  # ruling 31: a node an edge of this batch names gains the batch's origin
     doc["counts"].update(counts)  # this call's, not running totals
     return seal(doc)
 
@@ -749,8 +761,9 @@ def changed_from_paths(m: Mapping[str, Any], *, touches: Iterable[Mapping[str, A
     unmatched: set[str] = set()
     for touch in touches:
         here = [n for n in m["nodes"] if n["repo"] == touch["repo"]]
-        if touch["whole"]:
-            found.update((n["name"], v["change_kind"]) for n in here for v in n["versions"])
+        if touch["whole"]:  # ruling 36: the node's code, and a version read by git or by setup; none read elsewhere
+            found.update((n["name"], v["change_kind"]) for n in here for v in n["versions"] if v["source"] in ("git", "setup") or (
+                v["change_kind"] == PRIMARY[n["kind"]] and n["kind"] in ("agent", "service", "job", "shared")))
             continue
         for path in (*touch["paths"], *touch["renamed_from"]):
             gave = False
@@ -1128,13 +1141,15 @@ def public_map(m: Mapping[str, Any]) -> dict[str, Any]:
     if m["form"] == "public":
         return copy.deepcopy(dict(m))
     keep = _keeper(m)
+    held = {name for n in m["nodes"] for name in (n["name"], *n["names"])}
     doc = copy.deepcopy(dict(m))
     doc["form"], doc["full_id"] = "public", m["id"]
     doc["system"], doc["environment"] = keep(m["system"]), keep(m["environment"])
     for n in doc["nodes"]:
         n["name"], n["names"] = keep(n["name"]), sorted({keep(name) for name in n["names"]})
         n["id"] = f"{n['kind']}:{n['name']}"
-        n["unit"] = None if n["unit"] is None else keep(n["unit"])   # a unit is a name: by default the node's own
+        if n["unit"] is not None and (n["unit"] in held or not is_plain(n["unit"])):
+            n["unit"] = keep(n["unit"])  # rulings 24 and 29: a unit that is no node's name is kept when it is plain
         del n["repo"], n["paths"]
         for v in n["versions"]:
             del v["files"], v["key"]
