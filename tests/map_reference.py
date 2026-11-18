@@ -1134,6 +1134,7 @@ def public_map(m: Mapping[str, Any]) -> dict[str, Any]:
     for n in doc["nodes"]:
         n["name"], n["names"] = keep(n["name"]), sorted({keep(name) for name in n["names"]})
         n["id"] = f"{n['kind']}:{n['name']}"
+        n["unit"] = None if n["unit"] is None else keep(n["unit"])   # a unit is a name: by default the node's own
         del n["repo"], n["paths"]
         for v in n["versions"]:
             del v["files"], v["key"]

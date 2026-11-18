@@ -14,7 +14,8 @@ never spoils the next.
 
 What `same` leaves out, and why, is the session record's "Not frozen" list (the vault's
 change-attribution/log/gr1-a/README.md): a node's `unit` where its table may not carry one or it
-has no table; `deploys` on a further version; which origins a node carries beyond `declared` or
+has no table, and every `unit` in the public form (where the marker test holds it to showing no
+name the public form hashes); `deploys` on a further version; which origins a node carries beyond `declared` or
 not. A document's own `id` is never compared with the reference's: it is checked against the
 SHA-256 of the module's own text (GR1.43).
 
@@ -274,7 +275,7 @@ def masked(document: Mapping[str, Any]) -> dict[str, Any]:
     for n in out.get("nodes", ()):
         declared = "declared" in n["origins"]
         n["origins"] = ["declared"] if declared else ["seen"]
-        if n["kind"] in ("channel", "shared") or not declared or (n["kind"] == "agent" and not ref.is_plain(n["name"])):
+        if n["kind"] in ("channel", "shared") or not declared or (n["kind"] == "agent" and not ref.is_plain(n["name"])) or out.get("form") == "public":
             n["unit"] = "*"
         for v in n["versions"]:
             if v["change_kind"] != ref.PRIMARY[n["kind"]]:
