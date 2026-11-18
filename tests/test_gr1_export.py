@@ -465,9 +465,17 @@ def test_gr1_59_in_the_public_form_the_dropped_keys_are_absent_and_its_id_is_ove
 def test_gr1_59_a_name_that_is_declared_and_plain_is_kept(example: str) -> None:
     mod, m = M(), mh.mod_map(example)
     full, public = mh.doc(m), mh.doc(mod.public_map(m))
-    assert [n["id"] for n in public["nodes"]] == [n["id"] for n in full["nodes"]]
-    assert [(e["dependent"], e["dependency"]) for e in public["edges"]] == [(e["dependent"], e["dependency"]) for e in full["edges"]]
-    assert public["system"] == full["system"] and public["environment"] == full["environment"] and public["scenarios"] == full["scenarios"]
+    declared = {n["id"] for n in full["nodes"] if "declared" in n["origins"]}
+    assert all(ref.is_plain(i.split(":", 1)[1]) for i in declared) and len(declared) >= 11
+    assert declared <= {n["id"] for n in public["nodes"]}                      # every node the declaration made keeps its id
+    kept = {(e["dependent"], e["dependency"], e["relation"]) for e in public["edges"]}
+    assert all((e["dependent"], e["dependency"], e["relation"]) in kept for e in full["edges"] if {e["dependent"], e["dependency"]} <= declared)
+    assert public["system"] == full["system"] and public["environment"] == full["environment"]
+    listed = {n["name"] for n in full["nodes"] if n["kind"] == "scenario"}
+    assert [r["scenario"] for r in public["scenarios"] if r["scenario"] in listed] == [r["scenario"] for r in full["scenarios"] if r["scenario"] in listed]
+    for n in full["nodes"]:                                                    # and a node a run made, which nobody declared, is hashed
+        if "declared" not in n["origins"]:
+            assert n["id"] not in [p["id"] for p in public["nodes"]] and f"{n['kind']}:{ref.hashed(n['name'])}" in [p["id"] for p in public["nodes"]]
 
 
 def planted_map() -> tuple[Any, list[dict[str, Any]]]:
