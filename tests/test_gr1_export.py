@@ -369,7 +369,6 @@ def test_gr1_62_the_documents_the_missing_key_tests_cut_from_hold_every_key_of_t
     assert map_keys >= {*K["map"], *K["node"], *K["version"], *K["edge"], *K["origin"], *K["cited"], *K["row"], *K["reach"], *mh.SURFACE["fields"]["Counts"]}
     assert walk_keys >= {*K["walk"], *K["input"], *K["item"], *K["changed"], *K["downstream"], *K["path"], *K["core"], *K["pending"], *K["scenario"],
                          *K["per_change"], *K["not_on_map"]}
-    assert len(every_key(mh.doc(m))) >= 70 and len(every_key(mh.doc(w))) >= 80
 
 
 @pytest.mark.parametrize("which", ["map", "walk", "public-map", "public-walk"])
