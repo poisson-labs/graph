@@ -532,10 +532,10 @@ def test_gr1_78_any_other_node_is_core_only_with_core_true_and_the_agent_s_expor
         d["api"]["calls"] = ["llm2"]
         d["greeting2"] = {"kind": "prompt", "version_from": "git", "cited": ["api:prompts.py:1"]}   # read by a service, not by the agent
         d["llm2"] = {"kind": "model", "version_from": "measurement", "cited": ["api:llm.py:1"]}     # called by a service
-        d["free"] = {"kind": "model", "version_from": "measurement", "cited": ["api:free.py:1"]}    # called by nothing
+        d["free"] = {"kind": "model", "version_from": "measurement", "cited": ["api:free.py:1"]}    # called by nothing: the agent's (ruling 26)
     m = good(edit)
     core = {n["id"]: n["core"] for n in m["nodes"]}
-    assert core.pop("model:llm") and core.pop("prompt:greeting")
+    assert core.pop("model:llm") and core.pop("prompt:greeting") and core.pop("model:free")
     assert not any(core.values()), core
     assert core["agent:shop"] is False
     on = good(lambda d: [d[t].__setitem__("core", True) for t in ("api", "notes", "docs")])
