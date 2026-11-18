@@ -6,6 +6,10 @@ intake with its error set and nothing vouched for, never an empty intake. CS2.7:
 interpreter (`tests/own2_probe.py`), against the fake GitHub on this machine. CS2.40: through a
 scripted `git` that records every call (`tests/own_git.py`).
 
+Moved on 2026-11-18 (ruling F3 of CS2's follow-up Session A): the GitHub source is shown its
+deployments at dates counted from the day the suite runs, through `own2c_moved`, and what it
+returns is moved back before it is compared. No expectation changed.
+
 Written by the second pass's Session A; Session B changes none.
 """
 
@@ -23,6 +27,7 @@ import poisson_upstream as pu
 from tests import own2_cases as cases2
 from tests import own2_github as gh
 from tests import own2_helpers as o2
+from tests import own2c_moved as mv
 from tests import own_git as og
 from tests import own_helpers as oh
 from tests.own2_github import Ids, succeeded
@@ -46,12 +51,12 @@ def test_cs2_06_the_github_source_with_no_network_is_an_instrument_error_never_a
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     case = cases2.basic(tmp_path)
-    with gh.FakeGitHub(case.repos) as fake:
+    with mv.Fake(case.repos) as fake:
         loaded = o2.github(case.registry, fake)
-        assert len(oh.polled(loaded)) == 3, "the control: with the network, it reports"
+        assert len(mv.polled(loaded)) == 3, "the control: with the network, it reports"
         with monkeypatch.context() as patched:
             attempts = oh.no_sockets(patched)
-            got = oh.intake(loaded)
+            got = mv.intake(loaded)
     oh.assert_failed(got)
     assert got.refused == () and attempts, "it tried, and was refused"
 
@@ -61,7 +66,7 @@ def test_cs2_06_the_github_source_at_its_default_api_with_no_network_is_an_instr
 ) -> None:
     case = cases2.basic(tmp_path)
     attempts = oh.no_sockets(monkeypatch)
-    oh.assert_failed(oh.intake(o2.github(case.registry)))
+    oh.assert_failed(mv.intake(o2.github(case.registry)))
     assert attempts
 
 
@@ -80,7 +85,7 @@ def test_cs2_06_the_detector_works_and_the_trace_source_fails_as_it_always_does_
 
 
 def github_probe(tmp_path: Path, fake: gh.FakeGitHub, case: cases2.GHCase, **more: Any) -> dict[str, Any]:
-    job = {"module": "poisson_upstream_git", "spec": o2.GITHUB, "pins": True, "polls": [o2.poll_window()],
+    job = {"module": "poisson_upstream_git", "spec": o2.GITHUB, "pins": True, "polls": [mv.poll_window()],
            "settings": {"repos": case.registry, "token_env": gh.TOKEN_ENV, "lookback_s": gh.LOOKBACK, "api": fake.api}}
     seen = o2.probe(tmp_path, job, env={gh.TOKEN_ENV: gh.TOKEN}, **more)
     assert seen["import_error"] is None and seen["load_error"] is None, (seen["import_error"], seen["load_error"])
@@ -105,7 +110,7 @@ def probed(which: str, tmp_path: Path) -> dict[str, Any]:
     if which == "otel":
         return trace_probe(tmp_path)
     case = cases2.basic(tmp_path / "w")
-    with gh.FakeGitHub(case.repos) as fake:
+    with mv.Fake(case.repos) as fake:
         return github_probe(tmp_path, fake, case)
 
 
@@ -165,9 +170,9 @@ def test_cs2_40_the_github_source_puts_every_commit_after_end_of_options_with_pr
 ) -> None:
     case = cases2.off_branch(tmp_path)
     log = recorded(monkeypatch, tmp_path)
-    with gh.FakeGitHub(case.repos) as fake:
+    with mv.Fake(case.repos) as fake:
         loaded = o2.github(case.registry, fake)
-        for change in oh.polled(loaded):
+        for change in mv.polled(loaded):
             for side in sorted(change.pinnable):
                 pu.run_pin(loaded, change=change, side=side)
     calls = og.calls(log)
@@ -182,8 +187,8 @@ def test_cs2_40_a_sha_from_github_that_begins_with_a_dash_never_reaches_git(bad:
     r, (c0, c1) = cases2.clone_with(tmp_path, 2)
     log = recorded(monkeypatch, tmp_path)
     ids = Ids()
-    with gh.FakeGitHub({cases2.SLUG: [succeeded(ids, c1, 1), succeeded(ids, bad, 2)]}) as fake:
-        oh.assert_failed(oh.intake(o2.github([cases2.registered(r, cases2.PROD)], fake)))
+    with mv.Fake({cases2.SLUG: [succeeded(ids, c1, 1), succeeded(ids, bad, 2)]}) as fake:
+        oh.assert_failed(mv.intake(o2.github([cases2.registered(r, cases2.PROD)], fake)))
     assert not given_to_git(og.calls(log), bad)
 
 
@@ -200,12 +205,12 @@ def test_cs2_40_the_github_source_runs_git_as_a_list_of_arguments_with_no_shell(
     def refuse(*args: Any, **kwargs: Any) -> Any:
         raise AssertionError("the adapter went through a shell")
 
-    with gh.FakeGitHub(case.repos) as fake:
+    with mv.Fake(case.repos) as fake:
         monkeypatch.setattr(subprocess.Popen, "__init__", recording_init)
         for name in ("system", "popen"):
             monkeypatch.setattr(os, name, refuse)
         loaded = o2.github(case.registry, fake)
-        for change in oh.polled(loaded):
+        for change in mv.polled(loaded):
             for side in sorted(change.pinnable):
                 pu.run_pin(loaded, change=change, side=side)
     assert made
@@ -225,7 +230,7 @@ def test_cs2_43_the_github_source_imports_parses_and_runs_no_file_of_a_watched_r
     made = Ids()
     case = cases2.GHCase(registry=[registered], repos={"acme/support-agent": [succeeded(made, ids[1], 1), succeeded(made, ids[2], 2),
                                                                               succeeded(made, ids[4], 3)]}, ids={}, rows=[])
-    with gh.FakeGitHub(case.repos) as fake:
+    with mv.Fake(case.repos) as fake:
         seen = github_probe(tmp_path, fake, case, cwd=r.path)  # run from inside the agent's own checkout
     assert not any(n.split(".")[0] in ("agent", "setup", "conftest", "sitecustomize", "git") for n in seen["after_calls"])
     assert all(pin is not None and pin[1] == "commit" for pin in seen["pins"]) and len(seen["pins"]) == 5
@@ -239,8 +244,8 @@ def test_cs2_43_the_github_source_gives_a_typescript_agent_s_repo_what_it_gives_
         registered = gh.github_entry(oh.entry(r, "support-agent", services=[oh.svc("support-agent", deploys="recorded")]),
                                      "acme/support-agent", {"support-agent": {"production": "production"}})
         made = Ids()
-        with gh.FakeGitHub({"acme/support-agent": [succeeded(made, ids[1], 1), succeeded(made, ids[3], 2)]}) as fake:
-            changes = oh.polled(o2.github([registered], fake))
+        with mv.Fake({"acme/support-agent": [succeeded(made, ids[1], 1), succeeded(made, ids[3], 2)]}) as fake:
+            changes = mv.polled(o2.github([registered], fake))
         answers[name] = [(ids.index(c.after), None if c.before is None else ids.index(c.before), c.effective_at, c.pinnable,
                           c.sightings[0].id) for c in changes]
     assert answers["typescript"] == answers["python"] == [

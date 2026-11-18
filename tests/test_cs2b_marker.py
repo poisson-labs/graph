@@ -11,6 +11,10 @@ OpenTelemetry SDK writes for want of one. No marker may appear in `to_json` of a
 `Pin`, in `to_json(public(c))`, in any log record at any level, in the text of any exception (with
 everything chained beneath it), or in anything printed.
 
+Moved on 2026-11-18 (ruling F3 of CS2's follow-up Session A): the GitHub source is shown its
+deployments at dates counted from the day the suite runs, through `own2c_moved`, and what it
+returns is moved back before it is compared. No expectation changed.
+
 Written by the second pass's Session A; Session B changes none.
 """
 
@@ -27,6 +31,7 @@ import poisson_upstream as pu
 from tests import helpers as h
 from tests import own2_github as gh
 from tests import own2_helpers as o2
+from tests import own2c_moved as mv
 from tests import own_git as og
 from tests import own_helpers as oh
 from tests.own2_github import Fault, Ids, deployed
@@ -75,7 +80,7 @@ def marked_github(tmp_path: Path) -> tuple[dict[str, Any], dict[str, list[gh.Dep
 
 
 def marked_fake(repos: dict[str, list[gh.Deployment]], faults: list[Fault] | None = None) -> gh.FakeGitHub:
-    return gh.FakeGitHub(repos, token=M["token"], prefix=f"/{M['api']}/api/v3", faults=faults or [])
+    return mv.Fake(repos, token=M["token"], prefix=f"/{M['api']}/api/v3", faults=faults or [])
 
 
 def everything(loaded: Any, changes: tuple[Any, ...]) -> str:
@@ -98,8 +103,8 @@ def test_cs2_02_no_marker_is_in_anything_the_github_source_emits_or_logs(
     registered, repos, (c0, c1, c2) = marked_github(tmp_path)
     with marked_fake(repos) as fake, oh.all_logs(monkeypatch) as logs:
         loaded = o2.github([registered], fake)
-        changes = oh.polled(loaded)
-        text = everything(loaded, changes) + h.everything_in(oh.intake(loaded)) + repr(loaded.info)
+        changes = mv.polled(loaded)
+        text = everything(loaded, changes) + h.everything_in(mv.intake(loaded)) + repr(loaded.info)
     assert [(c.before, c.after, c.environment) for c in changes] == [(None, c1, "production"), (c1, c2, "production")]
     assert all(r.authorization.endswith(M["token"]) for r in fake.asked()), "the token was sent, and only to GitHub"
     oh.assert_no_marker(M.values(), text, logs.text(), *capfd.readouterr())
@@ -125,7 +130,7 @@ def test_cs2_39_a_github_failure_shows_no_url_no_token_no_body_and_nothing_githu
     monkeypatch.setenv(gh.TOKEN_ENV, M["token"])
     registered, repos, _ = marked_github(tmp_path)
     with marked_fake(repos, FAILURES[failure]) as fake, oh.all_logs(monkeypatch) as logs:
-        got = oh.intake(o2.github([registered], fake))
+        got = mv.intake(o2.github([registered], fake))
     oh.assert_no_marker(M.values(), failure_text(got), logs.text(), *capfd.readouterr())
 
 
@@ -145,7 +150,7 @@ def test_cs2_39_a_github_source_that_cannot_reach_or_be_let_in_shows_nothing_mar
             fake.repos = {}
         else:
             monkeypatch.delenv(gh.TOKEN_ENV)
-        got = oh.intake(o2.github([registered], api=api))
+        got = mv.intake(o2.github([registered], api=api))
     oh.assert_no_marker(M.values(), failure_text(got), logs.text(), *capfd.readouterr())
 
 
@@ -158,7 +163,7 @@ def test_cs2_39_nothing_git_writes_to_its_error_stream_reaches_what_the_github_s
     monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
     with marked_fake(repos) as fake, oh.all_logs(monkeypatch) as logs:
         loaded = o2.github([registered], fake)
-        changes = oh.polled(loaded)
+        changes = mv.polled(loaded)
         text = everything(loaded, changes)
     assert og.calls(tmp_path / "git.log"), "the source asked git which commits the clone holds"
     oh.assert_no_marker(M.values(), text, logs.text(), *capfd.readouterr())

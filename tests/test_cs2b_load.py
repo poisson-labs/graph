@@ -4,6 +4,10 @@ CS2.44 and CS2.45 for the GitHub source (§8) and the trace source and its detec
 The registry is checked whole by the GitHub source too: every defect of §4.1 is refused by it, as
 by the first pass's three sources (ruling 3 of 2026-11-13).
 
+Moved on 2026-11-18 (ruling F3 of CS2's follow-up Session A): the GitHub source is shown its
+deployments at dates counted from the day the suite runs, through `own2c_moved`, and what it
+returns is moved back before it is compared. No expectation changed.
+
 Written by the second pass's Session A; Session B changes none.
 """
 
@@ -22,6 +26,7 @@ from tests import helpers as h
 from tests import own2_cases as cases2
 from tests import own2_github as gh
 from tests import own2_helpers as o2
+from tests import own2c_moved as mv
 from tests import own_helpers as oh
 from tests.own_helpers import svc
 from tests.test_cs2_load import PATH_MARK, REGISTRY_DEFECTS, UNLISTED_KEYS, _NoEnvironment, good
@@ -280,22 +285,22 @@ def test_cs2_11_building_and_describing_the_github_and_trace_sources_reads_no_en
 
 def test_cs2_11_the_github_token_is_read_at_the_moment_of_use_and_never_kept(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     case = cases2.basic(tmp_path)
-    with gh.FakeGitHub(case.repos, token="the-rotated-token") as fake:
+    with mv.Fake(case.repos, token="the-rotated-token") as fake:
         loaded = o2.github(case.registry, fake)  # built with the variable unset
         monkeypatch.setenv(gh.TOKEN_ENV, "the-old-token")
-        oh.assert_failed(oh.intake(loaded))
+        oh.assert_failed(mv.intake(loaded))
         monkeypatch.setenv(gh.TOKEN_ENV, "the-rotated-token")
-        assert len(oh.polled(loaded)) == 3
+        assert len(mv.polled(loaded)) == 3
         monkeypatch.delenv(gh.TOKEN_ENV)
-        oh.assert_failed(oh.intake(loaded))
+        oh.assert_failed(mv.intake(loaded))
 
 
 def test_cs2_11_no_variable_the_settings_do_not_name_is_read_for_the_token(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     case = cases2.basic(tmp_path)
     for decoy in ("GITHUB_TOKEN", "GH_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_PAT", "POISSON_GITHUB_TOKEN", "token_env"):
         monkeypatch.setenv(decoy, gh.TOKEN)
-    with gh.FakeGitHub(case.repos) as fake:
-        oh.assert_failed(oh.intake(o2.github(case.registry, fake)))
+    with mv.Fake(case.repos) as fake:
+        oh.assert_failed(mv.intake(o2.github(case.registry, fake)))
         assert not any(gh.TOKEN in r.authorization for r in fake.asked())
 
 
@@ -305,9 +310,9 @@ def test_cs2_11_no_variable_the_settings_do_not_name_is_read_for_the_token(monke
 def test_cs2_44_neither_source_judges_and_no_change_carries_evidence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(gh.TOKEN_ENV, gh.TOKEN)
     case = cases2.basic(tmp_path)
-    with gh.FakeGitHub(case.repos) as fake:
+    with mv.Fake(case.repos) as fake:
         by_github = o2.github(case.registry, fake)
-        changes = list(oh.polled(by_github))
+        changes = list(mv.polled(by_github))
     trace = cases2.unversioned()
     by_trace = o2.trace_source(trace.observations, **trace.settings)
     detected = list(o2.detect(trace.observations, **trace.settings).changes)
