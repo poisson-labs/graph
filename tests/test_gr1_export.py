@@ -514,7 +514,9 @@ def test_gr1_59_a_url_a_host_name_and_an_absolute_path_planted_four_ways_appear_
     new = [n for n in d["nodes"] if "declared" not in n["origins"]]
     assert len(new) == 9 and all(n["name"].startswith("sha256:") and n["id"] == f"{n['kind']}:{n['name']}" for n in new)
     x = json.loads(public_walk)
-    assert all(n["name"].startswith("sha256:") and all(near.startswith("sha256:") for near in n["nearest"]) for n in x["not_on_map"]) and len(x["not_on_map"]) == 3
+    declared = {name for n in mh.doc(m)["nodes"] if "declared" in n["origins"] for name in (n["name"], *n["names"])}
+    assert all(n["name"].startswith("sha256:") for n in x["not_on_map"]) and len(x["not_on_map"]) == 3
+    assert all(near.startswith("sha256:") or near in declared for n in x["not_on_map"] for near in n["nearest"])   # a nearest name is hashed too, unless it was declared
     assert all(i["name"].startswith("sha256:") or i["name"] == "rates" for i in x["input"]["items"])
     assert "service:rates" in [c["node"] for c in x["changed"]] and "tools-svc" in public_map      # what was declared and is plain stays readable
 
