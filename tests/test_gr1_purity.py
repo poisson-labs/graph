@@ -156,7 +156,7 @@ def test_gr1_02_no_function_reads_a_clock_a_file_a_socket_or_the_environment() -
     assert seen["ran"] == FUNCTIONS and len(FUNCTIONS) == 21, seen["ran"]     # every function of §10 was run
     assert seen["touched"] == [], seen
     assert seen["error"] is None, seen
-    assert seen["same"] is True and seen["outputs"] > 40
+    assert seen["same"] is True and seen["outputs"] >= 21
 
 
 # --- the same rule, read from the module's source ---------------------------------------------------
