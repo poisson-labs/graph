@@ -426,25 +426,30 @@ rolled back and is not tested, because it ended where it was measured.
 
 ## Our own adapter
 
-Three sources that need no partner ship in this same distribution, each in a module beside the
-core (`import poisson_upstream` imports none of them), and one command. They need the `git`
-program, 2.24 or later, and nothing else.
+Five sources that need no partner ship in this same distribution, in three modules beside the
+core (`import poisson_upstream` imports none of them), and one command. The git and setup
+modules need the `git` program, 2.24 or later, and nothing else; the trace module needs nothing
+but Python.
 
 | import path | what it reports | time |
 |---|---|---|
 | `poisson_upstream_git:BranchSource` | a code deploy for each movement of a watched branch that touched a service's paths | approximate: when the clone's own log recorded the movement |
 | `poisson_upstream_git:PipelineSource` | a code deploy for each report line a pipeline wrote to a spool directory or sent as a signed push | exact |
+| `poisson_upstream_git:GitHubSource` | a code deploy for each deployment status GitHub records as `success` | exact: the status's time |
 | `poisson_upstream_setup:SetupSource` | a prompt, tool schema, config, index id or memory id whose declared files changed between the two commits of a movement | approximate, as the branch source |
+| `poisson_upstream_otel:TraceSource` | a service's new `service.version`, or a new response model under the same request model, seen on imported spans | approximate |
 
-All three take one setting, `repos`, the list of registered repos:
+The four git-family sources take one setting, `repos`, the list of registered repos:
 
 ```python
 repos = [{
     "name": "pricing-service",                # how the repo is named in what the sources emit
     "path": "/srv/clones/pricing-service",    # the clone on this machine; never emitted
     "fetch": None,                            # None, or a remote to fetch at every poll
+    "github": "acme/pricing-service",         # optional; only the GitHub source reads it
     "watch": [{"ref": "refs/remotes/origin/main", "environment": "production"}],
-    "services": [{"service": "pricing", "paths": ["services/pricing"], "deploys": "branch"}],
+    "services": [{"service": "pricing", "paths": ["services/pricing"], "deploys": "branch",
+                  "github_environments": {"production": "production"}}],  # GitHub's name: ours
     "declared": [{"service": "support-prompt", "kind": "prompt",
                   "files": ["prompts/system.md"], "read": "hash"}],
 }]
@@ -454,6 +459,25 @@ A service whose deploys a hook reports says `"deploys": "recorded"`, and the bra
 says nothing for it. The pipeline source also takes `secret_env` (the variable that holds the push
 secret), `spool` (a directory of `.jsonl` files), or both. The setup source also takes
 `hash_key_env`, a variable holding a key that makes every hash an HMAC.
+
+**Register a full clone, never a partial one** (one made with `--filter`). On git older than 2.44
+a partial clone may fetch an object it lacks from its remote while a poll reads it, because git
+honours `GIT_NO_LAZY_FETCH` only from 2.44. A full clone never fetches anything a poll did not ask
+for.
+
+The GitHub source also takes `token_env` (the variable that holds a GitHub token, read at each
+poll and never kept), `lookback_s` (how long a deploy may take, in seconds: deployments created
+that long before a poll's interval are read, since one may succeed inside it) and `api` (default
+`https://api.github.com`; plain `http` only to this machine). It reads the deployments of each repo
+that has a `github` key, and a service gets a change when its `github_environments` names the
+deployment's GitHub environment. A redirect, a rate limit or any answer GitHub could not give
+whole is an instrument error for the whole poll.
+
+The trace source takes `observations`, `settle` (how many observations in a row make a new
+version a change), `environment_when_missing`, `only` (`"all"`, or the names to report) and
+`names` (a span's service name to the setup's). Until Trace keeps service versions and models
+for the spans it imports, every poll of it is an instrument error. Its rules are
+`poisson_upstream_otel.detect`, which can be called today on a list of `Observation`s.
 
 ### The clone's log, and how far back a poll reaches
 
@@ -470,6 +494,26 @@ the watched ref. So:
 - A log trimmed with `git reflog expire --rewrite` leaves an oldest entry with no earlier commit,
   which reads exactly as the entry that created the ref. The sources cannot tell the two apart and
   read such a log as whole. Nothing runs `--rewrite` unless a person asks for it.
+- A log in which an entry other than the oldest has no earlier commit is an instrument error at
+  every poll: read entry by entry, such an entry looks like the ref being created, and the clone
+  cannot say what moved.
+
+### Clones whose refs git keeps in a reftable
+
+A clone made with `--ref-format=reftable`, or by a git whose default that is, is read the same as
+one in git's usual files format: the sources read the reftable's own tables for a watched ref's
+log. Three things differ, all of them git's doing:
+
+- **A reftable clone's log keeps an entry for the clone creating its remote branch**, at the time
+  of the clone. The files format keeps none. By the rule above, that log is whole, so a poll may
+  start before the clone's first fetch. Poll a clone only from when it was registered.
+- **`git reflog expire --rewrite` keeps the oldest entry's earlier commit in a reftable**, so the
+  case of the `--rewrite` bullet above does not arise in one.
+- **Never convert a registered clone with `git refs migrate`, in either direction.** In git
+  2.48.1, a migration to a reftable writes every log entry with no earlier commit, so every poll
+  of that clone is an instrument error from then on; a migration back to the files format writes a
+  wrong earlier commit into every entry, which no source can detect. Register a fresh clone made
+  in the format you want instead.
 
 ### `poisson-upstream deploy`
 
