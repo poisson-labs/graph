@@ -162,7 +162,8 @@ def test_gr1_24_a_declared_origin_is_stale_exactly_when_a_cited_file_was_touched
     m = mh.mod_map("platform")
     after = AS_OF + timedelta(minutes=30)
     assert stale_edges(marked(m, {"platform": [("services/tools/rates_client.py", after)]})) == [E3]           # the dependent end's file
-    assert stale_edges(marked(m, {"platform": [("services/rates/routes.py", after)]})) == [E3]                 # the dependency end's file
+    assert stale_edges(marked(m, {"platform": [("services/rates/routes.py", after)]})) == sorted(
+        [E3, [RT, "shared:common", "uses"], [RT, "shared:platform-lock", "uses"]])   # the dependency end's file; rates' own table cites it too, for its two uses edges
     assert stale_edges(marked(m, {"platform": [("services/tools/rates_client.py", AS_OF)]})) == []             # at the confirmation, not after
     assert stale_edges(marked(m, {"platform": [("services/tools/rates_client.py", AS_OF - timedelta(days=1))]})) == []
     assert stale_edges(marked(m, {"platform": [("services/tools/rates_client.py", AS_OF - timedelta(days=1)), ("services/tools/rates_client.py", after)]})) == [E3]
