@@ -666,6 +666,7 @@ def test_gr1_38_the_order_the_map_was_made_in_never_changes_a_walk_s_bytes() -> 
     mod = M()
     args = mh.setup_args("lab")
     seen = [mh.seen_edge("agent:lab", "service:front", "calls", count=3), mh.seen_edge("service:front", "service:back", "calls", origin="partner", source="hud"),
+            mh.seen_edge("agent:lab", "service:front", "calls", origin="partner", source="hud", count=2),    # the same edge, by a partner as well
             mh.seen_edge("service:side", "service:tax", "calls", origin="partner", source="hud"), mh.seen_edge("service:tax", "service:deep", "calls")]
     tax = mh.seen_node("service", "tax")
 
@@ -683,6 +684,6 @@ def test_gr1_38_the_order_the_map_was_made_in_never_changes_a_walk_s_bytes() -> 
     text = mod.to_json(mh.mod_walk(first, case))
     for tables, edges, some_runs, one_by_one in ((list(reversed(names)), list(reversed(seen)), list(reversed(runs)), True),
                                                   (sorted(names), seen[2:] + seen[:2], runs[50:] + runs[:50], False),
-                                                  (names[5:] + names[:5], [seen[1], seen[3], seen[0], seen[2]], sorted(runs, key=lambda r: r["tools"]), True)):
+                                                  (names[5:] + names[:5], [seen[1], seen[3], seen[0], seen[4], seen[2]], sorted(runs, key=lambda r: r["tools"]), True)):
         again = made(tables, edges, some_runs, one_by_one)
         assert mod.to_json(mh.mod_walk(again, case)) == text and mh.doc(again)["edges"] == mh.doc(first)["edges"]

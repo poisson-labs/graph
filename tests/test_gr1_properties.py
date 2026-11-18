@@ -52,7 +52,8 @@ def test_the_generated_worlds_hold_every_case() -> None:
                             ("stale_edges", any(e["stale"] for e in m["edges"])), ("released", any(e["released"] for e in m["edges"])),
                             ("unpinned", m["counts"]["release_unpinned"]), ("hashed", m["counts"]["hashed_names"]), ("unlisted", m["counts"]["unlisted_rows"]),
                             ("partner", any(o["origin"] == "partner" for e in m["edges"] for o in e["origins"])),
-                            ("two_origins", any(len(e["origins"]) > 1 for e in m["edges"])), ("twenty_nodes", len(m["nodes"]) > 20)):
+                            ("two_origins", any(len(e["origins"]) > 1 for e in m["edges"])), ("twenty_nodes", len(m["nodes"]) > 20),
+                            ("seen_by_both", any({"trace", "partner"} <= {o["origin"] for o in e["origins"]} for e in m["edges"]))):
             seen[flag] += bool(there)
         seen.update(f"count:{k}" for k in ref.SPAN_COUNTS if m["counts"][k])
     collect()
@@ -60,7 +61,7 @@ def test_the_generated_worlds_hold_every_case() -> None:
     wanted += [f"outcome:{o}" for o in ("reached/None", "reached/core", "not_seen/None", "unknown/no_runs", "unknown/too_few_runs", "unknown/stale",
                                         "unknown/not_observed", "unknown/undeclared_tool", "unknown/stale_map", "unknown/dead_end")]
     wanted += ["not_on_map:no_match", "not_on_map:other_environment", "core:changed", "core:downstream", "core:uses", "cycles", "pending", "dead_ends", "folded",
-               "async_only", "via", "through_async", "through_stale", "stale_edges", "released", "unpinned", "hashed", "unlisted", "partner", "two_origins", "twenty_nodes"]
+               "async_only", "via", "through_async", "through_stale", "stale_edges", "released", "unpinned", "hashed", "unlisted", "partner", "two_origins", "twenty_nodes", "seen_by_both"]
     wanted += [f"count:{k}" for k in ref.SPAN_COUNTS]
     assert [name for name in wanted if not seen[name]] == []
 

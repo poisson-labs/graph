@@ -266,6 +266,13 @@ def seen(draw: Any, m: dict[str, Any], most: int = 6) -> list[dict[str, Any]]:
             first = draw(st.integers(20, 200))
             edges.append(mh.seen_edge(a, b, relation, origin=origin, source=source, count=draw(st.integers(1, 9)), first=text(minutes(first)),
                                       last=text(minutes(first + draw(st.integers(0, 60)))), by_caller=draw(st.booleans()), bridged=draw(st.booleans())))
+        before = [e for b in batches for e in b["edges"]]
+        if before and chance(draw, 2):  # an edge an earlier batch stated, stated again: often by the other origin
+            again = before[draw(st.integers(0, len(before) - 1))]
+            first = draw(st.integers(20, 200))
+            edges.append(mh.seen_edge(again["dependent"], again["dependency"], again["relation"], origin=origin, source=source, count=draw(st.integers(1, 9)),
+                                      first=text(minutes(first)), last=text(minutes(first + draw(st.integers(0, 60)))), by_caller=draw(st.booleans()),
+                                      bridged=draw(st.booleans())))
         used = {end for e in edges for end in (e["dependent"], e["dependency"])}
         batches.append({"edges": edges, "nodes": [{**n, "origins": [origin]} for n in new if n["id"] in used]})
     return batches
