@@ -1,0 +1,13 @@
+{
+ "about": "The marker strings, as CS4's marker test uses them. `searched` is what is looked for in every output.",
+ "prompt": "MARKED PROMPT 4b2f you are a refunds agent, refund in cents",
+ "payload": "{\"MARKED PAYLOAD 9d1e\": \"card ending 4242\"}",
+ "path": "/Users/someone/MARKED-PATH-77aa/customers.csv",
+ "key": "sk-live-MARKEDKEY5c3a9f",
+ "searched": [
+  "MARKED PROMPT 4b2f",
+  "MARKED PAYLOAD 9d1e",
+  "MARKED-PATH-77aa",
+  "MARKEDKEY5c3a9f"
+ ]
+}

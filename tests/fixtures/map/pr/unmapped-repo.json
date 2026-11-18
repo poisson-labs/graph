@@ -1,0 +1,18 @@
+{
+ "about": "A repo that holds no node: its paths are unmatched, and the walk is not connected by them.",
+ "repo": "website",
+ "whole": false,
+ "files": [
+  {
+   "filename": "index.html",
+   "status": "modified"
+  }
+ ],
+ "expect": {
+  "items": [],
+  "unmatched": [
+   "website:index.html"
+  ],
+  "connected": false
+ }
+}

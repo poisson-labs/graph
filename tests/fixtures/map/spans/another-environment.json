@@ -1,0 +1,67 @@
+{
+ "about": "A span of another environment is skipped and counted; a span that names none is taken as the map's (rule 1).",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "support-flow",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:57:00Z"
+  },
+  {
+   "trace_id": "t1",
+   "span_id": "b",
+   "parent_id": "a",
+   "service": "tools-svc",
+   "namespace": null,
+   "environment": "staging",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:58:00Z"
+  },
+  {
+   "trace_id": "t1",
+   "span_id": "c",
+   "parent_id": "a",
+   "service": "rates",
+   "namespace": null,
+   "environment": null,
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:59:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [
+   [
+    "agent:support-flow",
+    "service:rates",
+    "calls",
+    false,
+    false
+   ]
+  ],
+  "new_nodes": [],
+  "counts": {
+   "other_environment": 1,
+   "unnamed": 0,
+   "unnamed_remote": 0,
+   "no_destination": 0,
+   "message_unsided": 0,
+   "refused_pairs": 0
+  }
+ }
+}

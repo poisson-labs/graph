@@ -1,0 +1,20 @@
+{
+ "about": "A declared path that is the changed file itself covers it.",
+ "repo": "platform",
+ "whole": false,
+ "files": [
+  {
+   "filename": "uv.lock",
+   "status": "modified"
+  }
+ ],
+ "expect": {
+  "items": [
+   [
+    "platform-lock",
+    "code_deploy"
+   ]
+  ],
+  "unmatched": []
+ }
+}

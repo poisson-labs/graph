@@ -1,0 +1,55 @@
+{
+ "about": "A service name that is not an identifier is hashed, never refused (GR1.70).",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "support-flow",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:00:00Z"
+  },
+  {
+   "trace_id": "t1",
+   "span_id": "b",
+   "parent_id": "a",
+   "service": "audit worker",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:01:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [
+   [
+    "agent:support-flow",
+    "service:sha256:c4b66b3b51791c41e9b58e5f29e84e440e6ae60aa2b918ac4135db08d39ed9a8",
+    "calls",
+    false,
+    false
+   ]
+  ],
+  "new_nodes": [
+   "service:sha256:c4b66b3b51791c41e9b58e5f29e84e440e6ae60aa2b918ac4135db08d39ed9a8"
+  ],
+  "counts": {
+   "other_environment": 0,
+   "unnamed": 0,
+   "unnamed_remote": 0,
+   "no_destination": 0,
+   "message_unsided": 0,
+   "refused_pairs": 0
+  }
+ }
+}

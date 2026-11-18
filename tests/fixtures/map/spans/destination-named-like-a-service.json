@@ -1,0 +1,39 @@
+{
+ "about": "A producer's destination named like a declared service. \u00a75.1's table allows a service to be fed_by a service, so the edge is made (frozen under the table, which never under-scopes; the session's yes/nos name this case).",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "tools-svc",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "PRODUCER",
+   "remote_service": null,
+   "destination": "rates",
+   "operation": "send",
+   "links": [],
+   "at": "2026-11-12T13:14:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [
+   [
+    "service:rates",
+    "service:tools-svc",
+    "fed_by",
+    false,
+    false
+   ]
+  ],
+  "new_nodes": [],
+  "counts": {
+   "other_environment": 0,
+   "unnamed": 0,
+   "unnamed_remote": 0,
+   "no_destination": 0,
+   "message_unsided": 0,
+   "refused_pairs": 0
+  }
+ }
+}

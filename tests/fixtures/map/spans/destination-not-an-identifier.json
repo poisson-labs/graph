@@ -1,0 +1,41 @@
+{
+ "about": "A destination that is not an identifier is hashed into a new channel.",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "tools-svc",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "PRODUCER",
+   "remote_service": null,
+   "destination": "refund events eu",
+   "operation": "send",
+   "links": [],
+   "at": "2026-11-12T13:20:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [
+   [
+    "channel:sha256:ba5ae698ccbca12fe2f026b47a86461aeef75a8cbd654816e1e577103190b908",
+    "service:tools-svc",
+    "fed_by",
+    false,
+    false
+   ]
+  ],
+  "new_nodes": [
+   "channel:sha256:ba5ae698ccbca12fe2f026b47a86461aeef75a8cbd654816e1e577103190b908"
+  ],
+  "counts": {
+   "other_environment": 0,
+   "unnamed": 0,
+   "unnamed_remote": 0,
+   "no_destination": 0,
+   "message_unsided": 0,
+   "refused_pairs": 0
+  }
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "about": "A node with no paths is covered by every path of its repo.",
+ "repo": "orders-service",
+ "whole": false,
+ "files": [
+  {
+   "filename": "README.md",
+   "status": "modified"
+  },
+  {
+   "filename": "app/routes.py",
+   "status": "modified"
+  },
+  {
+   "filename": "uv.lock",
+   "status": "modified"
+  }
+ ],
+ "expect": {
+  "items": [
+   [
+    "orders",
+    "code_deploy"
+   ]
+  ],
+  "unmatched": []
+ }
+}

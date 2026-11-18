@@ -1,0 +1,130 @@
+{
+ "about": "The platform's map after edges_from_spans(origin=\"trace\", source=\"trace\") over spans.json, and walk A on it (\u00a712.7).",
+ "hashed": {
+  "audit worker": "service:sha256:c4b66b3b51791c41e9b58e5f29e84e440e6ae60aa2b918ac4135db08d39ed9a8"
+ },
+ "edges": [
+  [
+   "agent:support-flow",
+   "service:tools-svc",
+   "calls",
+   false,
+   false
+  ],
+  [
+   "service:tools-svc",
+   "service:rates",
+   "calls",
+   false,
+   true
+  ],
+  [
+   "service:tools-svc",
+   "service:tax-api",
+   "calls",
+   true,
+   false
+  ],
+  [
+   "channel:refund-events",
+   "service:tools-svc",
+   "fed_by",
+   false,
+   false
+  ],
+  [
+   "service:ledger-worker",
+   "channel:refund-events",
+   "consumes",
+   false,
+   false
+  ],
+  [
+   "service:sha256:c4b66b3b51791c41e9b58e5f29e84e440e6ae60aa2b918ac4135db08d39ed9a8",
+   "service:tools-svc",
+   "fed_by",
+   false,
+   false
+  ]
+ ],
+ "second_origins": [
+  [
+   "service:tools-svc",
+   "service:rates",
+   "calls"
+  ],
+  [
+   "channel:refund-events",
+   "service:tools-svc",
+   "fed_by"
+  ],
+  [
+   "service:ledger-worker",
+   "channel:refund-events",
+   "consumes"
+  ]
+ ],
+ "new_nodes": [
+  "service:tax-api",
+  "service:sha256:c4b66b3b51791c41e9b58e5f29e84e440e6ae60aa2b918ac4135db08d39ed9a8"
+ ],
+ "counts": {
+  "other_environment": 1,
+  "unnamed": 2,
+  "unnamed_remote": 1,
+  "no_destination": 0,
+  "message_unsided": 1,
+  "refused_pairs": 0,
+  "release_unpinned": 0,
+  "new_nodes": 2,
+  "hashed_names": 1,
+  "unlisted_rows": 0
+ },
+ "walk_a": {
+  "changed": [
+   [
+    "service:rates",
+    "code_deploy",
+    "declared",
+    "connected",
+    false,
+    []
+   ]
+  ],
+  "downstream": [
+   "service:rates",
+   "service:tools-svc",
+   "tool:refund_quote",
+   "channel:refund-events",
+   "service:ledger-worker",
+   "service:orders",
+   "tool:order_status",
+   "agent:support-flow",
+   "service:sha256:c4b66b3b51791c41e9b58e5f29e84e440e6ae60aa2b918ac4135db08d39ed9a8"
+  ],
+  "dead_ends": [
+   "service:sha256:c4b66b3b51791c41e9b58e5f29e84e440e6ae60aa2b918ac4135db08d39ed9a8"
+  ],
+  "core": [],
+  "scenarios": {
+   "refund": [
+    "reached",
+    null,
+    40,
+    40
+   ],
+   "order_lookup": [
+    "reached",
+    null,
+    36,
+    36
+   ],
+   "greeting": [
+    "unknown",
+    "not_observed",
+    32,
+    0
+   ]
+  }
+ }
+}

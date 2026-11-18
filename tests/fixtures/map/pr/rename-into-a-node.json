@@ -1,0 +1,23 @@
+{
+ "about": "A file renamed from a path no node covers into a node's directory: the new path gives the node, the old is unmatched.",
+ "repo": "platform",
+ "whole": false,
+ "files": [
+  {
+   "filename": "workers/ledger/notes.md",
+   "status": "renamed",
+   "previous_filename": "notes.md"
+  }
+ ],
+ "expect": {
+  "items": [
+   [
+    "ledger-worker",
+    "code_deploy"
+   ]
+  ],
+  "unmatched": [
+   "platform:notes.md"
+  ]
+ }
+}

@@ -1,0 +1,214 @@
+# The lab: the session's own declaration, small enough to walk by hand, with a case for every rule of the walk (GR1 spec §8).
+[system]
+name = "lab"
+id = "lab"
+
+[depends.lab]
+kind = "agent"
+repo = "mono"
+paths = ["agent"]
+version_from = "git"
+tools = ["own_tool"]
+calls = ["llm", "llm2", "direct"]
+reads = ["sp", "p2", "mem", "idx"]
+writes = ["mem"]
+uses = ["lock"]
+cited = ["mono:agent/main.py:1"]
+
+[depends.llm]
+kind = "model"
+names = ["gpt-x"]
+version_from = "measurement"
+cited = ["mono:agent/models.py:3"]
+
+[depends.llm2]
+kind = "model"
+names = ["gpt-x"]
+core = false
+version_from = "measurement"
+cited = ["mono:agent/models.py:9"]
+
+[depends.sim]
+kind = "model"
+names = ["sim-model"]
+core = true
+role = "harness"
+version_from = "measurement"
+cited = ["mono:poisson.toml:30"]
+
+[depends.sp]
+kind = "prompt"
+version_from = "git"
+cited = ["mono:agent/prompts.py:2"]
+
+[depends.p2]
+kind = "prompt"
+core = false
+version_from = "git"
+cited = ["mono:agent/prompts.py:8"]
+
+[depends.mem]
+kind = "memory"
+tools = ["recall"]
+version_from = "git"
+cited = ["mono:agent/memory.py:1"]
+
+[depends.idx]
+kind = "index"
+tools = ["search"]
+version_from = "git"
+cited = ["mono:agent/search.py:1"]
+
+[depends.direct]
+kind = "service"
+version_from = "git"
+cited = ["mono:agent/direct_client.py:1"]
+
+[depends.store]
+kind = "service"
+serves = ["sp"]
+version_from = "git"
+cited = ["mono:store/app.py:1"]
+
+[depends.front]
+kind = "service"
+repo = "mono"
+paths = ["services/front"]
+tools = ["t_front", "direct"]
+calls = ["back"]
+publishes = ["q"]
+uses = ["liba", "libb"]
+uses_release = ["libc"]
+version_from = "git"
+cited = ["mono:services/front/app.py:1"]
+
+[depends.front.cites]
+
+[depends.front.cites.libc]
+dependent = ["mono:services/front/uv.lock:9"]
+
+[depends.back]
+kind = "service"
+repo = "mono"
+paths = ["services/back"]
+calls = ["deep"]
+uses = ["liba"]
+version_from = "git"
+cited = ["mono:services/back/app.py:1"]
+
+[depends.deep]
+kind = "service"
+version_from = "git"
+cited = ["mono:services/deep/app.py:1"]
+
+[depends.side]
+kind = "service"
+repo = "mono"
+paths = ["services/side"]
+tools = ["t_side"]
+calls = ["deep"]
+version_from = "git"
+cited = ["mono:services/side/app.py:1"]
+
+[depends.q]
+kind = "channel"
+cited = ["mono:services/front/events.py:1"]
+
+[depends.worker]
+kind = "service"
+consumes = ["q"]
+version_from = "git"
+cited = ["mono:workers/one.py:1"]
+
+[depends.worker2]
+kind = "service"
+consumes = ["q"]
+writes = ["side"]
+version_from = "git"
+cited = ["mono:workers/two.py:1"]
+
+[depends.liba]
+kind = "shared"
+form = "path"
+repo = "mono"
+paths = ["libs/a"]
+cited = ["mono:pyproject.toml:4"]
+
+[depends.libb]
+kind = "shared"
+form = "path"
+repo = "mono"
+paths = ["libs/b"]
+uses = ["liba"]
+cited = ["mono:pyproject.toml:5"]
+
+[depends.lock]
+kind = "shared"
+form = "lockfile"
+repo = "mono"
+paths = ["uv.lock"]
+cited = ["mono:pyproject.toml:20"]
+
+[depends.libc]
+kind = "shared"
+form = "library"
+repo = "libc-repo"
+version_from = "github"
+cited = ["mono:services/front/uv.lock:9"]
+
+[depends.nightly]
+kind = "job"
+writes = ["mem"]
+version_from = "git"
+cited = ["mono:jobs/nightly.py:1"]
+
+[depends.ping]
+kind = "service"
+tools = ["t_ping"]
+calls = ["pong"]
+version_from = "git"
+cited = ["mono:services/ping.py:1"]
+
+[depends.pong]
+kind = "service"
+calls = ["ping"]
+version_from = "git"
+cited = ["mono:services/pong.py:1"]
+
+[depends.island]
+kind = "service"
+version_from = "git"
+cited = ["mono:services/island.py:1"]
+
+[depends.island2]
+kind = "service"
+calls = ["island"]
+version_from = "git"
+cited = ["mono:services/island2.py:1"]
+
+[[scenarios]]
+id = "s_front"
+
+[[scenarios]]
+id = "s_side"
+
+[[scenarios]]
+id = "s_none"
+
+[[scenarios]]
+id = "s_few"
+
+[[scenarios]]
+id = "s_few_none"
+
+[[scenarios]]
+id = "s_ghost"
+
+[[scenarios]]
+id = "s_mix"
+
+[[scenarios]]
+id = "s_norow"
+
+[[scenarios]]
+id = "s_ping"

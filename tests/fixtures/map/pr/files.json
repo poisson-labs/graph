@@ -1,0 +1,32 @@
+{
+ "about": "A path a version's files hold gives that version's change kind, primary or further.",
+ "repo": "platform",
+ "whole": false,
+ "files": [
+  {
+   "filename": "config/session-store.toml",
+   "status": "modified"
+  },
+  {
+   "filename": "services/rates/config/rounding.toml",
+   "status": "modified"
+  }
+ ],
+ "expect": {
+  "items": [
+   [
+    "rates",
+    "code_deploy"
+   ],
+   [
+    "rates",
+    "config"
+   ],
+   [
+    "session-store",
+    "memory"
+   ]
+  ],
+  "unmatched": []
+ }
+}

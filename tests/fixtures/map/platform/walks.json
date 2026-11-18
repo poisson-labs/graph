@@ -1,0 +1,892 @@
+[
+ {
+  "id": "A",
+  "about": "a deploy of rates",
+  "door": "changes",
+  "items": [
+   {
+    "name": "rates",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": true,
+   "changed": [
+    [
+     "service:rates",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:rates",
+    "service:tools-svc",
+    "tool:refund_quote",
+    "channel:refund-events",
+    "service:ledger-worker",
+    "service:orders",
+    "tool:order_status"
+   ],
+   "through_async": [
+    "channel:refund-events",
+    "service:ledger-worker",
+    "service:orders",
+    "tool:order_status"
+   ],
+   "path": [
+    [
+     "tool:refund_quote",
+     "service:tools-svc",
+     "served_by"
+    ],
+    [
+     "tool:order_status",
+     "service:orders",
+     "served_by"
+    ],
+    [
+     "service:tools-svc",
+     "service:rates",
+     "calls"
+    ],
+    [
+     "channel:refund-events",
+     "service:tools-svc",
+     "fed_by"
+    ],
+    [
+     "service:ledger-worker",
+     "channel:refund-events",
+     "consumes"
+    ],
+    [
+     "service:orders",
+     "service:ledger-worker",
+     "fed_by"
+    ]
+   ],
+   "core": [],
+   "pending": {},
+   "dead_ends": [],
+   "scenarios": {
+    "refund": [
+     "reached",
+     null,
+     40,
+     40
+    ],
+    "order_lookup": [
+     "reached",
+     null,
+     36,
+     36
+    ],
+    "greeting": [
+     "not_seen",
+     null,
+     32,
+     0
+    ]
+   },
+   "cycles": []
+  }
+ },
+ {
+  "id": "B",
+  "about": "a pull request to platform changing libs/common/money.py",
+  "door": "paths",
+  "touches": [
+   {
+    "repo": "platform",
+    "paths": [
+     "libs/common/money.py"
+    ],
+    "renamed_from": [],
+    "whole": false
+   }
+  ],
+  "expect": {
+   "items": [
+    [
+     "common",
+     "code_deploy"
+    ]
+   ],
+   "unmatched": [],
+   "changed": [
+    [
+     "shared:common",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:rates",
+    "service:tools-svc",
+    "tool:refund_quote",
+    "channel:refund-events",
+    "service:ledger-worker",
+    "service:orders",
+    "tool:order_status",
+    "shared:common"
+   ],
+   "through_async": [
+    "channel:refund-events",
+    "service:ledger-worker",
+    "service:orders",
+    "tool:order_status"
+   ],
+   "path": [
+    [
+     "tool:refund_quote",
+     "service:tools-svc",
+     "served_by"
+    ],
+    [
+     "tool:order_status",
+     "service:orders",
+     "served_by"
+    ],
+    [
+     "service:tools-svc",
+     "service:rates",
+     "calls"
+    ],
+    [
+     "channel:refund-events",
+     "service:tools-svc",
+     "fed_by"
+    ],
+    [
+     "service:ledger-worker",
+     "channel:refund-events",
+     "consumes"
+    ],
+    [
+     "service:orders",
+     "service:ledger-worker",
+     "fed_by"
+    ],
+    [
+     "service:tools-svc",
+     "shared:common",
+     "uses"
+    ],
+    [
+     "service:rates",
+     "shared:common",
+     "uses"
+    ]
+   ],
+   "via": {
+    "service:tools-svc": [
+     "shared:common"
+    ],
+    "service:rates": [
+     "shared:common"
+    ]
+   },
+   "scenarios": {
+    "refund": [
+     "reached",
+     null,
+     40,
+     40
+    ],
+    "order_lookup": [
+     "reached",
+     null,
+     36,
+     36
+    ],
+    "greeting": [
+     "not_seen",
+     null,
+     32,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "C",
+  "about": "a pull request to platform changing uv.lock",
+  "door": "paths",
+  "touches": [
+   {
+    "repo": "platform",
+    "paths": [
+     "uv.lock"
+    ],
+    "renamed_from": [],
+    "whole": false
+   }
+  ],
+  "expect": {
+   "items": [
+    [
+     "platform-lock",
+     "code_deploy"
+    ]
+   ],
+   "changed": [
+    [
+     "shared:platform-lock",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:rates",
+    "service:tools-svc",
+    "tool:refund_quote",
+    "channel:refund-events",
+    "service:ledger-worker",
+    "service:orders",
+    "tool:order_status",
+    "shared:platform-lock",
+    "agent:support-flow"
+   ],
+   "via": {
+    "agent:support-flow": [
+     "shared:platform-lock"
+    ],
+    "service:tools-svc": [
+     "shared:platform-lock"
+    ],
+    "service:rates": [
+     "shared:platform-lock"
+    ],
+    "service:ledger-worker": [
+     "shared:platform-lock"
+    ]
+   },
+   "core": [
+    [
+     "agent:support-flow",
+     false,
+     "uses"
+    ]
+   ],
+   "scenarios": {
+    "refund": [
+     "reached",
+     "core",
+     40,
+     40
+    ],
+    "order_lookup": [
+     "reached",
+     "core",
+     36,
+     36
+    ],
+    "greeting": [
+     "reached",
+     "core",
+     32,
+     32
+    ]
+   }
+  }
+ },
+ {
+  "id": "D",
+  "about": "a deploy of rates-sync",
+  "door": "changes",
+  "items": [
+   {
+    "name": "rates-sync",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "job:rates-sync",
+     "code_deploy",
+     "declared",
+     "connected",
+     true,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:rates",
+    "service:tools-svc",
+    "tool:refund_quote",
+    "channel:refund-events",
+    "service:ledger-worker",
+    "service:orders",
+    "tool:order_status",
+    "job:rates-sync"
+   ],
+   "through_async": [
+    "service:rates",
+    "service:tools-svc",
+    "tool:refund_quote",
+    "channel:refund-events",
+    "service:ledger-worker",
+    "service:orders",
+    "tool:order_status"
+   ],
+   "scenarios": {
+    "refund": [
+     "reached",
+     null,
+     40,
+     40
+    ],
+    "order_lookup": [
+     "reached",
+     null,
+     36,
+     36
+    ],
+    "greeting": [
+     "not_seen",
+     null,
+     32,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "E",
+  "about": "a merge to auth-lib's main branch",
+  "door": "changes",
+  "items": [
+   {
+    "name": "auth-lib",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": false,
+   "changed": [
+    [
+     "shared:auth-lib",
+     "code_deploy",
+     "declared",
+     "pending_only",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "shared:auth-lib"
+   ],
+   "pending": {
+    "service:orders": [
+     "shared:auth-lib"
+    ]
+   },
+   "scenarios": {}
+  }
+ },
+ {
+  "id": "F",
+  "about": "a deploy of orders that moves auth-lib's pin in its own uv.lock",
+  "door": "changes",
+  "items": [
+   {
+    "name": "orders",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "service:orders",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:orders",
+    "tool:order_status"
+   ],
+   "scenarios": {
+    "refund": [
+     "reached",
+     null,
+     40,
+     6
+    ],
+    "order_lookup": [
+     "reached",
+     null,
+     36,
+     36
+    ],
+    "greeting": [
+     "not_seen",
+     null,
+     32,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "G",
+  "about": "a memory change to session-store",
+  "door": "changes",
+  "items": [
+   {
+    "name": "session-store",
+    "change_kind": "memory",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": true,
+   "changed": [
+    [
+     "memory:session-store",
+     "memory",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "memory:session-store",
+    "agent:support-flow"
+   ],
+   "core": [],
+   "scenarios": {
+    "refund": [
+     "unknown",
+     "not_observed",
+     40,
+     0
+    ],
+    "order_lookup": [
+     "unknown",
+     "not_observed",
+     36,
+     0
+    ],
+    "greeting": [
+     "unknown",
+     "not_observed",
+     32,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "H",
+  "about": "a pull request to platform changing only Makefile",
+  "door": "paths",
+  "touches": [
+   {
+    "repo": "platform",
+    "paths": [
+     "Makefile"
+    ],
+    "renamed_from": [],
+    "whole": false
+   }
+  ],
+  "expect": {
+   "items": [],
+   "unmatched": [
+    "platform:Makefile"
+   ],
+   "changed": [],
+   "downstream": [],
+   "connected": true,
+   "scenarios": {
+    "refund": [
+     "unknown",
+     "unmatched_path",
+     40,
+     0
+    ],
+    "order_lookup": [
+     "unknown",
+     "unmatched_path",
+     36,
+     0
+    ],
+    "greeting": [
+     "unknown",
+     "unmatched_path",
+     32,
+     0
+    ]
+   },
+   "per_change": {
+    "refund": {},
+    "order_lookup": {},
+    "greeting": {}
+   }
+  }
+ },
+ {
+  "id": "I",
+  "about": "a pull request to platform changing services/rates/config/rounding.toml",
+  "door": "paths",
+  "touches": [
+   {
+    "repo": "platform",
+    "paths": [
+     "services/rates/config/rounding.toml"
+    ],
+    "renamed_from": [],
+    "whole": false
+   }
+  ],
+  "expect": {
+   "items": [
+    [
+     "rates",
+     "code_deploy"
+    ],
+    [
+     "rates",
+     "config"
+    ]
+   ],
+   "unmatched": [],
+   "changed": [
+    [
+     "service:rates",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ],
+    [
+     "service:rates",
+     "config",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:rates",
+    "service:tools-svc",
+    "tool:refund_quote",
+    "channel:refund-events",
+    "service:ledger-worker",
+    "service:orders",
+    "tool:order_status"
+   ],
+   "through_async": [
+    "channel:refund-events",
+    "service:ledger-worker",
+    "service:orders",
+    "tool:order_status"
+   ],
+   "path": [
+    [
+     "tool:refund_quote",
+     "service:tools-svc",
+     "served_by"
+    ],
+    [
+     "tool:order_status",
+     "service:orders",
+     "served_by"
+    ],
+    [
+     "service:tools-svc",
+     "service:rates",
+     "calls"
+    ],
+    [
+     "channel:refund-events",
+     "service:tools-svc",
+     "fed_by"
+    ],
+    [
+     "service:ledger-worker",
+     "channel:refund-events",
+     "consumes"
+    ],
+    [
+     "service:orders",
+     "service:ledger-worker",
+     "fed_by"
+    ]
+   ],
+   "scenarios": {
+    "refund": [
+     "reached",
+     null,
+     40,
+     40
+    ],
+    "order_lookup": [
+     "reached",
+     null,
+     36,
+     36
+    ],
+    "greeting": [
+     "not_seen",
+     null,
+     32,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "J",
+  "about": "walk A, after mark_stale with services/tools/rates_client.py touched after the confirmation",
+  "door": "changes",
+  "items": [
+   {
+    "name": "rates",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "touched": {
+   "platform": [
+    [
+     "services/tools/rates_client.py",
+     "2026-11-12T10:30:00Z"
+    ]
+   ]
+  },
+  "stale_edges": [
+   [
+    "service:tools-svc",
+    "service:rates",
+    "calls"
+   ]
+  ],
+  "expect": {
+   "changed": [
+    [
+     "service:rates",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:rates",
+    "service:tools-svc",
+    "tool:refund_quote",
+    "channel:refund-events",
+    "service:ledger-worker",
+    "service:orders",
+    "tool:order_status"
+   ],
+   "path": [
+    [
+     "tool:refund_quote",
+     "service:tools-svc",
+     "served_by"
+    ],
+    [
+     "tool:order_status",
+     "service:orders",
+     "served_by"
+    ],
+    [
+     "service:tools-svc",
+     "service:rates",
+     "calls"
+    ],
+    [
+     "channel:refund-events",
+     "service:tools-svc",
+     "fed_by"
+    ],
+    [
+     "service:ledger-worker",
+     "channel:refund-events",
+     "consumes"
+    ],
+    [
+     "service:orders",
+     "service:ledger-worker",
+     "fed_by"
+    ]
+   ],
+   "through_stale": [
+    "service:tools-svc",
+    "tool:refund_quote",
+    "channel:refund-events",
+    "service:ledger-worker",
+    "service:orders",
+    "tool:order_status"
+   ],
+   "scenarios": {
+    "refund": [
+     "reached",
+     null,
+     40,
+     40
+    ],
+    "order_lookup": [
+     "reached",
+     null,
+     36,
+     36
+    ],
+    "greeting": [
+     "unknown",
+     "stale_map",
+     32,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "K",
+  "about": "a deploy of ledger-worker, with writes = [\"orders\"] removed",
+  "door": "changes",
+  "declaration": "declaration-k.toml",
+  "items": [
+   {
+    "name": "ledger-worker",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": false,
+   "changed": [
+    [
+     "service:ledger-worker",
+     "code_deploy",
+     "declared",
+     "no_path",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:ledger-worker"
+   ],
+   "dead_ends": [],
+   "scenarios": {}
+  }
+ },
+ {
+  "id": "L",
+  "about": "a deploy of tools-svc, on the declaration of K, with refund_quote also removed from its tools",
+  "door": "changes",
+  "declaration": "declaration-l.toml",
+  "items": [
+   {
+    "name": "tools-svc",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": true,
+   "changed": [
+    [
+     "service:tools-svc",
+     "code_deploy",
+     "declared",
+     "dead_end",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:tools-svc",
+    "channel:refund-events",
+    "service:ledger-worker"
+   ],
+   "dead_ends": [
+    "service:ledger-worker"
+   ],
+   "scenarios": {
+    "refund": [
+     "unknown",
+     "undeclared_tool",
+     40,
+     0
+    ],
+    "order_lookup": [
+     "unknown",
+     "dead_end",
+     36,
+     0
+    ],
+    "greeting": [
+     "unknown",
+     "dead_end",
+     32,
+     0
+    ]
+   },
+   "per_change": {
+    "refund": {
+     "service:tools-svc": [
+      "unknown",
+      "undeclared_tool",
+      0
+     ]
+    },
+    "order_lookup": {
+     "service:tools-svc": [
+      "unknown",
+      "dead_end",
+      0
+     ]
+    },
+    "greeting": {
+     "service:tools-svc": [
+      "unknown",
+      "dead_end",
+      0
+     ]
+    }
+   }
+  }
+ }
+]

@@ -1,0 +1,74 @@
+{
+ "about": "With no operation the span kind decides; a destination on a span of another kind gives no side.",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "tools-svc",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "PRODUCER",
+   "remote_service": null,
+   "destination": "refund-events",
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:21:00Z"
+  },
+  {
+   "trace_id": "t2",
+   "span_id": "b",
+   "parent_id": null,
+   "service": "ledger-worker",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "CONSUMER",
+   "remote_service": null,
+   "destination": "refund-events",
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:22:00Z"
+  },
+  {
+   "trace_id": "t3",
+   "span_id": "c",
+   "parent_id": null,
+   "service": "rates",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "INTERNAL",
+   "remote_service": null,
+   "destination": "refund-events",
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:23:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [
+   [
+    "channel:refund-events",
+    "service:tools-svc",
+    "fed_by",
+    false,
+    false
+   ],
+   [
+    "service:ledger-worker",
+    "channel:refund-events",
+    "consumes",
+    false,
+    false
+   ]
+  ],
+  "new_nodes": [],
+  "counts": {
+   "other_environment": 0,
+   "unnamed": 0,
+   "unnamed_remote": 0,
+   "no_destination": 0,
+   "message_unsided": 1,
+   "refused_pairs": 0
+  }
+ }
+}

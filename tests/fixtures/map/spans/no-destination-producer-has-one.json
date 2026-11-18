@@ -1,0 +1,58 @@
+{
+ "about": "A consumer with no destination linked to a producer that has one: no pair; the producer's edge stands and the consumer is counted.",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "tools-svc",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "PRODUCER",
+   "remote_service": null,
+   "destination": "refund-events",
+   "operation": "send",
+   "links": [],
+   "at": "2026-11-12T13:32:00Z"
+  },
+  {
+   "trace_id": "t2",
+   "span_id": "b",
+   "parent_id": null,
+   "service": "ledger-worker",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "CONSUMER",
+   "remote_service": null,
+   "destination": null,
+   "operation": "process",
+   "links": [
+    [
+     "t1",
+     "a"
+    ]
+   ],
+   "at": "2026-11-12T13:33:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [
+   [
+    "channel:refund-events",
+    "service:tools-svc",
+    "fed_by",
+    false,
+    false
+   ]
+  ],
+  "new_nodes": [],
+  "counts": {
+   "other_environment": 0,
+   "unnamed": 0,
+   "unnamed_remote": 0,
+   "no_destination": 1,
+   "message_unsided": 0,
+   "refused_pairs": 0
+  }
+ }
+}

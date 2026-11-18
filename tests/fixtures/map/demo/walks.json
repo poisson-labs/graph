@@ -1,0 +1,543 @@
+[
+ {
+  "id": "1",
+  "about": "a model change, name gpt-4.1-mini, kind model",
+  "door": "changes",
+  "items": [
+   {
+    "name": "gpt-4.1-mini",
+    "change_kind": "model",
+    "environment": "production",
+    "keys": [
+     "1111111111111111"
+    ],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": true,
+   "changed": [
+    [
+     "model:agent-model",
+     "model",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "model:agent-model",
+    "agent:cs-agents",
+    "tool:faq_lookup_tool",
+    "tool:issue_compensation"
+   ],
+   "core": [
+    [
+     "model:agent-model",
+     false,
+     "changed"
+    ]
+   ],
+   "scenarios": {
+    "flight_cancellation": [
+     "reached",
+     "core",
+     24,
+     24
+    ],
+    "refund_request": [
+     "reached",
+     "core",
+     24,
+     24
+    ]
+   }
+  },
+  "core_changed_at": "2026-11-12T09:00:00Z"
+ },
+ {
+  "id": "2",
+  "about": "a model change to claude-sonnet-5-5, the simulated customer",
+  "door": "changes",
+  "items": [
+   {
+    "name": "claude-sonnet-5-5",
+    "change_kind": "model",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "model:customer-model",
+     "model",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "model:customer-model"
+   ],
+   "core": [
+    [
+     "model:customer-model",
+     true,
+     "changed"
+    ]
+   ],
+   "scenarios": {
+    "flight_cancellation": [
+     "reached",
+     "core",
+     24,
+     24
+    ],
+    "refund_request": [
+     "reached",
+     "core",
+     24,
+     24
+    ]
+   }
+  },
+  "core_changed_at": "2026-11-12T09:00:00Z"
+ },
+ {
+  "id": "3",
+  "about": "both model changes in one walk",
+  "door": "changes",
+  "items": [
+   {
+    "name": "claude-sonnet-5-5",
+    "change_kind": "model",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   },
+   {
+    "name": "gpt-4.1-mini",
+    "change_kind": "model",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "core": [
+    [
+     "model:agent-model",
+     false,
+     "changed"
+    ],
+    [
+     "model:customer-model",
+     true,
+     "changed"
+    ]
+   ],
+   "scenarios": {
+    "flight_cancellation": [
+     "reached",
+     "core",
+     24,
+     24
+    ],
+    "refund_request": [
+     "reached",
+     "core",
+     24,
+     24
+    ]
+   }
+  },
+  "core_changed_at": "2026-11-12T09:00:00Z"
+ },
+ {
+  "id": "4",
+  "about": "a change to pricng, a typo in a deploy hook's settings",
+  "door": "changes",
+  "items": [
+   {
+    "name": "pricng",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": false,
+   "changed": [],
+   "downstream": [],
+   "scenarios": {},
+   "not_on_map": [
+    [
+     "pricng",
+     "no_match",
+     [
+      "pricing"
+     ]
+    ]
+   ]
+  },
+  "core_changed_at": "2026-11-12T09:00:00Z"
+ },
+ {
+  "id": "5",
+  "about": "a pull request to booking-service changing app/routes.py and README.md",
+  "door": "paths",
+  "touches": [
+   {
+    "repo": "booking-service",
+    "paths": [
+     "app/routes.py",
+     "README.md"
+    ],
+    "renamed_from": [],
+    "whole": false
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "service:booking",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:booking",
+    "tool:get_trip_details"
+   ],
+   "path": [
+    [
+     "tool:get_trip_details",
+     "service:booking",
+     "served_by"
+    ]
+   ],
+   "core": [],
+   "scenarios": {
+    "flight_cancellation": [
+     "reached",
+     null,
+     24,
+     22
+    ],
+    "refund_request": [
+     "reached",
+     null,
+     24,
+     24
+    ]
+   },
+   "items": [
+    [
+     "booking",
+     "code_deploy"
+    ]
+   ],
+   "unmatched": []
+  },
+  "core_changed_at": "2026-11-12T09:00:00Z"
+ },
+ {
+  "id": "6",
+  "about": "a pull request to cs-agents changing python-backend/airline/tools.py",
+  "door": "paths",
+  "touches": [
+   {
+    "repo": "cs-agents",
+    "paths": [
+     "python-backend/airline/tools.py"
+    ],
+    "renamed_from": [],
+    "whole": false
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "agent:cs-agents",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "core": [
+    [
+     "agent:cs-agents",
+     false,
+     "changed"
+    ]
+   ],
+   "scenarios": {
+    "flight_cancellation": [
+     "reached",
+     "core",
+     24,
+     24
+    ],
+    "refund_request": [
+     "reached",
+     "core",
+     24,
+     24
+    ]
+   }
+  },
+  "core_changed_at": "2026-11-12T09:00:00Z"
+ },
+ {
+  "id": "7",
+  "about": "a change to pricing of kind flag",
+  "door": "changes",
+  "items": [
+   {
+    "name": "pricing",
+    "change_kind": "flag",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "service:pricing",
+     "flag",
+     "undeclared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:pricing",
+    "tool:quote_refund"
+   ]
+  },
+  "core_changed_at": "2026-11-12T09:00:00Z"
+ },
+ {
+  "id": "8",
+  "about": "a change to pricing of kind prompt",
+  "door": "changes",
+  "items": [
+   {
+    "name": "pricing",
+    "change_kind": "prompt",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "service:pricing",
+     "prompt",
+     "unexpected",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:pricing",
+    "tool:quote_refund"
+   ]
+  },
+  "core_changed_at": "2026-11-12T09:00:00Z"
+ },
+ {
+  "id": "9",
+  "about": "a change to pricing whose environment is staging",
+  "door": "changes",
+  "items": [
+   {
+    "name": "pricing",
+    "change_kind": "code_deploy",
+    "environment": "staging",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": false,
+   "changed": [],
+   "scenarios": {},
+   "not_on_map": [
+    [
+     "pricing",
+     "other_environment",
+     []
+    ]
+   ]
+  },
+  "core_changed_at": "2026-11-12T09:00:00Z"
+ },
+ {
+  "id": "10",
+  "about": "a change from the Hud adapter that names the service pricing-svc",
+  "door": "changes",
+  "items": [
+   {
+    "name": "pricing-svc",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": false,
+   "changed": [],
+   "scenarios": {},
+   "not_on_map": [
+    [
+     "pricing-svc",
+     "no_match",
+     [
+      "pricing"
+     ]
+    ]
+   ]
+  },
+  "core_changed_at": "2026-11-12T09:00:00Z"
+ },
+ {
+  "id": "10-with-the-alias",
+  "about": "the same change once [depends.pricing] holds names = [\"pricing-svc\"]",
+  "door": "changes",
+  "names": {
+   "pricing": [
+    "pricing-svc"
+   ]
+  },
+  "items": [
+   {
+    "name": "pricing-svc",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": true,
+   "changed": [
+    [
+     "service:pricing",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:pricing",
+    "tool:quote_refund"
+   ],
+   "not_on_map": [],
+   "scenarios": {
+    "flight_cancellation": [
+     "reached",
+     null,
+     24,
+     9
+    ],
+    "refund_request": [
+     "reached",
+     null,
+     24,
+     22
+    ]
+   }
+  },
+  "core_changed_at": "2026-11-12T09:00:00Z"
+ },
+ {
+  "id": "11",
+  "about": "changed_from_node for pricing",
+  "door": "node",
+  "name": "pricing",
+  "expect": {
+   "items": [
+    [
+     "pricing",
+     "code_deploy"
+    ]
+   ],
+   "changed": [
+    [
+     "service:pricing",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:pricing",
+    "tool:quote_refund"
+   ]
+  },
+  "core_changed_at": "2026-11-12T09:00:00Z"
+ },
+ {
+  "id": "12",
+  "about": "changed_from_node for quote_refund",
+  "door": "node",
+  "name": "quote_refund",
+  "expect": {
+   "items": [
+    [
+     "quote_refund",
+     null
+    ]
+   ],
+   "connected": true,
+   "changed": [
+    [
+     "tool:quote_refund",
+     null,
+     "none",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "tool:quote_refund"
+   ],
+   "scenarios": {
+    "refund_request": [
+     "reached",
+     null,
+     24,
+     22
+    ],
+    "flight_cancellation": [
+     "reached",
+     null,
+     24,
+     9
+    ]
+   }
+  },
+  "core_changed_at": "2026-11-12T09:00:00Z"
+ }
+]

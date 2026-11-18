@@ -1,0 +1,113 @@
+{
+ "about": "One service name under two namespaces is two nodes; with none, or an empty one, the name stands alone (GR1.68).",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "support-flow",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:52:00Z"
+  },
+  {
+   "trace_id": "t1",
+   "span_id": "b",
+   "parent_id": "a",
+   "service": "api",
+   "namespace": "shop",
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:53:00Z"
+  },
+  {
+   "trace_id": "t1",
+   "span_id": "c",
+   "parent_id": "a",
+   "service": "api",
+   "namespace": "ops",
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:54:00Z"
+  },
+  {
+   "trace_id": "t1",
+   "span_id": "d",
+   "parent_id": "a",
+   "service": "api",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:55:00Z"
+  },
+  {
+   "trace_id": "t1",
+   "span_id": "e",
+   "parent_id": "a",
+   "service": "api",
+   "namespace": "",
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:56:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [
+   [
+    "agent:support-flow",
+    "service:shop/api",
+    "calls",
+    false,
+    false
+   ],
+   [
+    "agent:support-flow",
+    "service:ops/api",
+    "calls",
+    false,
+    false
+   ],
+   [
+    "agent:support-flow",
+    "service:api",
+    "calls",
+    false,
+    false
+   ]
+  ],
+  "new_nodes": [
+   "service:shop/api",
+   "service:ops/api",
+   "service:api"
+  ],
+  "counts": {
+   "other_environment": 0,
+   "unnamed": 0,
+   "unnamed_remote": 0,
+   "no_destination": 0,
+   "message_unsided": 0,
+   "refused_pairs": 0
+  }
+ }
+}

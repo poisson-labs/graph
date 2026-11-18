@@ -1,0 +1,27 @@
+{
+ "about": "Covered and uncovered paths in one pull request.",
+ "repo": "platform",
+ "whole": false,
+ "files": [
+  {
+   "filename": "jobs/rates_sync/run.py",
+   "status": "modified"
+  },
+  {
+   "filename": "CODEOWNERS",
+   "status": "modified"
+  }
+ ],
+ "expect": {
+  "items": [
+   [
+    "rates-sync",
+    "code_deploy"
+   ]
+  ],
+  "unmatched": [
+   "platform:CODEOWNERS"
+  ],
+  "connected": true
+ }
+}

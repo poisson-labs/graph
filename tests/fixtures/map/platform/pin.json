@@ -1,0 +1,320 @@
+{
+ "measured": [
+  [
+   "support-flow",
+   "code_deploy"
+  ],
+  [
+   "rates-sync",
+   "code_deploy"
+  ],
+  [
+   "session-store",
+   "memory"
+  ],
+  [
+   "ledger-worker",
+   "code_deploy"
+  ],
+  [
+   "tools-svc",
+   "code_deploy"
+  ],
+  [
+   "orders",
+   "code_deploy"
+  ],
+  [
+   "rates",
+   "code_deploy"
+  ],
+  [
+   "rates",
+   "config"
+  ],
+  [
+   "auth-lib",
+   "code_deploy"
+  ],
+  [
+   "common",
+   "code_deploy"
+  ],
+  [
+   "platform-lock",
+   "code_deploy"
+  ]
+ ],
+ "versioned": [
+  {
+   "node": "agent:support-flow",
+   "change_kind": "code_deploy",
+   "source": "pipeline",
+   "names": [
+    "support-flow"
+   ]
+  },
+  {
+   "node": "job:rates-sync",
+   "change_kind": "code_deploy",
+   "source": "git",
+   "names": [
+    "rates-sync"
+   ]
+  },
+  {
+   "node": "memory:session-store",
+   "change_kind": "memory",
+   "source": "setup",
+   "names": [
+    "session-store"
+   ]
+  },
+  {
+   "node": "service:ledger-worker",
+   "change_kind": "code_deploy",
+   "source": "pipeline",
+   "names": [
+    "ledger-worker"
+   ]
+  },
+  {
+   "node": "service:orders",
+   "change_kind": "code_deploy",
+   "source": "github",
+   "names": [
+    "orders"
+   ]
+  },
+  {
+   "node": "service:rates",
+   "change_kind": "code_deploy",
+   "source": "pipeline",
+   "names": [
+    "rates"
+   ]
+  },
+  {
+   "node": "service:rates",
+   "change_kind": "config",
+   "source": "setup",
+   "names": [
+    "rates"
+   ]
+  },
+  {
+   "node": "service:tools-svc",
+   "change_kind": "code_deploy",
+   "source": "pipeline",
+   "names": [
+    "tools-svc"
+   ]
+  },
+  {
+   "node": "shared:auth-lib",
+   "change_kind": "code_deploy",
+   "source": "github",
+   "names": [
+    "auth-lib"
+   ]
+  },
+  {
+   "node": "shared:common",
+   "change_kind": "code_deploy",
+   "source": "git",
+   "names": [
+    "common"
+   ]
+  },
+  {
+   "node": "shared:platform-lock",
+   "change_kind": "code_deploy",
+   "source": "git",
+   "names": [
+    "platform-lock"
+   ]
+  }
+ ],
+ "missing": [],
+ "pin_nodes": [
+  {
+   "service": "auth-lib",
+   "kind": "code_deploy",
+   "how": "outside",
+   "units": []
+  },
+  {
+   "service": "common",
+   "kind": "code_deploy",
+   "how": "overlay",
+   "units": [
+    "rates",
+    "tools-svc"
+   ]
+  },
+  {
+   "service": "ledger-worker",
+   "kind": "code_deploy",
+   "how": "container",
+   "units": [
+    "ledger-worker"
+   ]
+  },
+  {
+   "service": "orders",
+   "kind": "code_deploy",
+   "how": "container",
+   "units": [
+    "orders"
+   ]
+  },
+  {
+   "service": "platform-lock",
+   "kind": "code_deploy",
+   "how": "overlay",
+   "units": [
+    "ledger-worker",
+    "rates",
+    "support-flow",
+    "tools-svc"
+   ]
+  },
+  {
+   "service": "rates",
+   "kind": "code_deploy",
+   "how": "container",
+   "units": [
+    "rates"
+   ]
+  },
+  {
+   "service": "rates",
+   "kind": "config",
+   "how": "container",
+   "units": [
+    "rates"
+   ]
+  },
+  {
+   "service": "rates-sync",
+   "kind": "code_deploy",
+   "how": "container",
+   "units": [
+    "rates-sync"
+   ]
+  },
+  {
+   "service": "refund-events",
+   "kind": "config",
+   "how": "outside",
+   "units": []
+  },
+  {
+   "service": "session-store",
+   "kind": "memory",
+   "how": "outside",
+   "units": []
+  },
+  {
+   "service": "support-flow",
+   "kind": "code_deploy",
+   "how": "tree",
+   "units": [
+    "support-flow"
+   ]
+  },
+  {
+   "service": "tools-svc",
+   "kind": "code_deploy",
+   "how": "container",
+   "units": [
+    "tools-svc"
+   ]
+  }
+ ],
+ "watched_paths": [
+  {
+   "name": "auth-lib",
+   "repo": "auth-lib",
+   "paths": [],
+   "whole": true,
+   "deploys": "recorded"
+  },
+  {
+   "name": "common",
+   "repo": "platform",
+   "paths": [
+    "libs/common"
+   ],
+   "whole": false,
+   "deploys": "branch"
+  },
+  {
+   "name": "ledger-worker",
+   "repo": "platform",
+   "paths": [
+    "uv.lock",
+    "workers/ledger"
+   ],
+   "whole": false,
+   "deploys": "recorded"
+  },
+  {
+   "name": "orders",
+   "repo": "orders-service",
+   "paths": [],
+   "whole": true,
+   "deploys": "recorded"
+  },
+  {
+   "name": "platform-lock",
+   "repo": "platform",
+   "paths": [
+    "uv.lock"
+   ],
+   "whole": false,
+   "deploys": "branch"
+  },
+  {
+   "name": "rates",
+   "repo": "platform",
+   "paths": [
+    "libs/common",
+    "services/rates",
+    "uv.lock"
+   ],
+   "whole": false,
+   "deploys": "recorded"
+  },
+  {
+   "name": "rates-sync",
+   "repo": "platform",
+   "paths": [
+    "jobs/rates_sync"
+   ],
+   "whole": false,
+   "deploys": "branch"
+  },
+  {
+   "name": "support-flow",
+   "repo": "platform",
+   "paths": [
+    "services/flow",
+    "uv.lock"
+   ],
+   "whole": false,
+   "deploys": "recorded"
+  },
+  {
+   "name": "tools-svc",
+   "repo": "platform",
+   "paths": [
+    "libs/common",
+    "services/tools",
+    "uv.lock"
+   ],
+   "whole": false,
+   "deploys": "recorded"
+  }
+ ]
+}
