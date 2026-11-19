@@ -343,11 +343,14 @@ def test_cs4_40_a_later_sighting_of_a_frozen_set_s_change(changes: list[Any], me
     assert sets.to_json(s) == text
     node_changes = [x for x in pu.join(more).changes if (x.service, x.kind, x.environment) == (c.service, c.kind, c.environment)]
     # "Unless a different version followed": at or after the change's earliest precise sighting,
-    # which the late sighting itself may have moved earlier.
+    # which the late sighting itself may have moved earlier, or at or after the change's own place
+    # in `s`, which the late sighting may have moved later.
     joined_c = next(x for x in node_changes if x.key == c.key)
     precise_times = [si.effective_at for si in joined_c.sightings if si.precision != "approximate"]
     earliest = min(precise_times) if precise_times else joined_c.effective_at - gen.WIDTH
-    others_after = any(x.key != c.key and any(si.effective_at >= earliest for si in x.sightings) for x in node_changes)
+    placed = candidate.steps[-1].at
+    others_after = any(x.key != c.key and any(si.effective_at >= earliest or si.effective_at >= placed for si in x.sightings)
+                       for x in node_changes)
     if not others_after and (c.service, c.kind) in versions:  # CS4.40 as ruled 2026-11-12
         assert (c.service, c.kind) not in [(x.service, x.kind) for x in nxt.candidates]
     rebuilt_expected = settled(lambda: ref.build(more, environment=sh.ENV, before_at=s.before.at, measured=sh.versions_of(s.before),
