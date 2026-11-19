@@ -1,0 +1,73 @@
+{
+ "about": "A consumer of a destination named like a declared service, a producer to one named like a declared job, and a service named like a declared shared node: pairs \u00a75.1 does not allow give no edge and no node, and are counted (rule 7).",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "ledger-worker",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "CONSUMER",
+   "remote_service": null,
+   "destination": "rates",
+   "operation": "process",
+   "links": [],
+   "at": "2026-11-12T13:10:00Z"
+  },
+  {
+   "trace_id": "t3",
+   "span_id": "d",
+   "parent_id": null,
+   "service": "tools-svc",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "PRODUCER",
+   "remote_service": null,
+   "destination": "rates-sync",
+   "operation": "send",
+   "links": [],
+   "at": "2026-11-12T13:11:00Z"
+  },
+  {
+   "trace_id": "t2",
+   "span_id": "b",
+   "parent_id": null,
+   "service": "support-flow",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:12:00Z"
+  },
+  {
+   "trace_id": "t2",
+   "span_id": "c",
+   "parent_id": "b",
+   "service": "common",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:13:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [],
+  "new_nodes": [],
+  "counts": {
+   "other_environment": 0,
+   "unnamed": 0,
+   "unnamed_remote": 0,
+   "no_destination": 0,
+   "message_unsided": 0,
+   "refused_pairs": 3
+  }
+ }
+}

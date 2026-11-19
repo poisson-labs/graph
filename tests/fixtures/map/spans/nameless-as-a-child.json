@@ -1,0 +1,87 @@
+{
+ "about": "Spans with unknown_service, unknown_service:bash, an empty name and no name, each a child of a named span: no node, no edge, each counted once (rule 2).",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "support-flow",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:34:00Z"
+  },
+  {
+   "trace_id": "t1",
+   "span_id": "b",
+   "parent_id": "a",
+   "service": "unknown_service",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "INTERNAL",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:35:00Z"
+  },
+  {
+   "trace_id": "t1",
+   "span_id": "c",
+   "parent_id": "a",
+   "service": "unknown_service:bash",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "INTERNAL",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:36:00Z"
+  },
+  {
+   "trace_id": "t1",
+   "span_id": "d",
+   "parent_id": "a",
+   "service": "",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "INTERNAL",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:37:00Z"
+  },
+  {
+   "trace_id": "t1",
+   "span_id": "e",
+   "parent_id": "a",
+   "service": null,
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "INTERNAL",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:38:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [],
+  "new_nodes": [],
+  "counts": {
+   "other_environment": 0,
+   "unnamed": 4,
+   "unnamed_remote": 0,
+   "no_destination": 0,
+   "message_unsided": 0,
+   "refused_pairs": 0
+  }
+ }
+}

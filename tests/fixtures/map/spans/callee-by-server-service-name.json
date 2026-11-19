@@ -1,0 +1,41 @@
+{
+ "about": "A client span whose callee is not instrumented, named by server.service.name (rule 4).",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "tools-svc",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "CLIENT",
+   "remote_service": "tax-api",
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:05:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [
+   [
+    "service:tools-svc",
+    "service:tax-api",
+    "calls",
+    true,
+    false
+   ]
+  ],
+  "new_nodes": [
+   "service:tax-api"
+  ],
+  "counts": {
+   "other_environment": 0,
+   "unnamed": 0,
+   "unnamed_remote": 0,
+   "no_destination": 0,
+   "message_unsided": 0,
+   "refused_pairs": 0
+  }
+ }
+}

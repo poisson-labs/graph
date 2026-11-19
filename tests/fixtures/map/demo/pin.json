@@ -1,0 +1,138 @@
+{
+ "measured": [
+  [
+   "cs-agents",
+   "code_deploy"
+  ],
+  [
+   "gpt-4.1-mini",
+   "model"
+  ],
+  [
+   "claude-sonnet-5-5",
+   "model"
+  ],
+  [
+   "booking",
+   "code_deploy"
+  ],
+  [
+   "pricing",
+   "code_deploy"
+  ]
+ ],
+ "versioned": [
+  {
+   "node": "agent:cs-agents",
+   "change_kind": "code_deploy",
+   "source": "git",
+   "names": [
+    "cs-agents"
+   ]
+  },
+  {
+   "node": "model:agent-model",
+   "change_kind": "model",
+   "source": "measurement",
+   "names": [
+    "agent-model",
+    "gpt-4.1-mini"
+   ]
+  },
+  {
+   "node": "model:customer-model",
+   "change_kind": "model",
+   "source": "measurement",
+   "names": [
+    "claude-sonnet-5-5",
+    "customer-model"
+   ]
+  },
+  {
+   "node": "service:booking",
+   "change_kind": "code_deploy",
+   "source": "git",
+   "names": [
+    "booking"
+   ]
+  },
+  {
+   "node": "service:pricing",
+   "change_kind": "code_deploy",
+   "source": "git",
+   "names": [
+    "pricing"
+   ]
+  }
+ ],
+ "missing": [],
+ "missing_without": {
+  "drop": [
+   "claude-sonnet-5-5",
+   "model"
+  ],
+  "missing": [
+   [
+    "model:customer-model",
+    "model"
+   ]
+  ]
+ },
+ "pin_nodes": [
+  {
+   "service": "booking",
+   "kind": "code_deploy",
+   "how": "container",
+   "units": [
+    "booking"
+   ]
+  },
+  {
+   "service": "cs-agents",
+   "kind": "code_deploy",
+   "how": "tree",
+   "units": [
+    "cs-agents"
+   ]
+  },
+  {
+   "service": "gpt-4.1-mini",
+   "kind": "model",
+   "how": "snapshot",
+   "units": [
+    "agent-model"
+   ]
+  },
+  {
+   "service": "pricing",
+   "kind": "code_deploy",
+   "how": "container",
+   "units": [
+    "pricing"
+   ]
+  }
+ ],
+ "watched_paths": [
+  {
+   "name": "booking",
+   "repo": "booking-service",
+   "paths": [],
+   "whole": true,
+   "deploys": "branch"
+  },
+  {
+   "name": "cs-agents",
+   "repo": "cs-agents",
+   "paths": [],
+   "whole": true,
+   "deploys": "branch"
+  },
+  {
+   "name": "pricing",
+   "repo": "pricing-service",
+   "paths": [],
+   "whole": true,
+   "deploys": "branch"
+  }
+ ]
+}

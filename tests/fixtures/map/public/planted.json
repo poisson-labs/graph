@@ -1,0 +1,33 @@
+{
+ "about": "A URL, a host name and an absolute path, each a valid CS1 identifier, planted four ways on the platform's map (GR1.59). The host name meets B.2's name rule and is hashed all the same, because nobody declared it.",
+ "planted": [
+  "https://sqs.example/123/orders",
+  "sqs.eu-west-1.example.com",
+  "/srv/app/queue"
+ ],
+ "hashes": {
+  "https://sqs.example/123/orders": "sha256:58e240d1adf246b31a50ae69c196fa79637f396566b44ca7f438a07d5a69c635",
+  "sqs.eu-west-1.example.com": "sha256:74cd67d3f56c74b701ebe222c30d928759a14f9a270f1d956df127873ae34d35",
+  "/srv/app/queue": "sha256:b5614c31b98047c6e04287270bd6f27ddefa5854fb5912817ae255a1cd5ecd93"
+ },
+ "as_destinations": [
+  "https://sqs.example/123/orders",
+  "sqs.eu-west-1.example.com",
+  "/srv/app/queue"
+ ],
+ "as_remote_services": [
+  "https://sqs.example/123/orders",
+  "sqs.eu-west-1.example.com",
+  "/srv/app/queue"
+ ],
+ "as_changed_names": [
+  "https://sqs.example/123/orders",
+  "sqs.eu-west-1.example.com",
+  "/srv/app/queue"
+ ],
+ "as_tools_in_runs": [
+  "https://sqs.example/123/orders",
+  "sqs.eu-west-1.example.com",
+  "/srv/app/queue"
+ ]
+}

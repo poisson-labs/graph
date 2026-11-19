@@ -1,0 +1,126 @@
+# The platform shape of ruling 2, as the system map's spec writes it (GR1 spec §7.2, second block),
+# with the three scenarios of §12.5 below it. A fixture: no loader reads this file.
+[system]
+name = "support-flow"
+id = "support-flow"
+
+[depends.support-flow]
+kind = "agent"
+repo = "platform"
+paths = ["services/flow"]              # new: repo-relative; the node's own code
+version_from = "pipeline"
+deploys = "recorded"
+uses = ["platform-lock"]               # new: built together with this shared node
+reads = ["session-store"]              # new
+cited = ["platform:services/flow/main.py:8"]
+
+[depends.tools-svc]
+kind = "service"
+repo = "platform"
+paths = ["services/tools"]
+tools = ["refund_quote"]
+calls = ["rates"]
+publishes = ["refund-events"]          # new: makes refund-events fed_by tools-svc
+uses = ["common", "platform-lock"]
+version_from = "pipeline"
+deploys = "recorded"
+cited = ["platform:services/tools/app.py:21"]
+
+[depends.tools-svc.cites.refund_quote]
+dependent = ["platform:services/flow/tools.py:88"]
+dependency = ["platform:services/tools/app.py:21"]
+
+[depends.tools-svc.cites.rates]
+dependent = ["platform:services/tools/rates_client.py:14"]
+dependency = ["platform:services/rates/routes.py:9"]
+
+[depends.tools-svc.cites.refund-events]
+dependency = ["platform:services/tools/events.py:30"]
+
+[depends.rates]
+kind = "service"
+repo = "platform"
+paths = ["services/rates"]
+uses = ["common", "platform-lock"]
+version_from = "pipeline"
+deploys = "recorded"
+cited = ["platform:services/rates/routes.py:9"]   # serves no tool of the agent's: called by tools-svc
+
+[depends.rates.versions.config]        # new: a second version on the same node (PIN1 §17 point 3)
+from = "setup"
+files = ["services/rates/config/rounding.toml"]
+read = "hash"
+
+[depends.refund-events]
+kind = "channel"                       # new kind
+cited = ["platform:services/tools/events.py:30"]
+
+[depends.ledger-worker]
+kind = "service"
+repo = "platform"
+paths = ["workers/ledger"]
+consumes = ["refund-events"]           # new
+writes = ["orders"]                    # new: makes orders fed_by ledger-worker
+uses = ["platform-lock"]
+version_from = "pipeline"
+deploys = "recorded"
+cited = ["platform:workers/ledger/main.py:12"]
+
+[depends.rates-sync]
+kind = "job"                           # new kind
+repo = "platform"
+paths = ["jobs/rates_sync"]
+writes = ["rates"]
+version_from = "git"
+deploys = "branch"
+cited = ["platform:jobs/rates_sync/run.py:5"]
+
+[depends.orders]
+kind = "service"
+repo = "orders-service"
+tools = ["order_status"]
+uses_release = ["auth-lib"]            # new: an exact pin in its own lockfile
+version_from = "github"
+deploys = "recorded"
+cited = ["orders-service:app/routes.py:17"]
+
+[depends.orders.cites.auth-lib]
+dependent = ["orders-service:uv.lock:311"]   # the line that pins; orders has no paths, so its repo covers it
+
+[depends.session-store]
+kind = "memory"
+repo = "platform"
+version_from = "setup"
+files = ["config/session-store.toml"]  # new beside version_from = "setup" (CS2 §9.1)
+read = "hash"
+cited = ["platform:services/flow/memory.py:14"]
+
+[depends.common]
+kind = "shared"                        # new kind
+form = "path"                          # new: path | lockfile | submodule | library
+repo = "platform"
+paths = ["libs/common"]
+cited = ["platform:services/tools/pyproject.toml:12", "platform:services/rates/pyproject.toml:11"]
+
+[depends.platform-lock]
+kind = "shared"
+form = "lockfile"
+repo = "platform"
+paths = ["uv.lock"]
+cited = ["platform:pyproject.toml:20"]
+
+[depends.auth-lib]
+kind = "shared"
+form = "library"
+repo = "auth-lib"                      # no paths: the whole repo
+version_from = "github"
+cited = ["orders-service:uv.lock:311"]
+
+[[scenarios]]
+id = "refund"
+
+[[scenarios]]
+id = "order_lookup"
+
+[[scenarios]]
+id = "greeting"

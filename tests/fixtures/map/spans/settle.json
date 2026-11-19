@@ -1,0 +1,31 @@
+{
+ "about": "settle has no side: no edge, counted in message_unsided.",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "ledger-worker",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "CONSUMER",
+   "remote_service": null,
+   "destination": "refund-events",
+   "operation": "settle",
+   "links": [],
+   "at": "2026-11-12T13:19:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [],
+  "new_nodes": [],
+  "counts": {
+   "other_environment": 0,
+   "unnamed": 0,
+   "unnamed_remote": 0,
+   "no_destination": 0,
+   "message_unsided": 1,
+   "refused_pairs": 0
+  }
+ }
+}

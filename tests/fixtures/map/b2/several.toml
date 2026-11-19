@@ -1,0 +1,41 @@
+# One table of each of B.2's five kinds, as C2's frozen tests hold them (demo-stack
+# tests/test_c2_depends.py, SEVERAL): a node's name with a dot, a tool two nodes serve, and the model
+# and prompt tables with `tools = []` and a `repo`. It must load unchanged (GR1 spec §7.2).
+[system]
+name = "cs-agents"
+id = "cs-agents"
+
+[depends.pricing]
+kind = "service"
+tools = ["quote_refund"]
+repo = "pricing-service"
+version_from = "git"
+cited = ["cs-agents:python-backend/airline/tools.py:310", "pricing-service:app/routes.py:40"]
+
+[depends."faq-v2.index"]
+kind = "index"
+tools = ["search_faq"]
+repo = "cs-agents"
+version_from = "faq-builds"
+cited = ["cs-agents:python-backend/faq.py:1"]
+
+[depends.booking_memory]
+kind = "memory"
+tools = ["lookup_booking", "quote_refund"]
+repo = "cs-agents"
+version_from = "git"
+cited = ["cs-agents:python-backend/airline/context.py:22"]
+
+[depends.agent-model]
+kind = "model"
+tools = []
+repo = "cs-agents"
+version_from = "model-pins"
+cited = ["cs-agents:poisson.toml:12"]
+
+[depends.triage_prompt]
+kind = "prompt"
+tools = []
+repo = "cs-agents"
+version_from = "git"
+cited = ["cs-agents:python-backend/airline/agents.py:41"]

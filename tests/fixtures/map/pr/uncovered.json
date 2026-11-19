@@ -1,0 +1,28 @@
+{
+ "about": "Paths no node covers; libs/common does not cover libs/commonly.py.",
+ "repo": "platform",
+ "whole": false,
+ "files": [
+  {
+   "filename": "Makefile",
+   "status": "modified"
+  },
+  {
+   "filename": "docs/readme.md",
+   "status": "added"
+  },
+  {
+   "filename": "libs/commonly.py",
+   "status": "added"
+  }
+ ],
+ "expect": {
+  "items": [],
+  "unmatched": [
+   "platform:Makefile",
+   "platform:docs/readme.md",
+   "platform:libs/commonly.py"
+  ],
+  "connected": true
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "about": "Over GitHub's 3000-file limit the repo is passed whole: every node of it, at every version read from it, and no unmatched path.",
+ "repo": "platform",
+ "whole": true,
+ "files": [],
+ "expect": {
+  "items": [
+   [
+    "common",
+    "code_deploy"
+   ],
+   [
+    "ledger-worker",
+    "code_deploy"
+   ],
+   [
+    "platform-lock",
+    "code_deploy"
+   ],
+   [
+    "rates",
+    "code_deploy"
+   ],
+   [
+    "rates",
+    "config"
+   ],
+   [
+    "rates-sync",
+    "code_deploy"
+   ],
+   [
+    "session-store",
+    "memory"
+   ],
+   [
+    "support-flow",
+    "code_deploy"
+   ],
+   [
+    "tools-svc",
+    "code_deploy"
+   ]
+  ],
+  "unmatched": []
+ }
+}

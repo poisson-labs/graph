@@ -1,0 +1,45 @@
+{
+ "about": "A producer and a consumer with no destination and nothing tying them: no edge, each counted (rule 6).",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "tools-svc",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "PRODUCER",
+   "remote_service": null,
+   "destination": null,
+   "operation": "send",
+   "links": [],
+   "at": "2026-11-12T13:28:00Z"
+  },
+  {
+   "trace_id": "t2",
+   "span_id": "b",
+   "parent_id": null,
+   "service": "ledger-worker",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "CONSUMER",
+   "remote_service": null,
+   "destination": null,
+   "operation": "process",
+   "links": [],
+   "at": "2026-11-12T13:29:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [],
+  "new_nodes": [],
+  "counts": {
+   "other_environment": 0,
+   "unnamed": 0,
+   "unnamed_remote": 0,
+   "no_destination": 2,
+   "message_unsided": 0,
+   "refused_pairs": 0
+  }
+ }
+}

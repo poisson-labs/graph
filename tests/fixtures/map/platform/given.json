@@ -1,0 +1,9 @@
+{
+ "environment": "production",
+ "granted": [
+  "platform",
+  "orders-service",
+  "auth-lib"
+ ],
+ "as_of": "2026-11-12T10:00:00Z"
+}

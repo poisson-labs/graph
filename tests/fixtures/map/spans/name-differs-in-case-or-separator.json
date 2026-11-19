@@ -1,0 +1,99 @@
+{
+ "about": "A name that differs from a declared one in case or in a separator is a new node, never joined (GR1.22).",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "support-flow",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:04:00Z"
+  },
+  {
+   "trace_id": "t1",
+   "span_id": "b",
+   "parent_id": "a",
+   "service": "Tools-Svc",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:05:00Z"
+  },
+  {
+   "trace_id": "t1",
+   "span_id": "c",
+   "parent_id": "a",
+   "service": "tools_svc",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:06:00Z"
+  },
+  {
+   "trace_id": "t1",
+   "span_id": "d",
+   "parent_id": "a",
+   "service": "toolssvc",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:07:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [
+   [
+    "agent:support-flow",
+    "service:Tools-Svc",
+    "calls",
+    false,
+    false
+   ],
+   [
+    "agent:support-flow",
+    "service:tools_svc",
+    "calls",
+    false,
+    false
+   ],
+   [
+    "agent:support-flow",
+    "service:toolssvc",
+    "calls",
+    false,
+    false
+   ]
+  ],
+  "new_nodes": [
+   "service:Tools-Svc",
+   "service:tools_svc",
+   "service:toolssvc"
+  ],
+  "counts": {
+   "other_environment": 0,
+   "unnamed": 0,
+   "unnamed_remote": 0,
+   "no_destination": 0,
+   "message_unsided": 0,
+   "refused_pairs": 0
+  }
+ }
+}

@@ -1,0 +1,666 @@
+{
+ "table-name-capital": {
+  "why": "A table's name breaks the name rule: a capital.",
+  "table": null,
+  "key": null,
+  "hidden": [
+   "Docs"
+  ]
+ },
+ "table-name-space": {
+  "why": "A table's name breaks the name rule: a space.",
+  "table": null,
+  "key": null,
+  "hidden": [
+   "the docs"
+  ]
+ },
+ "table-name-too-long": {
+  "why": "A table's name breaks the name rule: 65 characters.",
+  "table": null,
+  "key": null,
+  "hidden": [
+   "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  ]
+ },
+ "agent-name-on-a-service": {
+  "why": "A table has the agent's name and is not kind agent.",
+  "table": "shop",
+  "key": null,
+  "hidden": []
+ },
+ "second-agent-table": {
+  "why": "A second agent table.",
+  "table": null,
+  "key": null,
+  "hidden": []
+ },
+ "agent-under-another-name": {
+  "why": "The agent's table is not named as [system].name, which meets the name rule.",
+  "table": "bot",
+  "key": null,
+  "hidden": []
+ },
+ "kind-unknown": {
+  "why": "A kind outside the nine.",
+  "table": "api",
+  "key": "kind",
+  "hidden": []
+ },
+ "kind-tool": {
+  "why": "tool is a node kind and not a table's kind.",
+  "table": "api",
+  "key": "kind",
+  "hidden": []
+ },
+ "kind-missing": {
+  "why": "No kind.",
+  "table": "api",
+  "key": "kind",
+  "hidden": []
+ },
+ "key-job-serves": {
+  "why": "A key a table of this kind may not carry: serves on [depends.worker].",
+  "table": "worker",
+  "key": "serves",
+  "hidden": []
+ },
+ "key-model-paths": {
+  "why": "A key a table of this kind may not carry: paths on [depends.llm].",
+  "table": "llm",
+  "key": "paths",
+  "hidden": []
+ },
+ "key-channel-tools": {
+  "why": "A key a table of this kind may not carry: tools on [depends.events].",
+  "table": "events",
+  "key": "tools",
+  "hidden": []
+ },
+ "key-agent-core": {
+  "why": "A key a table of this kind may not carry: core on [depends.shop].",
+  "table": "shop",
+  "key": "core",
+  "hidden": []
+ },
+ "key-memory-role": {
+  "why": "A key a table of this kind may not carry: role on [depends.notes].",
+  "table": "notes",
+  "key": "role",
+  "hidden": []
+ },
+ "key-service-form": {
+  "why": "A key a table of this kind may not carry: form on [depends.api].",
+  "table": "api",
+  "key": "form",
+  "hidden": []
+ },
+ "key-shared-unit": {
+  "why": "A key a table of this kind may not carry: unit on [depends.lib].",
+  "table": "lib",
+  "key": "unit",
+  "hidden": []
+ },
+ "key-channel-unit": {
+  "why": "A key a table of this kind may not carry: unit on [depends.events].",
+  "table": "events",
+  "key": "unit",
+  "hidden": []
+ },
+ "key-model-deploys": {
+  "why": "A key a table of this kind may not carry: deploys on [depends.llm].",
+  "table": "llm",
+  "key": "deploys",
+  "hidden": []
+ },
+ "key-shared-deploys": {
+  "why": "A key a table of this kind may not carry: deploys on [depends.lib].",
+  "table": "lib",
+  "key": "deploys",
+  "hidden": []
+ },
+ "key-memory-uses": {
+  "why": "A key a table of this kind may not carry: uses on [depends.notes].",
+  "table": "notes",
+  "key": "uses",
+  "hidden": []
+ },
+ "key-shared-calls": {
+  "why": "A key a table of this kind may not carry: calls on [depends.lib].",
+  "table": "lib",
+  "key": "calls",
+  "hidden": []
+ },
+ "key-channel-repo": {
+  "why": "A key a table of this kind may not carry: repo on [depends.events].",
+  "table": "events",
+  "key": "repo",
+  "hidden": []
+ },
+ "key-channel-version-from": {
+  "why": "A key a table of this kind may not carry: version_from on [depends.events].",
+  "table": "events",
+  "key": "version_from",
+  "hidden": []
+ },
+ "key-prompt-reads": {
+  "why": "A key a table of this kind may not carry: reads on [depends.greeting].",
+  "table": "greeting",
+  "key": "reads",
+  "hidden": []
+ },
+ "key-index-consumes": {
+  "why": "A key a table of this kind may not carry: consumes on [depends.docs].",
+  "table": "docs",
+  "key": "consumes",
+  "hidden": []
+ },
+ "key-memory-paths": {
+  "why": "A key a table of this kind may not carry: paths on [depends.notes].",
+  "table": "notes",
+  "key": "paths",
+  "hidden": []
+ },
+ "key-agent-serves": {
+  "why": "A key a table of this kind may not carry: serves on [depends.shop].",
+  "table": "shop",
+  "key": "serves",
+  "hidden": []
+ },
+ "key-job-tools": {
+  "why": "A key a table of this kind may not carry: tools on [depends.worker].",
+  "table": "worker",
+  "key": "tools",
+  "hidden": []
+ },
+ "key-shared-tools": {
+  "why": "A key a table of this kind may not carry: tools on [depends.lib].",
+  "table": "lib",
+  "key": "tools",
+  "hidden": []
+ },
+ "key-prompt-core-is-allowed-role-is-not": {
+  "why": "A key a table of this kind may not carry: role on [depends.greeting].",
+  "table": "greeting",
+  "key": "role",
+  "hidden": []
+ },
+ "key-unknown-key": {
+  "why": "A key a table of this kind may not carry: colour on [depends.api].",
+  "table": "api",
+  "key": "colour",
+  "hidden": []
+ },
+ "key-model-cites": {
+  "why": "A key a table of this kind may not carry: cites on a model.",
+  "table": "llm",
+  "key": "cites",
+  "hidden": []
+ },
+ "missing-service-cited": {
+  "why": "A required key is missing: cited on [depends.api].",
+  "table": "api",
+  "key": "cited",
+  "hidden": []
+ },
+ "missing-agent-cited": {
+  "why": "A required key is missing: cited on [depends.shop].",
+  "table": "shop",
+  "key": "cited",
+  "hidden": []
+ },
+ "missing-channel-cited": {
+  "why": "A required key is missing: cited on [depends.events].",
+  "table": "events",
+  "key": "cited",
+  "hidden": []
+ },
+ "missing-agent-repo": {
+  "why": "A required key is missing: repo on [depends.shop].",
+  "table": "shop",
+  "key": "repo",
+  "hidden": []
+ },
+ "missing-agent-version-from": {
+  "why": "A required key is missing: version_from on [depends.shop].",
+  "table": "shop",
+  "key": "version_from",
+  "hidden": []
+ },
+ "missing-service-version-from": {
+  "why": "A required key is missing: version_from on [depends.api].",
+  "table": "api",
+  "key": "version_from",
+  "hidden": []
+ },
+ "missing-job-version-from": {
+  "why": "A required key is missing: version_from on [depends.worker].",
+  "table": "worker",
+  "key": "version_from",
+  "hidden": []
+ },
+ "missing-model-version-from": {
+  "why": "A required key is missing: version_from on [depends.llm].",
+  "table": "llm",
+  "key": "version_from",
+  "hidden": []
+ },
+ "missing-memory-version-from": {
+  "why": "A required key is missing: version_from on [depends.notes].",
+  "table": "notes",
+  "key": "version_from",
+  "hidden": []
+ },
+ "missing-shared-form": {
+  "why": "A required key is missing: form on [depends.lib].",
+  "table": "lib",
+  "key": "form",
+  "hidden": []
+ },
+ "missing-shared-repo": {
+  "why": "A required key is missing: repo on [depends.lib].",
+  "table": "lib",
+  "key": "repo",
+  "hidden": []
+ },
+ "missing-library-version-from": {
+  "why": "version_from is required on a shared node of form library.",
+  "table": "lib",
+  "key": "version_from",
+  "hidden": []
+ },
+ "never-version": {
+  "why": "The file never holds a version: a version key.",
+  "table": "api",
+  "key": "version",
+  "hidden": [
+   "4f2a9c1"
+  ]
+ },
+ "never-commit": {
+  "why": "The file never holds a version: a commit key.",
+  "table": "api",
+  "key": "commit",
+  "hidden": [
+   "4f2a9c1"
+  ]
+ },
+ "never-sha": {
+  "why": "The file never holds a version: a sha key.",
+  "table": "api",
+  "key": "sha",
+  "hidden": [
+   "4f2a9c1"
+  ]
+ },
+ "never-ref": {
+  "why": "The file never holds a version: a ref key.",
+  "table": "api",
+  "key": "ref",
+  "hidden": [
+   "4f2a9c1"
+  ]
+ },
+ "model-tools": {
+  "why": "A model's tools is not empty.",
+  "table": "llm",
+  "key": "tools",
+  "hidden": []
+ },
+ "prompt-tools": {
+  "why": "A prompt's tools is not empty.",
+  "table": "greeting",
+  "key": "tools",
+  "hidden": []
+ },
+ "unknown-name-in-calls": {
+  "why": "A name in calls that is no table's name.",
+  "table": "shop",
+  "key": "calls",
+  "hidden": []
+ },
+ "unknown-name-in-reads": {
+  "why": "A name in reads that is no table's name.",
+  "table": "shop",
+  "key": "reads",
+  "hidden": []
+ },
+ "unknown-name-in-consumes": {
+  "why": "A name in consumes that is no table's name.",
+  "table": "worker",
+  "key": "consumes",
+  "hidden": []
+ },
+ "unknown-name-in-publishes": {
+  "why": "A name in publishes that is no table's name.",
+  "table": "api",
+  "key": "publishes",
+  "hidden": []
+ },
+ "unknown-name-in-writes": {
+  "why": "A name in writes that is no table's name.",
+  "table": "worker",
+  "key": "writes",
+  "hidden": []
+ },
+ "unknown-name-in-serves": {
+  "why": "A name in serves that is no table's name.",
+  "table": "api",
+  "key": "serves",
+  "hidden": []
+ },
+ "unknown-name-in-uses": {
+  "why": "A name in uses that is no table's name.",
+  "table": "api",
+  "key": "uses",
+  "hidden": []
+ },
+ "unknown-name-in-uses_release": {
+  "why": "A name in uses_release that is no table's name.",
+  "table": "api",
+  "key": "uses_release",
+  "hidden": []
+ },
+ "cites-unknown-name": {
+  "why": "A cites name that is neither a table's name nor one of the table's tools.",
+  "table": "api",
+  "key": "cites",
+  "hidden": []
+ },
+ "cites-both-empty": {
+  "why": "A cites entry with both lists empty.",
+  "table": "api",
+  "key": "cites",
+  "hidden": []
+ },
+ "cites-bad-citation": {
+  "why": "A citation inside a cites entry that is not repo:path:line.",
+  "table": "api",
+  "key": "cites",
+  "hidden": [
+   "agent/tools.py"
+  ]
+ },
+ "pair-calls-a-channel": {
+  "why": "A pair of kinds \u00a75.1 does not allow: calls = ['events'] on [depends.api].",
+  "table": "api",
+  "key": "calls",
+  "hidden": []
+ },
+ "pair-calls-a-prompt": {
+  "why": "A pair of kinds \u00a75.1 does not allow: calls = ['llm', 'greeting'] on [depends.shop].",
+  "table": "shop",
+  "key": "calls",
+  "hidden": []
+ },
+ "pair-reads-a-service": {
+  "why": "A pair of kinds \u00a75.1 does not allow: reads = ['greeting', 'api'] on [depends.shop].",
+  "table": "shop",
+  "key": "reads",
+  "hidden": []
+ },
+ "pair-reads-a-model": {
+  "why": "A pair of kinds \u00a75.1 does not allow: reads = ['llm'] on [depends.shop].",
+  "table": "shop",
+  "key": "reads",
+  "hidden": []
+ },
+ "pair-consumes-a-memory": {
+  "why": "A pair of kinds \u00a75.1 does not allow: consumes = ['notes'] on [depends.worker].",
+  "table": "worker",
+  "key": "consumes",
+  "hidden": []
+ },
+ "pair-publishes-to-a-model": {
+  "why": "A pair of kinds \u00a75.1 does not allow: publishes = ['llm'] on [depends.api].",
+  "table": "api",
+  "key": "publishes",
+  "hidden": []
+ },
+ "pair-writes-a-model": {
+  "why": "A pair of kinds \u00a75.1 does not allow: writes = ['llm'] on [depends.worker].",
+  "table": "worker",
+  "key": "writes",
+  "hidden": []
+ },
+ "pair-serves-a-channel": {
+  "why": "A pair of kinds \u00a75.1 does not allow: serves = ['events'] on [depends.api].",
+  "table": "api",
+  "key": "serves",
+  "hidden": []
+ },
+ "pair-uses-a-memory": {
+  "why": "A pair of kinds \u00a75.1 does not allow: uses = ['notes'] on [depends.api].",
+  "table": "api",
+  "key": "uses",
+  "hidden": []
+ },
+ "pair-uses-release-a-service": {
+  "why": "A pair of kinds \u00a75.1 does not allow: uses_release = ['api'] on [depends.shop].",
+  "table": "shop",
+  "key": "uses_release",
+  "hidden": []
+ },
+ "names-itself": {
+  "why": "A node that names itself.",
+  "table": "api",
+  "key": "calls",
+  "hidden": []
+ },
+ "versions-unexpected-kind": {
+  "why": "A versions entry for a change kind the node kind is not expected to carry.",
+  "table": "api",
+  "key": "versions",
+  "hidden": []
+ },
+ "versions-primary-kind": {
+  "why": "A versions entry for the node kind's primary change kind.",
+  "table": "api",
+  "key": "versions",
+  "hidden": []
+ },
+ "versions-setup-without-files": {
+  "why": "A further version read by setup, without files and read.",
+  "table": "api",
+  "key": "versions",
+  "hidden": []
+ },
+ "setup-without-files": {
+  "why": "version_from = setup without files and read.",
+  "table": "notes",
+  "key": null,
+  "hidden": []
+ },
+ "files-without-setup": {
+  "why": "files and read beside a version that setup does not read.",
+  "table": "api",
+  "key": null,
+  "hidden": []
+ },
+ "paths-absolute": {
+  "why": "A path in paths that is absolute.",
+  "table": "lib",
+  "key": "paths",
+  "hidden": [
+   "/libs/core"
+  ]
+ },
+ "paths-parent": {
+  "why": "A path in paths that is parent.",
+  "table": "lib",
+  "key": "paths",
+  "hidden": [
+   "libs/../core"
+  ]
+ },
+ "paths-empty": {
+  "why": "A path in paths that is empty.",
+  "table": "lib",
+  "key": "paths",
+  "hidden": []
+ },
+ "files-absolute": {
+  "why": "A path in files that is absolute.",
+  "table": "notes",
+  "key": "files",
+  "hidden": [
+   "/etc/notes.toml"
+  ]
+ },
+ "cited-no-line": {
+  "why": "A citation that is not repo:path:line with a relative path and a line from 1.",
+  "table": "api",
+  "key": "cited",
+  "hidden": []
+ },
+ "cited-line-zero": {
+  "why": "A citation that is not repo:path:line with a relative path and a line from 1.",
+  "table": "api",
+  "key": "cited",
+  "hidden": []
+ },
+ "cited-no-repo": {
+  "why": "A citation that is not repo:path:line with a relative path and a line from 1.",
+  "table": "api",
+  "key": "cited",
+  "hidden": []
+ },
+ "cited-absolute-path": {
+  "why": "A citation that is not repo:path:line with a relative path and a line from 1.",
+  "table": "api",
+  "key": "cited",
+  "hidden": [
+   "api:/srv/app.py:10"
+  ]
+ },
+ "cited-parent-path": {
+  "why": "A citation that is not repo:path:line with a relative path and a line from 1.",
+  "table": "api",
+  "key": "cited",
+  "hidden": [
+   "api:../app.py:10"
+  ]
+ },
+ "cited-empty-path": {
+  "why": "A citation that is not repo:path:line with a relative path and a line from 1.",
+  "table": "api",
+  "key": "cited",
+  "hidden": []
+ },
+ "cited-line-not-a-number": {
+  "why": "A citation that is not repo:path:line with a relative path and a line from 1.",
+  "table": "api",
+  "key": "cited",
+  "hidden": [
+   "api:app.py:ten"
+  ]
+ },
+ "cited-a-url": {
+  "why": "A citation that is not repo:path:line with a relative path and a line from 1.",
+  "table": "api",
+  "key": "cited",
+  "hidden": [
+   "https://git.example.com/api/app.py"
+  ]
+ },
+ "cited-empty": {
+  "why": "An empty cited.",
+  "table": "api",
+  "key": "cited",
+  "hidden": []
+ },
+ "cited-empty-on-the-agent": {
+  "why": "An empty cited on the agent's own table (ruling N11: no).",
+  "table": "shop",
+  "key": "cited",
+  "hidden": []
+ },
+ "alias-held-twice": {
+  "why": "An alias held by two nodes of the table names.",
+  "table": null,
+  "key": null,
+  "hidden": []
+ },
+ "alias-is-another-name": {
+  "why": "An alias that equals another node's name.",
+  "table": null,
+  "key": null,
+  "hidden": []
+ },
+ "alias-shared-with-a-model": {
+  "why": "An alias shared by a model and a service: only model nodes may share one.",
+  "table": null,
+  "key": null,
+  "hidden": []
+ },
+ "alias-is-the-agents-name": {
+  "why": "An alias that equals the agent's name.",
+  "table": null,
+  "key": null,
+  "hidden": []
+ },
+ "orphan-service": {
+  "why": "A service that serves no tool and is an end of no edge.",
+  "table": "lonely",
+  "key": null,
+  "hidden": []
+ },
+ "orphan-memory": {
+  "why": "A memory store that serves no tool and is an end of no edge.",
+  "table": "notes",
+  "key": null,
+  "hidden": []
+ },
+ "orphan-index": {
+  "why": "An index that serves no tool and is an end of no edge.",
+  "table": "docs",
+  "key": null,
+  "hidden": []
+ },
+ "orphan-job": {
+  "why": "A job that is an end of no edge.",
+  "table": "nightly",
+  "key": null,
+  "hidden": []
+ },
+ "word-form": {
+  "why": "form outside its words.",
+  "table": "lib",
+  "key": "form",
+  "hidden": []
+ },
+ "word-deploys": {
+  "why": "deploys outside its words.",
+  "table": "api",
+  "key": "deploys",
+  "hidden": []
+ },
+ "word-run": {
+  "why": "run outside its words.",
+  "table": "api",
+  "key": "run",
+  "hidden": []
+ },
+ "word-role": {
+  "why": "role outside its words.",
+  "table": "llm",
+  "key": "role",
+  "hidden": []
+ },
+ "unit-not-a-name": {
+  "why": "A unit that breaks the name rule.",
+  "table": "api",
+  "key": "unit",
+  "hidden": [
+   "Bad Unit"
+  ]
+ },
+ "repo-not-a-name": {
+  "why": "A repo that breaks the name rule: an address.",
+  "table": "api",
+  "key": "repo",
+  "hidden": [
+   "git.example.com"
+  ]
+ }
+}

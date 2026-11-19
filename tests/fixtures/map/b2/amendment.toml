@@ -1,0 +1,12 @@
+# The Amendment's example table (Project 1 spec, B.2), as C2's frozen tests write it
+# (demo-stack tests/test_c2_depends.py, PRICING). A fixture: it must load unchanged (GR1 spec §7.2).
+[system]
+name = "cs-agents"
+id = "cs-agents"
+
+[depends.pricing]
+kind = "service"               # service | memory | index | model | prompt
+tools = ["quote_refund"]       # the agent's tools this node serves
+repo = "pricing-service"       # a name from the system's repos, never a path or an address
+version_from = "git"           # the change source that says what version the node is at
+cited = ["cs-agents:python-backend/airline/tools.py:310", "pricing-service:app/routes.py:40"]

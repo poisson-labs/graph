@@ -1,0 +1,60 @@
+{
+ "about": "The other two sided operations: create is the producer's, process the consumer's.",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "tools-svc",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "PRODUCER",
+   "remote_service": null,
+   "destination": "refund-events",
+   "operation": "create",
+   "links": [],
+   "at": "2026-11-12T13:16:00Z"
+  },
+  {
+   "trace_id": "t2",
+   "span_id": "b",
+   "parent_id": null,
+   "service": "ledger-worker",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "CONSUMER",
+   "remote_service": null,
+   "destination": "refund-events",
+   "operation": "process",
+   "links": [],
+   "at": "2026-11-12T13:17:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [
+   [
+    "channel:refund-events",
+    "service:tools-svc",
+    "fed_by",
+    false,
+    false
+   ],
+   [
+    "service:ledger-worker",
+    "channel:refund-events",
+    "consumes",
+    false,
+    false
+   ]
+  ],
+  "new_nodes": [],
+  "counts": {
+   "other_environment": 0,
+   "unnamed": 0,
+   "unnamed_remote": 0,
+   "no_destination": 0,
+   "message_unsided": 0,
+   "refused_pairs": 0
+  }
+ }
+}

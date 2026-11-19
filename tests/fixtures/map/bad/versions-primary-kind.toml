@@ -1,0 +1,71 @@
+# A versions entry for the node kind's primary change kind.
+[system]
+name = "shop"
+id = "shop"
+
+[depends.shop]
+kind = "agent"
+repo = "shop"
+version_from = "git"
+calls = ["llm"]
+reads = ["greeting"]
+uses = ["lib"]
+cited = ["shop:agent/main.py:1"]
+
+[depends.llm]
+kind = "model"
+version_from = "measurement"
+cited = ["shop:agent/main.py:9"]
+
+[depends.greeting]
+kind = "prompt"
+repo = "shop"
+version_from = "git"
+cited = ["shop:agent/prompts.py:3"]
+
+[depends.api]
+kind = "service"
+repo = "api"
+tools = ["lookup"]
+publishes = ["events"]
+uses = ["lib"]
+version_from = "git"
+cited = ["api:app.py:10"]
+
+[depends.api.versions]
+
+[depends.api.versions.code_deploy]
+from = "pipeline"
+
+[depends.worker]
+kind = "job"
+repo = "api"
+consumes = ["events"]
+writes = ["api"]
+version_from = "git"
+cited = ["api:jobs/worker.py:5"]
+
+[depends.events]
+kind = "channel"
+cited = ["api:events.py:2"]
+
+[depends.lib]
+kind = "shared"
+form = "path"
+repo = "api"
+paths = ["libs/core"]
+cited = ["api:pyproject.toml:4"]
+
+[depends.notes]
+kind = "memory"
+repo = "shop"
+tools = ["recall"]
+version_from = "git"
+cited = ["shop:agent/memory.py:7"]
+
+[depends.docs]
+kind = "index"
+repo = "shop"
+tools = ["search_docs"]
+version_from = "git"
+cited = ["shop:agent/search.py:2"]

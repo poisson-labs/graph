@@ -1,0 +1,112 @@
+{
+ "amendment.toml": {
+  "nodes": [
+   "agent:cs-agents",
+   "service:pricing",
+   "tool:quote_refund"
+  ],
+  "edges": [
+   [
+    "tool:quote_refund",
+    "service:pricing",
+    "served_by"
+   ]
+  ],
+  "versioned": [
+   [
+    "service:pricing",
+    "code_deploy",
+    "git"
+   ]
+  ]
+ },
+ "several.toml": {
+  "nodes": [
+   "agent:cs-agents",
+   "index:faq-v2.index",
+   "memory:booking_memory",
+   "model:agent-model",
+   "prompt:triage_prompt",
+   "service:pricing",
+   "tool:lookup_booking",
+   "tool:quote_refund",
+   "tool:search_faq"
+  ],
+  "edges": [
+   [
+    "tool:lookup_booking",
+    "memory:booking_memory",
+    "served_by"
+   ],
+   [
+    "tool:quote_refund",
+    "memory:booking_memory",
+    "served_by"
+   ],
+   [
+    "tool:quote_refund",
+    "service:pricing",
+    "served_by"
+   ],
+   [
+    "tool:search_faq",
+    "index:faq-v2.index",
+    "served_by"
+   ]
+  ],
+  "versioned": [
+   [
+    "index:faq-v2.index",
+    "index",
+    "faq-builds"
+   ],
+   [
+    "memory:booking_memory",
+    "memory",
+    "git"
+   ],
+   [
+    "model:agent-model",
+    "model",
+    "model-pins"
+   ],
+   [
+    "prompt:triage_prompt",
+    "prompt",
+    "git"
+   ],
+   [
+    "service:pricing",
+    "code_deploy",
+    "git"
+   ]
+  ]
+ },
+ "local-stack.toml": {
+  "nodes": [
+   "agent:support-bot",
+   "model:refund-model",
+   "service:pricing",
+   "tool:quote_refund"
+  ],
+  "edges": [
+   [
+    "tool:quote_refund",
+    "service:pricing",
+    "served_by"
+   ]
+  ],
+  "versioned": [
+   [
+    "model:refund-model",
+    "model",
+    "git"
+   ],
+   [
+    "service:pricing",
+    "code_deploy",
+    "git"
+   ]
+  ]
+ }
+}

@@ -1,0 +1,55 @@
+{
+ "about": "A service name of 201 characters is not an identifier and is hashed.",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "support-flow",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:02:00Z"
+  },
+  {
+   "trace_id": "t1",
+   "span_id": "b",
+   "parent_id": "a",
+   "service": "sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "SERVER",
+   "remote_service": null,
+   "destination": null,
+   "operation": null,
+   "links": [],
+   "at": "2026-11-12T13:03:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [
+   [
+    "agent:support-flow",
+    "service:sha256:74b5c10a8aca9ec209ac84937fefc96d87a8469138b3f4599f3b0cc5769c9394",
+    "calls",
+    false,
+    false
+   ]
+  ],
+  "new_nodes": [
+   "service:sha256:74b5c10a8aca9ec209ac84937fefc96d87a8469138b3f4599f3b0cc5769c9394"
+  ],
+  "counts": {
+   "other_environment": 0,
+   "unnamed": 0,
+   "unnamed_remote": 0,
+   "no_destination": 0,
+   "message_unsided": 0,
+   "refused_pairs": 0
+  }
+ }
+}

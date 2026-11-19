@@ -1,0 +1,716 @@
+{
+ "module": "poisson_upstream.map",
+ "constants": {
+  "MAP_FORMAT": "poisson.system_map/1",
+  "WALK_FORMAT": "poisson.walk/1",
+  "RECEIPT_FORMAT": "poisson.walk_receipt/1",
+  "FORMS": [
+   "full",
+   "public"
+  ],
+  "NODE_KINDS": [
+   "agent",
+   "service",
+   "job",
+   "channel",
+   "shared",
+   "memory",
+   "index",
+   "model",
+   "prompt",
+   "tool",
+   "scenario"
+  ],
+  "RELATIONS": [
+   "served_by",
+   "calls",
+   "reads",
+   "consumes",
+   "fed_by",
+   "uses"
+  ],
+  "CLASS_OF": {
+   "served_by": "sync",
+   "calls": "sync",
+   "reads": "sync",
+   "consumes": "async",
+   "fed_by": "async",
+   "uses": "shared_code"
+  },
+  "ORIGINS": [
+   "declared",
+   "trace",
+   "partner"
+  ],
+  "ENDS": [
+   "dependent",
+   "dependency"
+  ],
+  "HOW": [
+   "container",
+   "recording",
+   "snapshot",
+   "tree",
+   "outside",
+   "overlay"
+  ],
+  "SHARED_FORMS": [
+   "path",
+   "lockfile",
+   "submodule",
+   "library"
+  ],
+  "DOORS": [
+   "changes",
+   "paths",
+   "node"
+  ],
+  "OUTCOMES": [
+   "reached",
+   "not_seen",
+   "unknown"
+  ],
+  "UNKNOWN_REASONS": [
+   "no_runs",
+   "too_few_runs",
+   "stale",
+   "not_observed",
+   "undeclared_tool",
+   "stale_map",
+   "dead_end",
+   "unmatched_path"
+  ],
+  "KIND_STATUSES": [
+   "declared",
+   "undeclared",
+   "unexpected",
+   "none"
+  ],
+  "STATUSES": [
+   "connected",
+   "dead_end",
+   "pending_only",
+   "no_path"
+  ],
+  "NOT_ON_MAP": [
+   "no_match",
+   "other_environment"
+  ],
+  "CORE_HOW": [
+   "changed",
+   "downstream",
+   "uses"
+  ]
+ },
+ "fields": {
+  "Citation": [
+   "repo",
+   "path",
+   "line",
+   "end"
+  ],
+  "Version": [
+   "change_kind",
+   "source",
+   "deploys",
+   "files",
+   "read",
+   "key",
+   "how"
+  ],
+  "Node": [
+   "id",
+   "kind",
+   "name",
+   "names",
+   "code",
+   "core",
+   "role",
+   "repo",
+   "paths",
+   "form",
+   "unit",
+   "versions",
+   "origins"
+  ],
+  "Origin": [
+   "origin",
+   "source",
+   "as_of",
+   "cited",
+   "cited_count",
+   "count",
+   "first_seen",
+   "last_seen",
+   "named_by_caller",
+   "through_unnamed"
+  ],
+  "Edge": [
+   "dependent",
+   "dependency",
+   "relation",
+   "released",
+   "unconfirmed",
+   "stale",
+   "origins"
+  ],
+  "Reach": [
+   "nodes",
+   "runs"
+  ],
+  "Row": [
+   "scenario",
+   "runs",
+   "since",
+   "last_at",
+   "reaches"
+  ],
+  "Counts": [
+   "other_environment",
+   "unnamed",
+   "unnamed_remote",
+   "no_destination",
+   "message_unsided",
+   "refused_pairs",
+   "release_unpinned",
+   "new_nodes",
+   "hashed_names",
+   "unlisted_rows"
+  ],
+  "SystemMap": [
+   "form",
+   "full_id",
+   "system",
+   "environment",
+   "observes",
+   "nodes",
+   "edges",
+   "rows",
+   "counts"
+  ],
+  "SpanFacts": [
+   "trace_id",
+   "span_id",
+   "parent_id",
+   "service",
+   "namespace",
+   "environment",
+   "span_kind",
+   "remote_service",
+   "destination",
+   "operation",
+   "links",
+   "at"
+  ],
+  "RunReach": [
+   "scenario",
+   "at",
+   "nodes"
+  ],
+  "Changed": [
+   "name",
+   "change_kind",
+   "environment",
+   "keys",
+   "events"
+  ],
+  "PathTouch": [
+   "repo",
+   "paths",
+   "renamed_from",
+   "whole"
+  ],
+  "WalkInput": [
+   "door",
+   "change_set",
+   "declaration_changed",
+   "items",
+   "unmatched_paths",
+   "unmatched_count"
+  ],
+  "ChangedNode": [
+   "node",
+   "change_kind",
+   "keys",
+   "kind_status",
+   "status",
+   "async_only",
+   "folded_into"
+  ],
+  "Downstream": [
+   "node",
+   "reached_from",
+   "through_async",
+   "via",
+   "through_stale"
+  ],
+  "PathEdge": [
+   "dependent",
+   "dependency",
+   "relation",
+   "serves"
+  ],
+  "CoreReach": [
+   "node",
+   "harness",
+   "how"
+  ],
+  "Pending": [
+   "node",
+   "waits_on"
+  ],
+  "PerChange": [
+   "node",
+   "outcome",
+   "reason",
+   "reaching"
+  ],
+  "Outcome": [
+   "scenario",
+   "outcome",
+   "reason",
+   "runs",
+   "reaching",
+   "last_at",
+   "stale",
+   "per_change"
+  ],
+  "NotOnMap": [
+   "name",
+   "change_kind",
+   "keys",
+   "reason",
+   "nearest"
+  ],
+  "Walk": [
+   "form",
+   "full_id",
+   "map",
+   "environment",
+   "input",
+   "min_runs",
+   "core_changed_at",
+   "connected",
+   "changed",
+   "downstream",
+   "path",
+   "core",
+   "pending",
+   "dead_ends",
+   "scenarios",
+   "not_on_map",
+   "cycles",
+   "counts"
+  ],
+  "Versioned": [
+   "node",
+   "change_kind",
+   "source",
+   "names"
+  ],
+  "PinNode": [
+   "service",
+   "kind",
+   "how",
+   "units"
+  ],
+  "Watched": [
+   "name",
+   "repo",
+   "paths",
+   "whole",
+   "deploys"
+  ]
+ },
+ "derived": {
+  "Edge": [
+   "cls"
+  ],
+  "SystemMap": [
+   "id"
+  ],
+  "Walk": [
+   "id"
+  ]
+ },
+ "signatures": {
+  "from_setup": [
+   "system",
+   "environment",
+   "depends",
+   "scenarios",
+   "granted",
+   "as_of"
+  ],
+  "edges_from_spans": [
+   "m",
+   "spans",
+   "origin",
+   "source"
+  ],
+  "merge": [
+   "m",
+   "edges",
+   "nodes"
+  ],
+  "run_reach": [
+   "m",
+   "scenario",
+   "at",
+   "tools"
+  ],
+  "layer": [
+   "m",
+   "runs",
+   "observes"
+  ],
+  "mark_stale": [
+   "m",
+   "touched",
+   "changed_at"
+  ],
+  "changed_from_changes": [
+   "changes"
+  ],
+  "changed_from_paths": [
+   "m",
+   "touches",
+   "services"
+  ],
+  "changed_from_node": [
+   "m",
+   "name",
+   "change_kind"
+  ],
+  "walk": [
+   "m",
+   "door",
+   "changed",
+   "min_runs",
+   "core_changed_at",
+   "change_set",
+   "unmatched_paths",
+   "declaration_changed"
+  ],
+  "nearest": [
+   "m",
+   "name"
+  ],
+  "versioned": [
+   "m"
+  ],
+  "missing": [
+   "m",
+   "measured"
+  ],
+  "pin_nodes": [
+   "m",
+   "measured"
+  ],
+  "watched_paths": [
+   "m"
+  ],
+  "check_pair": [
+   "m",
+   "walk"
+  ],
+  "to_json": [
+   "doc"
+  ],
+  "from_json": [
+   "text"
+  ],
+  "public_map": [
+   "m"
+  ],
+  "public_walk": [
+   "w",
+   "m"
+  ],
+  "receipt": [
+   "w",
+   "m"
+  ]
+ },
+ "all_keyword": [
+  "from_setup"
+ ],
+ "exceptions": {
+  "MapError": [
+   "ChangeError"
+  ],
+  "InvalidMap": [
+   "MapError",
+   "ValueError"
+  ]
+ },
+ "keys": {
+  "map": [
+   "schema",
+   "id",
+   "form",
+   "full_id",
+   "system",
+   "environment",
+   "observes",
+   "nodes",
+   "edges",
+   "scenarios",
+   "counts"
+  ],
+  "node": [
+   "id",
+   "kind",
+   "name",
+   "names",
+   "code",
+   "core",
+   "role",
+   "repo",
+   "paths",
+   "form",
+   "unit",
+   "versions",
+   "origins"
+  ],
+  "version": [
+   "change_kind",
+   "source",
+   "deploys",
+   "files",
+   "read",
+   "key",
+   "how"
+  ],
+  "edge": [
+   "dependent",
+   "dependency",
+   "relation",
+   "class",
+   "released",
+   "unconfirmed",
+   "stale",
+   "origins"
+  ],
+  "origin": [
+   "origin",
+   "source",
+   "as_of",
+   "cited",
+   "cited_count",
+   "count",
+   "first_seen",
+   "last_seen",
+   "named_by_caller",
+   "through_unnamed"
+  ],
+  "cited": [
+   "end",
+   "at"
+  ],
+  "row": [
+   "scenario",
+   "runs",
+   "since",
+   "last_at",
+   "reaches"
+  ],
+  "reach": [
+   "nodes",
+   "runs"
+  ],
+  "walk": [
+   "schema",
+   "id",
+   "form",
+   "full_id",
+   "map",
+   "environment",
+   "input",
+   "min_runs",
+   "core_changed_at",
+   "connected",
+   "changed",
+   "downstream",
+   "path",
+   "core",
+   "pending",
+   "dead_ends",
+   "scenarios",
+   "not_on_map",
+   "cycles",
+   "counts"
+  ],
+  "input": [
+   "door",
+   "change_set",
+   "declaration_changed",
+   "items",
+   "unmatched_paths",
+   "unmatched_count"
+  ],
+  "item": [
+   "name",
+   "change_kind",
+   "environment",
+   "keys",
+   "events"
+  ],
+  "changed": [
+   "node",
+   "change_kind",
+   "keys",
+   "kind_status",
+   "status",
+   "async_only",
+   "folded_into"
+  ],
+  "downstream": [
+   "node",
+   "reached_from",
+   "through_async",
+   "via",
+   "through_stale"
+  ],
+  "path": [
+   "dependent",
+   "dependency",
+   "relation",
+   "serves"
+  ],
+  "core": [
+   "node",
+   "harness",
+   "how"
+  ],
+  "pending": [
+   "node",
+   "waits_on"
+  ],
+  "scenario": [
+   "scenario",
+   "outcome",
+   "reason",
+   "runs",
+   "reaching",
+   "last_at",
+   "stale",
+   "per_change"
+  ],
+  "per_change": [
+   "node",
+   "outcome",
+   "reason",
+   "reaching"
+  ],
+  "not_on_map": [
+   "name",
+   "change_kind",
+   "keys",
+   "reason",
+   "nearest"
+  ],
+  "receipt": [
+   "schema",
+   "id",
+   "walk",
+   "map",
+   "change_set",
+   "door",
+   "keys",
+   "connected",
+   "statuses",
+   "not_on_map",
+   "outcomes",
+   "nodes",
+   "edges",
+   "scenarios",
+   "counts"
+  ],
+  "public_absent": {
+   "node": [
+    "repo",
+    "paths"
+   ],
+   "version": [
+    "files",
+    "key"
+   ],
+   "origin": [
+    "cited"
+   ],
+   "input": [
+    "unmatched_paths"
+   ]
+  }
+ },
+ "names": [
+  "MAP_FORMAT",
+  "WALK_FORMAT",
+  "RECEIPT_FORMAT",
+  "FORMS",
+  "NODE_KINDS",
+  "RELATIONS",
+  "CLASS_OF",
+  "ORIGINS",
+  "ENDS",
+  "HOW",
+  "SHARED_FORMS",
+  "DOORS",
+  "OUTCOMES",
+  "UNKNOWN_REASONS",
+  "KIND_STATUSES",
+  "STATUSES",
+  "NOT_ON_MAP",
+  "CORE_HOW",
+  "Citation",
+  "Version",
+  "Node",
+  "Origin",
+  "Edge",
+  "Reach",
+  "Row",
+  "Counts",
+  "SystemMap",
+  "SpanFacts",
+  "RunReach",
+  "Changed",
+  "PathTouch",
+  "WalkInput",
+  "ChangedNode",
+  "Downstream",
+  "PathEdge",
+  "CoreReach",
+  "Pending",
+  "PerChange",
+  "Outcome",
+  "NotOnMap",
+  "Walk",
+  "Versioned",
+  "PinNode",
+  "Watched",
+  "from_setup",
+  "edges_from_spans",
+  "merge",
+  "run_reach",
+  "layer",
+  "mark_stale",
+  "changed_from_changes",
+  "changed_from_paths",
+  "changed_from_node",
+  "walk",
+  "nearest",
+  "versioned",
+  "missing",
+  "pin_nodes",
+  "watched_paths",
+  "check_pair",
+  "to_json",
+  "from_json",
+  "public_map",
+  "public_walk",
+  "receipt",
+  "MapError",
+  "InvalidMap"
+ ]
+}

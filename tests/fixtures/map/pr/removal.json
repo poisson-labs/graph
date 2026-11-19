@@ -1,0 +1,20 @@
+{
+ "about": "A removed file is a changed path like any other.",
+ "repo": "platform",
+ "whole": false,
+ "files": [
+  {
+   "filename": "libs/common/old.py",
+   "status": "removed"
+  }
+ ],
+ "expect": {
+  "items": [
+   [
+    "common",
+    "code_deploy"
+   ]
+  ],
+  "unmatched": []
+ }
+}

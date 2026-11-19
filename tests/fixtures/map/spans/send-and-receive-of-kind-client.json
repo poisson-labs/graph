@@ -1,0 +1,59 @@
+{
+ "about": "OpenTelemetry gives send and receive the kind CLIENT: the operation decides the side (\u00a75.4's table).",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "tools-svc",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "CLIENT",
+   "remote_service": null,
+   "destination": "refund-events",
+   "operation": "send",
+   "links": [],
+   "at": "2026-11-12T13:14:00Z"
+  },
+  {
+   "trace_id": "t2",
+   "span_id": "b",
+   "parent_id": null,
+   "service": "ledger-worker",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "CLIENT",
+   "remote_service": null,
+   "destination": "refund-events",
+   "operation": "receive",
+   "links": [],
+   "at": "2026-11-12T13:15:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [
+   [
+    "channel:refund-events",
+    "service:tools-svc",
+    "fed_by",
+    false,
+    false
+   ],
+   [
+    "service:ledger-worker",
+    "channel:refund-events",
+    "consumes",
+    false,
+    false
+   ]
+  ],
+  "new_nodes": [],
+  "counts": {
+   "unnamed": 0,
+   "no_destination": 0,
+   "message_unsided": 0,
+   "refused_pairs": 0,
+   "other_environment": 0
+  }
+ }
+}

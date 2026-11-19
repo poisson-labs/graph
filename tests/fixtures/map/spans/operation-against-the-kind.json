@@ -1,0 +1,39 @@
+{
+ "about": "A span of kind PRODUCER whose operation is process is the consumer's side: the operation decides.",
+ "spans": [
+  {
+   "trace_id": "t1",
+   "span_id": "a",
+   "parent_id": null,
+   "service": "ledger-worker",
+   "namespace": null,
+   "environment": "production",
+   "span_kind": "PRODUCER",
+   "remote_service": null,
+   "destination": "refund-events",
+   "operation": "process",
+   "links": [],
+   "at": "2026-11-12T13:18:00Z"
+  }
+ ],
+ "expect": {
+  "edges": [
+   [
+    "service:ledger-worker",
+    "channel:refund-events",
+    "consumes",
+    false,
+    false
+   ]
+  ],
+  "new_nodes": [],
+  "counts": {
+   "other_environment": 0,
+   "unnamed": 0,
+   "unnamed_remote": 0,
+   "no_destination": 0,
+   "message_unsided": 0,
+   "refused_pairs": 0
+  }
+ }
+}

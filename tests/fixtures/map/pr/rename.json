@@ -1,0 +1,23 @@
+{
+ "about": "A renamed file counts at both its old and its new path.",
+ "repo": "platform",
+ "whole": false,
+ "files": [
+  {
+   "filename": "docs/rates.md",
+   "status": "renamed",
+   "previous_filename": "services/rates/README.md"
+  }
+ ],
+ "expect": {
+  "items": [
+   [
+    "rates",
+    "code_deploy"
+   ]
+  ],
+  "unmatched": [
+   "platform:docs/rates.md"
+  ]
+ }
+}

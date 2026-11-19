@@ -1,0 +1,3832 @@
+[
+ {
+  "id": "deep",
+  "shows": "GR1.3, GR1.30, GR1.54: three hops; a node with one sync route and one async route is not through_async; a dead end blocks not_seen",
+  "door": "changes",
+  "items": [
+   {
+    "name": "deep",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": true,
+   "changed": [
+    [
+     "service:deep",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:deep",
+    "service:back",
+    "service:front",
+    "tool:t_front",
+    "tool:direct",
+    "channel:q",
+    "service:worker",
+    "service:worker2",
+    "service:side",
+    "tool:t_side"
+   ],
+   "through_async": [
+    "channel:q",
+    "service:worker",
+    "service:worker2"
+   ],
+   "dead_ends": [
+    "service:worker"
+   ],
+   "core": [],
+   "pending": {},
+   "cycles": [],
+   "scenarios": {
+    "s_front": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_side": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_none": [
+     "unknown",
+     "dead_end",
+     30,
+     0
+    ],
+    "s_few": [
+     "reached",
+     null,
+     3,
+     3
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "undeclared_tool",
+     30,
+     0
+    ],
+    "s_mix": [
+     "reached",
+     null,
+     30,
+     15
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "dead_end",
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "side",
+  "shows": "GR1.4, GR1.33: every outcome of \u00a78.5 that needs no blind spot; not_seen carries its runs",
+  "door": "changes",
+  "items": [
+   {
+    "name": "side",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "service:side",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:side",
+    "tool:t_side"
+   ],
+   "through_async": [],
+   "dead_ends": [],
+   "path": [
+    [
+     "tool:t_side",
+     "service:side",
+     "served_by"
+    ]
+   ],
+   "scenarios": {
+    "s_front": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_side": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_none": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "undeclared_tool",
+     30,
+     0
+    ],
+    "s_mix": [
+     "reached",
+     null,
+     30,
+     10
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "not_seen",
+     null,
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "back",
+  "shows": "GR1.30: side and its tool are reached only through the queue from here",
+  "door": "changes",
+  "items": [
+   {
+    "name": "back",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "service:back",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:back",
+    "service:front",
+    "tool:t_front",
+    "tool:direct",
+    "channel:q",
+    "service:worker",
+    "service:worker2",
+    "service:side",
+    "tool:t_side"
+   ],
+   "through_async": [
+    "channel:q",
+    "service:worker",
+    "service:worker2",
+    "service:side",
+    "tool:t_side"
+   ],
+   "dead_ends": [
+    "service:worker"
+   ]
+  }
+ },
+ {
+  "id": "pong",
+  "shows": "GR1.7: two services that call each other",
+  "door": "changes",
+  "items": [
+   {
+    "name": "pong",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "service:pong",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:pong",
+    "service:ping",
+    "tool:t_ping"
+   ],
+   "cycles": [
+    [
+     "service:ping",
+     "service:pong"
+    ]
+   ],
+   "scenarios": {
+    "s_front": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_side": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_none": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "undeclared_tool",
+     30,
+     0
+    ],
+    "s_mix": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "reached",
+     null,
+     30,
+     30
+    ]
+   }
+  }
+ },
+ {
+  "id": "mem",
+  "shows": "GR1.6, GR1.7, GR1.51: the agent reached through reads is not core; a memory store is not observed; the agent reads and writes it",
+  "door": "changes",
+  "items": [
+   {
+    "name": "mem",
+    "change_kind": "memory",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "memory:mem",
+     "memory",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "agent:lab",
+    "tool:own_tool",
+    "memory:mem",
+    "tool:recall"
+   ],
+   "core": [],
+   "cycles": [
+    [
+     "agent:lab",
+     "memory:mem"
+    ]
+   ],
+   "through_async": [],
+   "scenarios": {
+    "s_front": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_side": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_none": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_mix": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "mem-observed",
+  "shows": "GR1.51: where the layer can hold a memory store, its absence is evidence",
+  "door": "changes",
+  "items": [
+   {
+    "name": "mem",
+    "change_kind": "memory",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "observes": [
+   "tool",
+   "memory"
+  ],
+  "expect": {
+   "downstream": [
+    "agent:lab",
+    "tool:own_tool",
+    "memory:mem",
+    "tool:recall"
+   ],
+   "scenarios": {
+    "s_front": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_side": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_none": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "undeclared_tool",
+     30,
+     0
+    ],
+    "s_mix": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "not_seen",
+     null,
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "nightly",
+  "shows": "GR1.56: async_only; every route out crosses the write",
+  "door": "changes",
+  "items": [
+   {
+    "name": "nightly",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "job:nightly",
+     "code_deploy",
+     "declared",
+     "connected",
+     true,
+     []
+    ]
+   ],
+   "downstream": [
+    "job:nightly",
+    "agent:lab",
+    "tool:own_tool",
+    "memory:mem",
+    "tool:recall"
+   ],
+   "through_async": [
+    "agent:lab",
+    "tool:own_tool",
+    "memory:mem",
+    "tool:recall"
+   ],
+   "cycles": [
+    [
+     "agent:lab",
+     "memory:mem"
+    ]
+   ],
+   "dead_ends": [],
+   "scenarios": {
+    "s_front": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_side": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_none": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_mix": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "store",
+  "shows": "GR1.6 row 3: a core node in the downstream set, not changed itself",
+  "door": "changes",
+  "items": [
+   {
+    "name": "store",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "service:store",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:store",
+    "prompt:sp",
+    "agent:lab",
+    "tool:own_tool",
+    "memory:mem",
+    "tool:recall"
+   ],
+   "core": [
+    [
+     "prompt:sp",
+     false,
+     "downstream"
+    ]
+   ],
+   "scenarios": {
+    "s_front": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_side": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_none": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_few": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_few_none": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_ghost": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_mix": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_norow": [
+     "reached",
+     "core",
+     0,
+     0
+    ],
+    "s_ping": [
+     "reached",
+     "core",
+     30,
+     30
+    ]
+   }
+  }
+ },
+ {
+  "id": "p2",
+  "shows": "GR1.51: a prompt with core = false, read by the agent",
+  "door": "changes",
+  "items": [
+   {
+    "name": "p2",
+    "change_kind": "prompt",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "prompt:p2",
+     "prompt",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "prompt:p2",
+    "agent:lab",
+    "tool:own_tool",
+    "memory:mem",
+    "tool:recall"
+   ],
+   "core": [],
+   "scenarios": {
+    "s_front": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_side": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_none": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_mix": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "llm2",
+  "shows": "GR1.51: a model with core = false, called by the agent",
+  "door": "changes",
+  "items": [
+   {
+    "name": "llm2",
+    "change_kind": "model",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "model:llm2",
+     "model",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "model:llm2",
+    "agent:lab",
+    "tool:own_tool",
+    "memory:mem",
+    "tool:recall"
+   ],
+   "core": [],
+   "scenarios": {
+    "s_front": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_side": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_none": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_mix": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "idx",
+  "shows": "GR1.51: an index the agent reads",
+  "door": "changes",
+  "items": [
+   {
+    "name": "idx",
+    "change_kind": "index",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "index:idx",
+     "index",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "index:idx",
+    "tool:search",
+    "agent:lab",
+    "tool:own_tool",
+    "memory:mem",
+    "tool:recall"
+   ],
+   "core": [],
+   "scenarios": {
+    "s_front": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_side": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_none": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_mix": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "gpt-x",
+  "shows": "GR1.76: two model nodes with one alias both become changed nodes",
+  "door": "changes",
+  "items": [
+   {
+    "name": "gpt-x",
+    "change_kind": "model",
+    "environment": "production",
+    "keys": [
+     "00000000000000aa"
+    ],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "model:llm",
+     "model",
+     "declared",
+     "connected",
+     false,
+     []
+    ],
+    [
+     "model:llm2",
+     "model",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "core": [
+    [
+     "model:llm",
+     false,
+     "changed"
+    ]
+   ],
+   "scenarios": {
+    "s_front": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_side": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_none": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_few": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_few_none": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_ghost": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_mix": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_norow": [
+     "reached",
+     "core",
+     0,
+     0
+    ],
+    "s_ping": [
+     "reached",
+     "core",
+     30,
+     30
+    ]
+   },
+   "downstream": [
+    "model:llm",
+    "model:llm2",
+    "agent:lab",
+    "tool:own_tool",
+    "memory:mem",
+    "tool:recall"
+   ]
+  }
+ },
+ {
+  "id": "direct",
+  "shows": "GR1.76, GR1.37, GR1.51: a name held by a tool and by a table; each changed node's own outcome; a service the agent calls with no tool",
+  "door": "changes",
+  "items": [
+   {
+    "name": "direct",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "service:direct",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ],
+    [
+     "tool:direct",
+     "code_deploy",
+     "unexpected",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:direct",
+    "tool:direct",
+    "agent:lab",
+    "tool:own_tool",
+    "memory:mem",
+    "tool:recall"
+   ],
+   "scenarios": {
+    "s_front": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_side": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_none": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_mix": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ]
+   },
+   "per_change": {
+    "s_front": {
+     "service:direct": [
+      "unknown",
+      "not_observed",
+      0
+     ],
+     "tool:direct": [
+      "not_seen",
+      null,
+      0
+     ]
+    },
+    "s_side": {
+     "service:direct": [
+      "unknown",
+      "not_observed",
+      0
+     ],
+     "tool:direct": [
+      "not_seen",
+      null,
+      0
+     ]
+    },
+    "s_none": {
+     "service:direct": [
+      "unknown",
+      "not_observed",
+      0
+     ],
+     "tool:direct": [
+      "not_seen",
+      null,
+      0
+     ]
+    },
+    "s_few": {
+     "service:direct": [
+      "unknown",
+      "too_few_runs",
+      0
+     ],
+     "tool:direct": [
+      "unknown",
+      "too_few_runs",
+      0
+     ]
+    },
+    "s_few_none": {
+     "service:direct": [
+      "unknown",
+      "too_few_runs",
+      0
+     ],
+     "tool:direct": [
+      "unknown",
+      "too_few_runs",
+      0
+     ]
+    },
+    "s_ghost": {
+     "service:direct": [
+      "unknown",
+      "not_observed",
+      0
+     ],
+     "tool:direct": [
+      "unknown",
+      "undeclared_tool",
+      0
+     ]
+    },
+    "s_mix": {
+     "service:direct": [
+      "unknown",
+      "not_observed",
+      0
+     ],
+     "tool:direct": [
+      "not_seen",
+      null,
+      0
+     ]
+    },
+    "s_norow": {
+     "service:direct": [
+      "unknown",
+      "no_runs",
+      0
+     ],
+     "tool:direct": [
+      "unknown",
+      "no_runs",
+      0
+     ]
+    },
+    "s_ping": {
+     "service:direct": [
+      "unknown",
+      "not_observed",
+      0
+     ],
+     "tool:direct": [
+      "not_seen",
+      null,
+      0
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": "sim",
+  "shows": "GR1.58: a harness node's core entry is marked",
+  "door": "changes",
+  "items": [
+   {
+    "name": "sim-model",
+    "change_kind": "model",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "model:sim",
+     "model",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "model:sim"
+   ],
+   "core": [
+    [
+     "model:sim",
+     true,
+     "changed"
+    ]
+   ],
+   "scenarios": {
+    "s_front": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_side": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_none": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_few": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_few_none": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_ghost": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_mix": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_norow": [
+     "reached",
+     "core",
+     0,
+     0
+    ],
+    "s_ping": [
+     "reached",
+     "core",
+     30,
+     30
+    ]
+   }
+  }
+ },
+ {
+  "id": "both-models",
+  "shows": "GR1.58: core is a sorted list",
+  "door": "changes",
+  "items": [
+   {
+    "name": "sim-model",
+    "change_kind": "model",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   },
+   {
+    "name": "llm",
+    "change_kind": "model",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "core": [
+    [
+     "model:llm",
+     false,
+     "changed"
+    ],
+    [
+     "model:sim",
+     true,
+     "changed"
+    ]
+   ],
+   "scenarios": {
+    "s_front": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_side": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_none": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_few": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_few_none": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_ghost": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_mix": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_norow": [
+     "reached",
+     "core",
+     0,
+     0
+    ],
+    "s_ping": [
+     "reached",
+     "core",
+     30,
+     30
+    ]
+   }
+  }
+ },
+ {
+  "id": "lock",
+  "shows": "GR1.6 row 4: reaching the agent through a uses edge is core",
+  "door": "changes",
+  "items": [
+   {
+    "name": "lock",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "shared:lock",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "shared:lock",
+    "agent:lab",
+    "tool:own_tool",
+    "memory:mem",
+    "tool:recall"
+   ],
+   "core": [
+    [
+     "agent:lab",
+     false,
+     "uses"
+    ]
+   ],
+   "via": {
+    "agent:lab": [
+     "shared:lock"
+    ]
+   },
+   "scenarios": {
+    "s_front": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_side": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_none": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_few": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_few_none": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_ghost": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_mix": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_norow": [
+     "reached",
+     "core",
+     0,
+     0
+    ],
+    "s_ping": [
+     "reached",
+     "core",
+     30,
+     30
+    ]
+   }
+  }
+ },
+ {
+  "id": "agent-and-lock",
+  "shows": "GR1.58: one core entry for each row of \u00a78.4 that holds",
+  "door": "changes",
+  "items": [
+   {
+    "name": "lab",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   },
+   {
+    "name": "lock",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "core": [
+    [
+     "agent:lab",
+     false,
+     "changed"
+    ],
+    [
+     "agent:lab",
+     false,
+     "uses"
+    ]
+   ],
+   "scenarios": {
+    "s_front": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_side": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_none": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_few": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_few_none": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_ghost": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_mix": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_norow": [
+     "reached",
+     "core",
+     0,
+     0
+    ],
+    "s_ping": [
+     "reached",
+     "core",
+     30,
+     30
+    ]
+   }
+  }
+ },
+ {
+  "id": "agent-prompt",
+  "shows": "GR1.6 row 1, GR1.31: a change to the agent's own versions, of a kind it has no source for",
+  "door": "changes",
+  "items": [
+   {
+    "name": "lab",
+    "change_kind": "prompt",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "agent:lab",
+     "prompt",
+     "undeclared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "agent:lab",
+    "tool:own_tool",
+    "memory:mem",
+    "tool:recall"
+   ],
+   "core": [
+    [
+     "agent:lab",
+     false,
+     "changed"
+    ]
+   ],
+   "scenarios": {
+    "s_front": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_side": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_none": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_few": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_few_none": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_ghost": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_mix": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_norow": [
+     "reached",
+     "core",
+     0,
+     0
+    ],
+    "s_ping": [
+     "reached",
+     "core",
+     30,
+     30
+    ]
+   }
+  }
+ },
+ {
+  "id": "liba",
+  "shows": "GR1.29, GR1.58: a shared node reaches every user, transitively; via holds every shared node used directly",
+  "door": "changes",
+  "items": [
+   {
+    "name": "liba",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "shared:liba",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "shared:liba",
+    "shared:libb",
+    "service:back",
+    "service:front",
+    "tool:t_front",
+    "tool:direct",
+    "channel:q",
+    "service:worker",
+    "service:worker2",
+    "service:side",
+    "tool:t_side"
+   ],
+   "via": {
+    "service:front": [
+     "shared:liba",
+     "shared:libb"
+    ],
+    "service:back": [
+     "shared:liba"
+    ],
+    "shared:libb": [
+     "shared:liba"
+    ]
+   },
+   "pending": {}
+  }
+ },
+ {
+  "id": "libb",
+  "shows": "GR1.58: via on the direct user only",
+  "door": "changes",
+  "items": [
+   {
+    "name": "libb",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "downstream": [
+    "shared:libb",
+    "service:front",
+    "tool:t_front",
+    "tool:direct",
+    "channel:q",
+    "service:worker",
+    "service:worker2",
+    "service:side",
+    "tool:t_side"
+   ],
+   "via": {
+    "service:front": [
+     "shared:libb"
+    ]
+   }
+  }
+ },
+ {
+  "id": "libc",
+  "shows": "GR1.29, GR1.56: a user through a released edge only is pending; pending_only",
+  "door": "changes",
+  "items": [
+   {
+    "name": "libc",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": false,
+   "changed": [
+    [
+     "shared:libc",
+     "code_deploy",
+     "declared",
+     "pending_only",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "shared:libc"
+   ],
+   "pending": {
+    "service:front": [
+     "shared:libc"
+    ]
+   },
+   "scenarios": {}
+  }
+ },
+ {
+  "id": "libc-and-back",
+  "shows": "GR1.29: a node both pending and reached another way is in downstream only",
+  "door": "changes",
+  "items": [
+   {
+    "name": "libc",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   },
+   {
+    "name": "back",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": true,
+   "changed": [
+    [
+     "service:back",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ],
+    [
+     "shared:libc",
+     "code_deploy",
+     "declared",
+     "pending_only",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "shared:libc",
+    "service:back",
+    "service:front",
+    "tool:t_front",
+    "tool:direct",
+    "channel:q",
+    "service:worker",
+    "service:worker2",
+    "service:side",
+    "tool:t_side"
+   ],
+   "pending": {},
+   "reached_from": {
+    "shared:libc": [
+     "shared:libc"
+    ],
+    "service:back": [
+     "service:back"
+    ],
+    "service:front": [
+     "service:back"
+    ],
+    "tool:t_front": [
+     "service:back"
+    ],
+    "tool:direct": [
+     "service:back"
+    ],
+    "channel:q": [
+     "service:back"
+    ],
+    "service:worker": [
+     "service:back"
+    ],
+    "service:worker2": [
+     "service:back"
+    ],
+    "service:side": [
+     "service:back"
+    ],
+    "tool:t_side": [
+     "service:back"
+    ]
+   }
+  }
+ },
+ {
+  "id": "island",
+  "shows": "GR1.32, GR1.56: on the map, nothing of the agent depends on it",
+  "door": "changes",
+  "items": [
+   {
+    "name": "island",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": false,
+   "changed": [
+    [
+     "service:island",
+     "code_deploy",
+     "declared",
+     "no_path",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:island",
+    "service:island2"
+   ],
+   "scenarios": {},
+   "dead_ends": []
+  }
+ },
+ {
+  "id": "worker2",
+  "shows": "GR1.56: async_only through a write",
+  "door": "changes",
+  "items": [
+   {
+    "name": "worker2",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "service:worker2",
+     "code_deploy",
+     "declared",
+     "connected",
+     true,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:worker2",
+    "service:side",
+    "tool:t_side"
+   ],
+   "through_async": [
+    "service:side",
+    "tool:t_side"
+   ],
+   "dead_ends": []
+  }
+ },
+ {
+  "id": "q",
+  "shows": "GR1.31, GR1.54: a channel has no version, so its config change is undeclared; one consumer is a dead end",
+  "door": "changes",
+  "items": [
+   {
+    "name": "q",
+    "change_kind": "config",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "channel:q",
+     "config",
+     "undeclared",
+     "connected",
+     true,
+     []
+    ]
+   ],
+   "downstream": [
+    "channel:q",
+    "service:worker",
+    "service:worker2",
+    "service:side",
+    "tool:t_side"
+   ],
+   "dead_ends": [
+    "service:worker"
+   ]
+  }
+ },
+ {
+  "id": "worker",
+  "shows": "GR1.54: a changed node nothing depends on, not reached through an async edge, is no dead end",
+  "door": "changes",
+  "items": [
+   {
+    "name": "worker",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": false,
+   "changed": [
+    [
+     "service:worker",
+     "code_deploy",
+     "declared",
+     "no_path",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "service:worker"
+   ],
+   "dead_ends": [],
+   "scenarios": {}
+  }
+ },
+ {
+  "id": "folding",
+  "shows": "GR1.65: folded into the changed shared nodes it uses, where an item on each shares an event id",
+  "door": "changes",
+  "items": [
+   {
+    "name": "liba",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": [
+     "mv-1"
+    ]
+   },
+   {
+    "name": "libb",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": [
+     "mv-1"
+    ]
+   },
+   {
+    "name": "front",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": [
+     "mv-1",
+     "mv-9"
+    ]
+   },
+   {
+    "name": "back",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": [
+     "mv-2"
+    ]
+   },
+   {
+    "name": "side",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": [
+     "mv-1"
+    ]
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "service:back",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ],
+    [
+     "service:front",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     [
+      "shared:liba",
+      "shared:libb"
+     ]
+    ],
+    [
+     "service:side",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ],
+    [
+     "shared:liba",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ],
+    [
+     "shared:libb",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     [
+      "shared:liba"
+     ]
+    ]
+   ]
+  }
+ },
+ {
+  "id": "folding-no-shared-event",
+  "shows": "GR1.65: with no shared event id it is empty",
+  "door": "changes",
+  "items": [
+   {
+    "name": "liba",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": [
+     "mv-1"
+    ]
+   },
+   {
+    "name": "front",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": [
+     "mv-2"
+    ]
+   },
+   {
+    "name": "back",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "service:back",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ],
+    [
+     "service:front",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ],
+    [
+     "shared:liba",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ]
+  }
+ },
+ {
+  "id": "folding-through-a-released-edge",
+  "shows": "GR1.65: a released edge folds nothing",
+  "door": "changes",
+  "items": [
+   {
+    "name": "libc",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": [
+     "mv-1"
+    ]
+   },
+   {
+    "name": "front",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": [
+     "mv-1"
+    ]
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "service:front",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ],
+    [
+     "shared:libc",
+     "code_deploy",
+     "declared",
+     "pending_only",
+     false,
+     []
+    ]
+   ]
+  }
+ },
+ {
+  "id": "stale-rows",
+  "shows": "GR1.35: a stale row with a reach is reached and marked; with none it is unknown, stale",
+  "door": "changes",
+  "items": [
+   {
+    "name": "side",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "core_changed_at": "2026-11-12T11:00:01Z",
+  "expect": {
+   "scenarios": {
+    "s_front": [
+     "unknown",
+     "stale",
+     30,
+     0
+    ],
+    "s_side": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_none": [
+     "unknown",
+     "stale",
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "stale",
+     30,
+     0
+    ],
+    "s_mix": [
+     "reached",
+     null,
+     30,
+     10
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "stale",
+     30,
+     0
+    ]
+   },
+   "stale_rows": [
+    "s_front",
+    "s_side",
+    "s_none",
+    "s_few",
+    "s_few_none",
+    "s_ghost",
+    "s_mix",
+    "s_ping"
+   ]
+  }
+ },
+ {
+  "id": "rows-not-stale-at-the-instant",
+  "shows": "GR1.35: a row is stale only when its first run is before the last core change",
+  "door": "changes",
+  "items": [
+   {
+    "name": "side",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "core_changed_at": "2026-11-12T11:00:00Z",
+  "expect": {
+   "stale_rows": [],
+   "scenarios": {
+    "s_front": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_side": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_none": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "undeclared_tool",
+     30,
+     0
+    ],
+    "s_mix": [
+     "reached",
+     null,
+     30,
+     10
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "not_seen",
+     null,
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "min-runs-31",
+  "shows": "GR1.4: one run short of min_runs with no reach is unknown",
+  "door": "changes",
+  "items": [
+   {
+    "name": "side",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "min_runs": 31,
+  "expect": {
+   "scenarios": {
+    "s_front": [
+     "unknown",
+     "too_few_runs",
+     30,
+     0
+    ],
+    "s_side": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_none": [
+     "unknown",
+     "too_few_runs",
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "too_few_runs",
+     30,
+     0
+    ],
+    "s_mix": [
+     "reached",
+     null,
+     30,
+     10
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "too_few_runs",
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "min-runs-3",
+  "shows": "GR1.4: exactly min_runs is enough",
+  "door": "changes",
+  "items": [
+   {
+    "name": "side",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "min_runs": 3,
+  "expect": {
+   "scenarios": {
+    "s_front": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_side": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_none": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_few": [
+     "not_seen",
+     null,
+     3,
+     0
+    ],
+    "s_few_none": [
+     "not_seen",
+     null,
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "undeclared_tool",
+     30,
+     0
+    ],
+    "s_mix": [
+     "reached",
+     null,
+     30,
+     10
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "not_seen",
+     null,
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "min-runs-1",
+  "shows": "GR1.33: no row is no_runs whatever min_runs is",
+  "door": "changes",
+  "items": [
+   {
+    "name": "side",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "min_runs": 1,
+  "expect": {
+   "scenarios": {
+    "s_front": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_side": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_none": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_few": [
+     "not_seen",
+     null,
+     3,
+     0
+    ],
+    "s_few_none": [
+     "not_seen",
+     null,
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "undeclared_tool",
+     30,
+     0
+    ],
+    "s_mix": [
+     "reached",
+     null,
+     30,
+     10
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "not_seen",
+     null,
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "side-and-nope",
+  "shows": "GR1.5: an unmatched item beside a matched one; nearest names",
+  "door": "changes",
+  "items": [
+   {
+    "name": "side",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   },
+   {
+    "name": "sied",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [
+     "00000000000000bb"
+    ],
+    "events": []
+   }
+  ],
+  "expect": {
+   "connected": true,
+   "changed": [
+    [
+     "service:side",
+     "code_deploy",
+     "declared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "not_on_map": [
+    [
+     "sied",
+     "no_match",
+     [
+      "side",
+      "sim"
+     ]
+    ]
+   ]
+  }
+ },
+ {
+  "id": "side-and-pong",
+  "shows": "GR1.37: one walk for two changes is the union of their single walks",
+  "door": "changes",
+  "items": [
+   {
+    "name": "side",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   },
+   {
+    "name": "pong",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "downstream": [
+    "service:side",
+    "tool:t_side",
+    "service:pong",
+    "service:ping",
+    "tool:t_ping"
+   ],
+   "serves": {
+    "tool:t_side served_by service:side": [
+     "service:side"
+    ],
+    "tool:t_ping served_by service:ping": [
+     "service:pong"
+    ],
+    "service:ping calls service:pong": [
+     "service:pong"
+    ],
+    "service:pong calls service:ping": [
+     "service:pong"
+    ]
+   },
+   "scenarios": {
+    "s_front": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_side": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_none": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "undeclared_tool",
+     30,
+     0
+    ],
+    "s_mix": [
+     "reached",
+     null,
+     30,
+     10
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "reached",
+     null,
+     30,
+     30
+    ]
+   },
+   "per_change": {
+    "s_side": {
+     "service:side": [
+      "reached",
+      null,
+      30
+     ],
+     "service:pong": [
+      "not_seen",
+      null,
+      0
+     ]
+    },
+    "s_ping": {
+     "service:side": [
+      "not_seen",
+      null,
+      0
+     ],
+     "service:pong": [
+      "reached",
+      null,
+      30
+     ]
+    },
+    "s_front": {
+     "service:side": [
+      "not_seen",
+      null,
+      0
+     ],
+     "service:pong": [
+      "not_seen",
+      null,
+      0
+     ]
+    },
+    "s_none": {
+     "service:side": [
+      "not_seen",
+      null,
+      0
+     ],
+     "service:pong": [
+      "not_seen",
+      null,
+      0
+     ]
+    },
+    "s_few": {
+     "service:side": [
+      "unknown",
+      "too_few_runs",
+      0
+     ],
+     "service:pong": [
+      "unknown",
+      "too_few_runs",
+      0
+     ]
+    },
+    "s_few_none": {
+     "service:side": [
+      "unknown",
+      "too_few_runs",
+      0
+     ],
+     "service:pong": [
+      "unknown",
+      "too_few_runs",
+      0
+     ]
+    },
+    "s_ghost": {
+     "service:side": [
+      "unknown",
+      "undeclared_tool",
+      0
+     ],
+     "service:pong": [
+      "unknown",
+      "undeclared_tool",
+      0
+     ]
+    },
+    "s_mix": {
+     "service:side": [
+      "reached",
+      null,
+      10
+     ],
+     "service:pong": [
+      "not_seen",
+      null,
+      0
+     ]
+    },
+    "s_norow": {
+     "service:side": [
+      "unknown",
+      "no_runs",
+      0
+     ],
+     "service:pong": [
+      "unknown",
+      "no_runs",
+      0
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": "tool-schema",
+  "shows": "GR1.31: a tool has no version source, so a tool_schema change on it is undeclared",
+  "door": "changes",
+  "items": [
+   {
+    "name": "t_front",
+    "change_kind": "tool_schema",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "expect": {
+   "changed": [
+    [
+     "tool:t_front",
+     "tool_schema",
+     "undeclared",
+     "connected",
+     false,
+     []
+    ]
+   ],
+   "downstream": [
+    "tool:t_front"
+   ]
+  }
+ },
+ {
+  "id": "pr-side-and-an-uncovered-path",
+  "shows": "GR1.33, GR1.55: rule 10 is applied to the walk as a whole only",
+  "door": "paths",
+  "touches": [
+   {
+    "repo": "mono",
+    "paths": [
+     "services/side/app.py",
+     "notes.txt"
+    ],
+    "renamed_from": [],
+    "whole": false
+   }
+  ],
+  "expect": {
+   "items": [
+    [
+     "side",
+     "code_deploy"
+    ]
+   ],
+   "unmatched": [
+    "mono:notes.txt"
+   ],
+   "connected": true,
+   "scenarios": {
+    "s_front": [
+     "unknown",
+     "unmatched_path",
+     30,
+     0
+    ],
+    "s_side": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_none": [
+     "unknown",
+     "unmatched_path",
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "undeclared_tool",
+     30,
+     0
+    ],
+    "s_mix": [
+     "reached",
+     null,
+     30,
+     10
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "unmatched_path",
+     30,
+     0
+    ]
+   },
+   "per_change": {
+    "s_front": {
+     "service:side": [
+      "not_seen",
+      null,
+      0
+     ]
+    },
+    "s_side": {
+     "service:side": [
+      "reached",
+      null,
+      30
+     ]
+    },
+    "s_none": {
+     "service:side": [
+      "not_seen",
+      null,
+      0
+     ]
+    },
+    "s_few": {
+     "service:side": [
+      "unknown",
+      "too_few_runs",
+      0
+     ]
+    },
+    "s_few_none": {
+     "service:side": [
+      "unknown",
+      "too_few_runs",
+      0
+     ]
+    },
+    "s_ghost": {
+     "service:side": [
+      "unknown",
+      "undeclared_tool",
+      0
+     ]
+    },
+    "s_mix": {
+     "service:side": [
+      "reached",
+      null,
+      10
+     ]
+    },
+    "s_norow": {
+     "service:side": [
+      "unknown",
+      "no_runs",
+      0
+     ]
+    },
+    "s_ping": {
+     "service:side": [
+      "not_seen",
+      null,
+      0
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": "pr-in-an-unmapped-repo",
+  "shows": "GR1.55: an unmatched path in a repo that holds no node changes nothing but the list and the count",
+  "door": "paths",
+  "touches": [
+   {
+    "repo": "mono",
+    "paths": [
+     "services/side/app.py"
+    ],
+    "renamed_from": [],
+    "whole": false
+   },
+   {
+    "repo": "website",
+    "paths": [
+     "index.html"
+    ],
+    "renamed_from": [],
+    "whole": false
+   }
+  ],
+  "expect": {
+   "unmatched": [
+    "website:index.html"
+   ],
+   "scenarios": {
+    "s_front": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_side": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_none": [
+     "not_seen",
+     null,
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "undeclared_tool",
+     30,
+     0
+    ],
+    "s_mix": [
+     "reached",
+     null,
+     30,
+     10
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "not_seen",
+     null,
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "pr-agent-path",
+  "shows": "GR1.28: the agent's own path is core",
+  "door": "paths",
+  "touches": [
+   {
+    "repo": "mono",
+    "paths": [
+     "agent/tools.py"
+    ],
+    "renamed_from": [],
+    "whole": false
+   }
+  ],
+  "expect": {
+   "items": [
+    [
+     "lab",
+     "code_deploy"
+    ]
+   ],
+   "core": [
+    [
+     "agent:lab",
+     false,
+     "changed"
+    ]
+   ],
+   "scenarios": {
+    "s_front": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_side": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_none": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_few": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_few_none": [
+     "reached",
+     "core",
+     3,
+     3
+    ],
+    "s_ghost": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_mix": [
+     "reached",
+     "core",
+     30,
+     30
+    ],
+    "s_norow": [
+     "reached",
+     "core",
+     0,
+     0
+    ],
+    "s_ping": [
+     "reached",
+     "core",
+     30,
+     30
+    ]
+   }
+  }
+ },
+ {
+  "id": "rule-5-before-6",
+  "shows": "GR1.33: a stale row is said before an unobserved entry node",
+  "door": "changes",
+  "items": [
+   {
+    "name": "mem",
+    "change_kind": "memory",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "core_changed_at": "2026-11-12T11:00:01Z",
+  "expect": {
+   "scenarios": {
+    "s_front": [
+     "unknown",
+     "stale",
+     30,
+     0
+    ],
+    "s_side": [
+     "unknown",
+     "stale",
+     30,
+     0
+    ],
+    "s_none": [
+     "unknown",
+     "stale",
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "stale",
+     30,
+     0
+    ],
+    "s_mix": [
+     "unknown",
+     "stale",
+     30,
+     0
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "stale",
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "rule-6-before-8",
+  "shows": "GR1.33: an unobserved entry node is said before a stale edge on the path",
+  "door": "changes",
+  "items": [
+   {
+    "name": "mem",
+    "change_kind": "memory",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "touched": {
+   "mono": [
+    [
+     "agent/main.py",
+     "2026-11-12T10:30:00Z"
+    ]
+   ]
+  },
+  "expect": {
+   "scenarios": {
+    "s_front": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_side": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_none": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_mix": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "not_observed",
+     30,
+     0
+    ]
+   },
+   "through_stale": [
+    "agent:lab",
+    "tool:own_tool"
+   ]
+  }
+ },
+ {
+  "id": "rule-7-before-8",
+  "shows": "GR1.33, GR1.53: an undeclared tool is said before a stale edge; a stale edge on the path leaves no not_seen",
+  "door": "changes",
+  "items": [
+   {
+    "name": "side",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "touched": {
+   "mono": [
+    [
+     "services/side/app.py",
+     "2026-11-12T10:30:00Z"
+    ]
+   ]
+  },
+  "expect": {
+   "downstream": [
+    "service:side",
+    "tool:t_side"
+   ],
+   "through_stale": [
+    "tool:t_side"
+   ],
+   "scenarios": {
+    "s_front": [
+     "unknown",
+     "stale_map",
+     30,
+     0
+    ],
+    "s_side": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_none": [
+     "unknown",
+     "stale_map",
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "undeclared_tool",
+     30,
+     0
+    ],
+    "s_mix": [
+     "reached",
+     null,
+     30,
+     10
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "stale_map",
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "rule-8-before-9",
+  "shows": "GR1.33, GR1.24: a stale edge is said before a dead end; a node with a fresh route is not through_stale",
+  "door": "changes",
+  "items": [
+   {
+    "name": "deep",
+    "change_kind": "code_deploy",
+    "environment": "production",
+    "keys": [],
+    "events": []
+   }
+  ],
+  "touched": {
+   "mono": [
+    [
+     "services/back/app.py",
+     "2026-11-12T10:30:00Z"
+    ]
+   ]
+  },
+  "expect": {
+   "downstream": [
+    "service:deep",
+    "service:back",
+    "service:front",
+    "tool:t_front",
+    "tool:direct",
+    "channel:q",
+    "service:worker",
+    "service:worker2",
+    "service:side",
+    "tool:t_side"
+   ],
+   "dead_ends": [
+    "service:worker"
+   ],
+   "through_stale": [
+    "service:back",
+    "service:front",
+    "tool:t_front",
+    "tool:direct",
+    "channel:q",
+    "service:worker",
+    "service:worker2"
+   ],
+   "scenarios": {
+    "s_front": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_side": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_none": [
+     "unknown",
+     "stale_map",
+     30,
+     0
+    ],
+    "s_few": [
+     "reached",
+     null,
+     3,
+     3
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "undeclared_tool",
+     30,
+     0
+    ],
+    "s_mix": [
+     "reached",
+     null,
+     30,
+     15
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "stale_map",
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "rule-9-before-10",
+  "shows": "GR1.33: a dead end is said before an unmatched path",
+  "door": "paths",
+  "touches": [
+   {
+    "repo": "mono",
+    "paths": [
+     "services/front/main.py",
+     "notes.txt"
+    ],
+    "renamed_from": [],
+    "whole": false
+   }
+  ],
+  "expect": {
+   "items": [
+    [
+     "front",
+     "code_deploy"
+    ]
+   ],
+   "unmatched": [
+    "mono:notes.txt"
+   ],
+   "dead_ends": [
+    "service:worker"
+   ],
+   "scenarios": {
+    "s_front": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_side": [
+     "reached",
+     null,
+     30,
+     30
+    ],
+    "s_none": [
+     "unknown",
+     "dead_end",
+     30,
+     0
+    ],
+    "s_few": [
+     "reached",
+     null,
+     3,
+     3
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "undeclared_tool",
+     30,
+     0
+    ],
+    "s_mix": [
+     "reached",
+     null,
+     30,
+     15
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "dead_end",
+     30,
+     0
+    ]
+   }
+  }
+ },
+ {
+  "id": "only-an-uncovered-path",
+  "shows": "GR1.55: a walk connected only through an unmatched path classifies every scenario, and none is not_seen",
+  "door": "paths",
+  "touches": [
+   {
+    "repo": "mono",
+    "paths": [
+     "notes.txt"
+    ],
+    "renamed_from": [],
+    "whole": false
+   }
+  ],
+  "expect": {
+   "items": [],
+   "changed": [],
+   "downstream": [],
+   "connected": true,
+   "unmatched": [
+    "mono:notes.txt"
+   ],
+   "scenarios": {
+    "s_front": [
+     "unknown",
+     "unmatched_path",
+     30,
+     0
+    ],
+    "s_side": [
+     "unknown",
+     "unmatched_path",
+     30,
+     0
+    ],
+    "s_none": [
+     "unknown",
+     "unmatched_path",
+     30,
+     0
+    ],
+    "s_few": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_few_none": [
+     "unknown",
+     "too_few_runs",
+     3,
+     0
+    ],
+    "s_ghost": [
+     "unknown",
+     "undeclared_tool",
+     30,
+     0
+    ],
+    "s_mix": [
+     "unknown",
+     "unmatched_path",
+     30,
+     0
+    ],
+    "s_norow": [
+     "unknown",
+     "no_runs",
+     0,
+     0
+    ],
+    "s_ping": [
+     "unknown",
+     "unmatched_path",
+     30,
+     0
+    ]
+   },
+   "per_change": {
+    "s_front": {},
+    "s_side": {},
+    "s_none": {},
+    "s_few": {},
+    "s_few_none": {},
+    "s_ghost": {},
+    "s_mix": {},
+    "s_norow": {},
+    "s_ping": {}
+   }
+  }
+ }
+]
