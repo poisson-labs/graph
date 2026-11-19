@@ -13,6 +13,10 @@ in the test tree (`tests/outside/detected.py`), whose poll is the adapter's own 
 pin is the adapter's own `TraceSource.pin`: that passes every check that applies. This reading is
 a yes/no in the session record.
 
+Moved on 2026-11-18 (ruling F3 of CS2's follow-up Session A): the GitHub source is shown its
+deployments at dates counted from the day the suite runs, through `own2c_moved`, and what it
+returns is moved back before it is compared. No expectation changed.
+
 Written by the second pass's Session A; Session B changes none.
 """
 
@@ -26,6 +30,7 @@ import pytest
 from tests import helpers as h
 from tests import own2_github as gh
 from tests import own2_helpers as o2
+from tests import own2c_moved as mv
 from tests import own2_reftable as rt
 from tests import own_cases as cases
 from tests import own_helpers as oh
@@ -68,7 +73,7 @@ def test_cs2_01_the_github_source_passes_the_kit(monkeypatch: pytest.MonkeyPatch
         repos[slug].append(made)
     local = gh.only_this_machine(monkeypatch)
     with marked_fake(repos) as fake:
-        report = passes(o2.github([registered], fake), window=WINDOW, markers=list(M.values()))
+        report = passes(o2.github([registered], fake), window=mv.window(*WINDOW), markers=list(M.values()))
     assert local == []
     assert report.passed == POLLS and numbers(report.skipped) == ["6", "8"]
 
@@ -79,8 +84,8 @@ def test_cs2_01_the_github_source_passes_the_kit_s_tenth_check_on_every_hand_wri
     monkeypatch.setenv(gh.TOKEN_ENV, gh.TOKEN)
     for name, make in cases2.GH_CASES.items():
         case = make(tmp_path / name)
-        with gh.FakeGitHub(case.repos) as fake:
-            report = passes(o2.github(case.registry, fake), window=(case.notes.get("since", oh.SINCE), oh.UNTIL))
+        with mv.Fake(case.repos) as fake:
+            report = passes(o2.github(case.registry, fake), window=mv.window(case.notes.get("since", oh.SINCE), oh.UNTIL))
         assert {"3", "4", "5", "10"} <= set(report.passed), name
 
 

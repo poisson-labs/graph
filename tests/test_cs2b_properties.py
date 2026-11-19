@@ -6,6 +6,10 @@ properties run 25 examples, as the first pass's do where a history is made by mo
 (ruling 14 of 2026-11-13). The detector is a pure function and needs nothing built, so its
 properties run 200. They are derandomised like the rest.
 
+Moved on 2026-11-18 (ruling F3 of CS2's follow-up Session A): the GitHub source is shown the
+generated deployments at dates counted from the day the suite runs, through `own2c_moved`, and
+what it returns is moved back before it is compared. No expectation changed.
+
 Written by the second pass's Session A; Session B changes none.
 """
 
@@ -28,6 +32,7 @@ from tests import own2_github as gh
 from tests import own2_helpers as o2
 from tests import own2_reference as ref2
 from tests import own2_strategies as gen2
+from tests import own2c_moved as mv
 from tests import own_helpers as oh
 from tests import own_reference as ref
 from tests import own_strategies as gen
@@ -65,7 +70,7 @@ def needs_otel() -> None:
 @contextmanager
 def github_of(world: gen2.GHWorld, root: Path) -> Iterator[tuple[gen2.GHBuilt, Any]]:
     built = gen2.gh_build(world, root)
-    with gh.FakeGitHub(built.repos) as fake:
+    with mv.Fake(built.repos) as fake:
         yield built, o2.github(built.registry, fake)
 
 
@@ -81,8 +86,8 @@ def test_cs2_github_over_generated_deployments_gives_what_the_reference_gives(tm
         since, _, until = window
         with folder(tmp_path) as root, github_of(world, root) as (built, loaded):
             expected = ref2.github_rows(built.model())
-            assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(expected, since, until)
-            assert oh.rows(oh.polled(loaded, at(-1), at(20))) == expected
+            assert oh.rows(mv.polled(loaded, since, until)) == ref.inside(expected, since, until)
+            assert oh.rows(mv.polled(loaded, at(-1), at(20))) == expected
 
     holds()
 
@@ -94,7 +99,7 @@ def test_cs2_41_every_github_sighting_id_names_one_event_and_never_the_version(t
     @given(world=gen2.gh_worlds())
     def holds(world: gen2.GHWorld) -> None:
         with folder(tmp_path) as root, github_of(world, root) as (_, loaded):
-            changes = oh.polled(loaded, at(-1), at(20))
+            changes = mv.polled(loaded, at(-1), at(20))
             seen: dict[tuple[str, str], datetime] = {}
             for change in changes:
                 for s in change.sightings:
@@ -114,9 +119,9 @@ def test_cs2_42_a_github_poll_twice_gives_equal_changes_and_two_adjoining_polls_
     def holds(world: gen2.GHWorld, window: Window) -> None:
         since, seam, until = window
         with folder(tmp_path) as root, github_of(world, root) as (_, loaded):
-            whole = oh.polled(loaded, since, until)
-            assert oh.polled(loaded, since, until) == whole
-            assert pu.join([*oh.polled(loaded, since, seam), *oh.polled(loaded, seam, until)]) == pu.join(whole)
+            whole = mv.polled(loaded, since, until)
+            assert mv.polled(loaded, since, until) == whole
+            assert pu.join([*mv.polled(loaded, since, seam), *mv.polled(loaded, seam, until)]) == pu.join(whole)
 
     holds()
 

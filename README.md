@@ -473,6 +473,12 @@ that has a `github` key, and a service gets a change when its `github_environmen
 deployment's GitHub environment. A redirect, a rate limit or any answer GitHub could not give
 whole is an instrument error for the whole poll.
 
+**Set `lookback_s` to your slowest deploy,** counted from when the deployment is made to its
+`success` status. A deployment that took longer than `lookback_s` is never taken as the commit a
+later deploy replaced, and with such a deploy two adjoining polls may give something other than
+one poll over both. GitHub keeps deployment statuses for 90 days, so a poll whose interval starts
+more than 90 days back is an instrument error, and nothing is asked of GitHub.
+
 The trace source takes `observations`, `settle` (how many observations in a row make a new
 version a change), `environment_when_missing`, `only` (`"all"`, or the names to report) and
 `names` (a span's service name to the setup's). Until Trace keeps service versions and models
