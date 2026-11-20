@@ -659,15 +659,16 @@ def _layer_use_read(layer: RunLayer | None) -> dict[str, Any]:
 
 def _declared(declaration: _Declaration, m: SystemMap) -> dict[str, tuple[str, ...]]:
     """§9.5: for each node made from a `[depends]` table, that table's own `cited`, sorted. A
-    table's node is its kind, a colon and the table's name, as the frozen reference reads it; a
-    table whose node goes by another id (the agent's table, when the system's name is not a
-    plain identifier) is not listed."""
+    table's node is its kind, a colon and the table's name, except the agent's table: its node
+    is the map's agent, named after the system (`agent:` and the map's `system`, a hash when
+    the system's name is not an identifier), whatever the table is called (ruling 2 of
+    2026-11-20)."""
     ids = {node.id for node in m.nodes}
     out: dict[str, tuple[str, ...]] = {}
     for name, table in declaration.depends.items():
         if not isinstance(table, Mapping) or not isinstance(table.get("kind"), str):
             continue
-        node = f"{table['kind']}:{name}"
+        node = f"agent:{m.system}" if table["kind"] == "agent" else f"{table['kind']}:{name}"
         if node in ids:
             cited = table.get("cited", [])
             out[node] = tuple(sorted(cited)) if isinstance(cited, list) else ()
