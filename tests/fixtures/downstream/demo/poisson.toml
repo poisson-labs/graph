@@ -1,0 +1,64 @@
+# GR1's demo declaration (tests/fixtures/map/demo/declaration.toml), copied whole as a setup file.
+# The demo's declaration, as the system map's spec writes it (GR1 spec §7.2, first block), with the
+# setup's two scenarios (§12.1) below it. A fixture: no loader reads this file.
+[system]
+name = "cs-agents"
+id = "cs-agents"
+
+[depends.cs-agents]                    # new kind "agent": the agent's own versions; the name is [system].name
+kind = "agent"
+repo = "cs-agents"
+version_from = "git"                   # the agent's code (code_deploy)
+deploys = "branch"                     # new: the branch is the deploy record (CS2 §5.1)
+tools = ["faq_lookup_tool", "issue_compensation"]   # tools that run in the agent's own process
+calls = ["agent-model"]                # new
+cited = ["cs-agents:python-backend/airline/tools.py:299"]
+
+[depends.cs-agents.cites.agent-model]  # new: the citations behind one edge, by the end each is on
+dependent = ["cs-agents:python-backend/airline/agents.py:49"]
+
+[depends.agent-model]
+kind = "model"
+names = ["gpt-4.1-mini"]               # new: the request model name that changes and spans use
+version_from = "measurement"           # new word: read when a measurement is taken (§9)
+tools = []                             # B.2's key; still accepted here
+cited = ["cs-agents:python-backend/airline/agents.py:49"]
+
+[depends.customer-model]
+kind = "model"
+names = ["claude-sonnet-5-5"]
+core = true                            # new
+role = "harness"                       # new: part of how the agent is measured, not of the agent
+version_from = "measurement"
+tools = []
+cited = ["cs-agents:poisson.toml:30"]
+
+[depends.pricing]
+kind = "service"
+repo = "pricing-service"
+tools = ["quote_refund"]
+version_from = "git"
+deploys = "branch"                     # the slice: the branch, joined by the pipeline call's exact time
+cited = ["pricing-service:app/routes.py:40"]
+
+[depends.pricing.cites.quote_refund]
+dependent = ["cs-agents:python-backend/airline/tools.py:310"]
+dependency = ["pricing-service:app/routes.py:40"]
+
+[depends.booking]
+kind = "service"
+repo = "booking-service"
+tools = ["get_trip_details"]
+version_from = "git"
+deploys = "branch"
+cited = ["booking-service:app/routes.py:12"]
+
+[depends.booking.cites.get_trip_details]
+dependent = ["cs-agents:python-backend/airline/tools.py:44"]
+dependency = ["booking-service:app/routes.py:12"]
+
+[[scenarios]]
+id = "refund_request"
+
+[[scenarios]]
+id = "flight_cancellation"

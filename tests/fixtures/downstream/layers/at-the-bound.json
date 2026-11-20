@@ -1,0 +1,1 @@
+{"schema": "poisson.run_layer/1", "id": "f5de28c0ba30831a", "system": "cs-agents", "environment": "local", "observes": ["tool"], "core_changed_at": null, "runs": [{"scenario": "refund_request", "at": "2026-11-12T11:00:00Z", "tools": ["quote_refund"], "count": 1000000}]}

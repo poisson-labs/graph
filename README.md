@@ -31,6 +31,7 @@ Python 3.11 and up. MIT.
 | `to_json`, `from_json`, `public` | one change per line of JSON; `public` is the form that may leave your side |
 | `poisson_upstream.testing` | the kit for adapter authors, below |
 | `poisson_upstream.sets` | change sets: the changes since your agent was last measured, as one frozen list of candidates, below |
+| `poisson_upstream_downstream`, and `poisson-upstream downstream` | what one change can reach: a node, files, the working tree or a pull request, answered from `poisson.toml` and your recorded runs as one JSON document, below |
 
 Three things worth knowing before you use it:
 
@@ -552,6 +553,87 @@ console.log(JSON.stringify({
                 effective_at: new Date().toISOString(), precision: "exact", evidence: null }],
 }));
 ```
+
+## What is downstream of a change
+
+Before you run or pay for anything, ask what a change can reach. The answer comes from what is
+already on your machine: the declaration in `poisson.toml`, and your recorded runs when there are
+any. It runs no agent, no scenario and no model, opens no network connection, and writes nothing.
+
+```
+poisson-upstream downstream NODE [--kind KIND]
+poisson-upstream downstream [--file PATH ...] [--path REPO:PATH ...]
+poisson-upstream downstream --working-tree [--since REV]
+poisson-upstream downstream --pr [--base REV] [--head REV] [--in REPO]
+
+    common:  [--setup FILE | --map FILE] [--environment NAME] [--as-of TIME]
+             [--repo NAME=PATH ...] [--here NAME] [--layer FILE | --no-layer]
+             [--core-changed-at TIME] [--min-runs N] [--json]
+```
+
+One call takes one ask:
+
+| ask | what it is |
+|---|---|
+| a node | a name from the declaration, as written: a table, a tool, a model's alias. Nothing is matched by likeness; a name that matches nothing comes back with the nearest names |
+| files | files on this machine (`--file`), or pairs of a repo's name and a path under its root (`--path pricing-service:app/pricing.py`), which are never looked up on disk. A renamed file is given at both paths. A folder stands for that one path, not for everything under it |
+| the working tree | everything that differs from the last commit: staged, unstaged, deleted, and untracked files that are not ignored. `--since` compares the checkout the setup file sits in from another commit |
+| a pull request | the paths that differ between the merge base of a base and a head, and the head, read from the local clone. With no `--base` it is the remote's default branch as the clone last recorded it. Nothing is fetched |
+
+Standard output is exactly one line: the document `poisson.downstream/1`. It holds what was asked
+and how it was resolved, the counts a sentence needs, where each node is declared, and the system
+map, the walk and the walk's receipt as their own JSON. It holds no sentence: the wording is the
+caller's. Exit codes: 0 answered, 1 a node's name that matches no node (the document is still
+printed), 2 wrong arguments, 3 the setup file or the declaration was refused, 4 git could not
+answer, 5 the run layer was refused. On 2 to 5 standard output is empty.
+
+The same thing as a function, with no defaults and absolute paths only:
+
+```python
+from datetime import UTC, datetime
+
+import poisson_upstream_downstream as downstream_of
+
+answer = downstream_of.downstream(
+    setup="/work/cs-agents/poisson.toml", map_file=None,
+    ask=downstream_of.AskFiles(paths=("/work/pricing-service/app/pricing.py",), repo_paths=()),
+    environment="local", repos={"pricing-service": "/work/pricing-service"}, home="cs-agents",
+    layer=None, core_changed_at=None, min_runs=30, as_of=datetime(2026, 11, 12, 10, tzinfo=UTC),
+)
+print(answer.counts.reaches, answer.counts.scenarios)
+line = downstream_of.to_json(answer)
+```
+
+Things worth knowing before you use it:
+
+- **Say which repo this checkout is.** `poisson.toml` names repos and holds no path. Pass the
+  name of the repo the setup file sits in (`--here`, `home`), or map names to folders (`--repo`,
+  `repos`). Without one, a file cannot be placed and the working-tree and pull-request asks are
+  refused. Only a declaration with an agent table whose repo is the one repo every table names
+  needs neither. Nothing is guessed from a folder's name or a remote's URL.
+- **"Not known" is not "nothing".** A changed file in a repo no node belongs to classifies no
+  scenario. The document marks it: `counts.unmatched_no_node` is above zero and that repo's entry
+  in `asked.repos` has `holds_node` false. A file that could not be placed is in `asked.unplaced`,
+  and a repo that was not read is in `asked.repos` with its reason.
+- **Before any run exists** a change on every run's path reads `reached`, and every other
+  connected change reads `unknown`, `no_runs`.
+- **Recorded runs are a file you write.** `write_layer` writes `poisson.run_layer/1`: for each
+  run its scenario, its time and the names of the tools it called, and no content. It keeps its
+  folder out of git with an ignore file, so it takes only a folder of its own; the command looks
+  for it at `.poisson/upstream/layer.json` beside the setup file. Say when the agent or any core
+  part last changed (`--core-changed-at`, `core_changed_at`): runs from before it no longer show
+  that a scenario does not reach something.
+- **Git is only read.** The two asks that use it need git 2.24 or later, run a fixed list of
+  read-only commands, start no filter and no hook of the repo's, and write nothing under `.git`.
+  A tracked file saved again with the same contents may be listed as changed; that errs toward
+  reaching more.
+- **Use a full clone for a pull request ask.** It needs a clone that holds the history back to
+  the base. A partial clone needs git 2.44 or later and is refused on anything older, because an
+  older git could go to the network for a missing object.
+- **A repo that is a folder inside a larger repository** is not read with git. Use the files ask
+  for it.
+- **The document stays on your side.** It holds names, paths and citations. The part with no
+  name in it is the `receipt` inside it.
 
 ## Development
 

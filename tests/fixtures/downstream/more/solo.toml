@@ -1,0 +1,38 @@
+# One repo, and it is the agent's own: §5.1's rule 3 names the home checkout "solo" (DR1).
+# Both nodes declare paths, so a changed path outside them is an unmatched path and is listed in
+# the walk's input by name: that is how the tests read back exactly which paths an ask found.
+[system]
+name = "solo"
+id = "solo"
+
+[depends.solo]
+kind = "agent"
+repo = "solo"
+paths = ["agent"]
+version_from = "git"
+deploys = "branch"
+tools = ["own_tool"]
+cited = ["solo:agent/main.py:1"]
+
+[depends.svc]
+kind = "service"
+repo = "solo"
+paths = ["services/svc"]
+tools = ["t_svc"]
+version_from = "git"
+deploys = "branch"
+cited = ["solo:services/svc/app.py:3"]
+
+[depends.vendored]
+kind = "shared"
+form = "submodule"
+repo = "solo"
+paths = ["vendor/watched"]
+version_from = "git"
+cited = ["solo:.gitmodules:1"]
+
+[[scenarios]]
+id = "alpha"
+
+[[scenarios]]
+id = "beta"

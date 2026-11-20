@@ -1,0 +1,1 @@
+{"schema": "poisson.run_layer/1", "id": "9dfdb07ced40d7af", "system": "cs-agents", "environment": "local", "observes": ["tool"], "core_changed_at": null, "runs": [{"scenario": "flight_cancellation", "at": "2026-11-12T11:00:00Z", "tools": ["faq_lookup_tool"], "count": 30}]}

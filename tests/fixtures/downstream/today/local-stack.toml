@@ -1,0 +1,21 @@
+# local-stack's two tables in today's form (copied from tests/fixtures/map/b2/local-stack.toml).
+[system]
+name = "support-bot"
+id = "support-bot"
+
+[depends.pricing]
+kind = "service"               # service | memory | index | model | prompt
+tools = ["quote_refund"]       # the agent's tools this node serves
+repo = "pricing-service"       # a name from the system's repos, never a path or an address
+version_from = "git"           # the change source that says what version the node is at
+cited = ["cs-agents:python-backend/airline/tools.py:310", "pricing-service:app/routes.py:40"]
+
+[depends.refund-model]
+kind = "model"
+tools = []
+repo = "support-bot"
+version_from = "git"
+cited = ["support-bot:src/app/main.py:1"]
+
+[[scenarios]]
+id = "refund_request"
