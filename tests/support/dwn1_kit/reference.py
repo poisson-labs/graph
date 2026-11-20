@@ -290,7 +290,8 @@ def envelope(
     declared = None
     if depends is not None:
         ids = {n["id"] for n in map_doc["nodes"]}
-        declared = {f"{t['kind']}:{n}": sorted(t.get("cited", [])) for n, t in depends.items() if f"{t['kind']}:{n}" in ids}
+        node = {n: f"agent:{map_doc['system']}" if t["kind"] == "agent" else f"{t['kind']}:{n}" for n, t in depends.items()}
+        declared = {node[n]: sorted(t.get("cited", [])) for n, t in depends.items() if node[n] in ids}
         declared = {k: declared[k] for k in sorted(declared)}
     head_doc = {"schema": DOWNSTREAM, "id": "", "asked": asked, "layer": use,
                 "counts": counts(walk_doc, map_doc, files=files_doc, repo_entries=entries), "declared": declared}
