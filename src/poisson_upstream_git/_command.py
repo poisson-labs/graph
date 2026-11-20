@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib
 import ipaddress
 import math
 import os
@@ -302,15 +303,24 @@ def _deploy(argv: Sequence[str]) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """The `poisson-upstream` command. Its subcommands are `deploy` and `downstream`. Returns
-    the exit code. The downstream package is imported only when the first word is `downstream`."""
+    the exit code.
+
+    `downstream` is another package's (DWN1 §11). It is loaded by its name, and only when the
+    first word is `downstream`: this module's own imports stay the standard library and Poisson
+    Upstream's core (CS2.07), and `deploy` never loads it."""
     args = list(sys.argv[1:] if argv is None else argv)
     if args and args[0] == "downstream":
-        from poisson_upstream_downstream import run
-
-        return run(args[1:])
+        downstream = importlib.import_module("poisson_upstream_downstream")
+        code: int = downstream.run(args[1:])
+        return code
+    if not args or args[0] != "deploy":
+        try:
+            sys.stderr.write("poisson-upstream: the subcommands are deploy and downstream\n")
+            sys.stderr.flush()
+        except (OSError, ValueError):
+            pass
+        return WRONG
     try:
-        if not args or args[0] != "deploy":
-            raise _Stop(WRONG, "the subcommands are deploy and downstream")
         return _deploy(args[1:])
     except _Stop as stop:
         _say(str(stop))
