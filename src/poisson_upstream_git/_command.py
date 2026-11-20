@@ -301,11 +301,16 @@ def _deploy(argv: Sequence[str]) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """The `poisson-upstream` command. Its one subcommand is `deploy`. Returns the exit code."""
+    """The `poisson-upstream` command. Its subcommands are `deploy` and `downstream`. Returns
+    the exit code. The downstream package is imported only when the first word is `downstream`."""
     args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] == "downstream":
+        from poisson_upstream_downstream import run
+
+        return run(args[1:])
     try:
         if not args or args[0] != "deploy":
-            raise _Stop(WRONG, "the one subcommand is deploy")
+            raise _Stop(WRONG, "the subcommands are deploy and downstream")
         return _deploy(args[1:])
     except _Stop as stop:
         _say(str(stop))

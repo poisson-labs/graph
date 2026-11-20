@@ -7,7 +7,8 @@
 - `PipelineSource` (`poisson_upstream_git:PipelineSource`): deploys a pipeline reported, as report
   lines in a spool directory or as signed pushes, at exact times.
 - `sign` and `SIGNATURE_HEADER`: how a push is signed.
-- `main`: the `poisson-upstream` command; its one subcommand is `deploy`.
+- `main`: the `poisson-upstream` command. Its subcommands are `deploy` and `downstream`; the
+  second is `poisson_upstream_downstream`'s, imported only when it is asked for.
 
 Each source is loaded by `poisson_upstream.load_source` from its import path with its settings as
 keywords. Nothing here is imported by `import poisson_upstream`. The modules depend on the
