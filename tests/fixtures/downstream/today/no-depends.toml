@@ -1,0 +1,10 @@
+# No [depends] tables at all: the agent and the scenarios are the map (GR1 Session A ruling 15).
+[system]
+name = "bare-agent"
+id = "bare-agent"
+
+[other]
+note = "a table DWN1 does not read"
+
+[[scenarios]]
+id = "hello"

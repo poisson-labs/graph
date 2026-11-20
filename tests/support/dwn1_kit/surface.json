@@ -1,0 +1,68 @@
+{
+ "module": "poisson_upstream_downstream",
+ "names": ["ASKS", "DOWNSTREAM_FORMAT", "HOME_FROM", "LAYER_FORMAT", "LAYER_OBSERVES", "LAYER_STATES", "MAX_LAYER_RUNS", "NOT_LOOKED_AT", "Answer", "AskFiles", "AskNode", "AskPullRequest", "AskWorkingTree", "Asked", "DownstreamError", "LayerError", "LayerRun", "LayerUse", "RepoError", "RunLayer", "SetupError", "Tally", "downstream", "from_json", "read_layer", "run", "to_json", "write_layer"],
+ "constants": {
+  "DOWNSTREAM_FORMAT": "poisson.downstream/1",
+  "LAYER_FORMAT": "poisson.run_layer/1",
+  "LAYER_OBSERVES": ["tool"],
+  "MAX_LAYER_RUNS": 1000000,
+  "ASKS": ["node", "files", "working_tree", "pull_request"],
+  "NOT_LOOKED_AT": ["not_known", "not_a_checkout", "other_repo", "not_asked"],
+  "LAYER_STATES": ["none", "read", "in_map"],
+  "HOME_FROM": ["repos", "home", "agent_repo"]
+ },
+ "fields": {
+  "AskNode": ["name", "change_kind"],
+  "AskFiles": ["paths", "repo_paths"],
+  "AskWorkingTree": ["since"],
+  "AskPullRequest": ["repo", "base", "head"],
+  "LayerRun": ["scenario", "at", "tools", "count"],
+  "RunLayer": ["system", "environment", "core_changed_at", "runs"],
+  "Asked": ["ask", "door", "name", "change_kind", "files", "unplaced", "repos", "home", "home_from", "since", "base", "head", "merge_bases", "base_from", "declaration_from", "environment", "min_runs", "as_of"],
+  "LayerUse": ["state", "id", "runs", "scenarios", "since", "last_at", "core_changed_at", "core_changed_at_known", "core_changed_at_from"],
+  "Tally": ["connected", "core", "changed", "changed_by_kind", "reaches", "scenarios", "statuses", "not_on_map", "pending", "dead_ends", "cycles", "unmatched_paths", "unmatched_no_node", "files", "repos"],
+  "Answer": ["asked", "layer", "counts", "declared", "receipt", "walk", "map"]
+ },
+ "derived": {"RunLayer": ["id"], "Answer": ["id"]},
+ "signatures": {
+  "downstream": ["setup", "map_file", "ask", "environment", "repos", "home", "layer", "core_changed_at", "min_runs", "as_of"],
+  "to_json": ["doc"],
+  "from_json": ["text"],
+  "read_layer": ["path"],
+  "write_layer": ["path", "system", "environment", "core_changed_at", "runs"],
+  "run": ["argv"]
+ },
+ "positional": {"downstream": 0, "to_json": 1, "from_json": 1, "read_layer": 1, "write_layer": 1, "run": 1},
+ "exceptions": {
+  "DownstreamError": {"bases": ["ChangeError"], "reasons": []},
+  "SetupError": {"bases": ["DownstreamError"], "reasons": ["not_found", "not_toml", "no_system_name", "not_at_head"]},
+  "RepoError": {"bases": ["DownstreamError"], "reasons": ["repo_unknown", "not_a_checkout", "no_git", "git_failed", "rev_unknown", "base_unknown", "no_merge_base", "partial_clone"]},
+  "LayerError": {"bases": ["DownstreamError"], "reasons": ["not_found", "damaged", "other_system", "other_environment", "too_many_runs", "folder_not_own"]}
+ },
+ "keys": {
+  "envelope": ["schema", "id", "asked", "layer", "counts", "declared", "receipt", "walk", "map"],
+  "asked": ["ask", "door", "name", "change_kind", "files", "unplaced", "repos", "home", "home_from", "since", "base", "head", "merge_bases", "base_from", "declaration_from", "environment", "min_runs", "as_of"],
+  "asked.files": ["given", "placed", "unplaced"],
+  "asked.unplaced": ["position", "reason"],
+  "asked.repos": ["repo", "declared", "known", "holds_node", "looked_at", "reason", "compared_from"],
+  "layer": ["state", "id", "runs", "scenarios", "since", "last_at", "core_changed_at", "core_changed_at_known", "core_changed_at_from"],
+  "counts": ["connected", "core", "changed", "changed_by_kind", "reaches", "scenarios", "statuses", "not_on_map", "pending", "dead_ends", "cycles", "unmatched_paths", "unmatched_no_node", "files", "repos"],
+  "counts.scenarios": ["total", "classified", "reached", "not_seen", "unknown", "unknown_by_reason", "with_runs"],
+  "counts.files": ["given", "placed", "repo_unknown"],
+  "counts.repos": ["declared", "known", "looked_at", "holds_node"],
+  "run_layer": ["schema", "id", "system", "environment", "observes", "core_changed_at", "runs"],
+  "run_layer.runs": ["scenario", "at", "tools", "count"]
+ },
+ "words": {
+  "declaration_from": ["file", "head", "map_file"],
+  "base_from": ["given", "default"],
+  "core_changed_at_from": ["file", "given"],
+  "unplaced_reason": ["repo_unknown"],
+  "door": ["node", "paths"]
+ },
+ "command": {
+  "exits": {"answered": 0, "not_on_map": 1, "arguments": 2, "setup": 3, "git": 4, "layer": 5},
+  "defaults": {"environment": "local", "as_of": "1970-01-01T00:00:00Z", "min_runs": 30, "setup": "poisson.toml", "layer": ".poisson/upstream/layer.json"},
+  "options": ["--kind", "--file", "--path", "--working-tree", "--since", "--pr", "--base", "--head", "--in", "--setup", "--map", "--environment", "--as-of", "--repo", "--here", "--layer", "--no-layer", "--core-changed-at", "--min-runs", "--json"]
+ }
+}

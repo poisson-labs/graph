@@ -1,0 +1,280 @@
+{
+ "about": "The planted repository: one checkout of the solo setup (more/solo.toml) holding every kind of working-tree change, with every planted program in it and in each of its submodules, the untracked cache on, a submodule inside a submodule, a worktree and a clone inside it.",
+ "repos": {
+  "leaf": {
+   "steps": [
+    [
+     "write",
+     ".gitattributes",
+     "*.py filter=spy diff=spy\n*.toml filter=spy diff=spy\n*.md filter=spy\n"
+    ],
+    [
+     "write",
+     "leaf.py",
+     "leaf = 1\n"
+    ],
+    [
+     "commit",
+     "leaf"
+    ]
+   ]
+  },
+  "lib": {
+   "steps": [
+    [
+     "write",
+     ".gitattributes",
+     "*.py filter=spy diff=spy\n*.toml filter=spy diff=spy\n*.md filter=spy\n"
+    ],
+    [
+     "write",
+     "lib.py",
+     "lib = 1\n"
+    ],
+    [
+     "submodule",
+     "deep",
+     "leaf"
+    ],
+    [
+     "commit",
+     "lib"
+    ]
+   ]
+  },
+  "solo": {
+   "planted": true,
+   "steps": [
+    [
+     "write",
+     ".gitattributes",
+     "*.py filter=spy diff=spy\n*.toml filter=spy diff=spy\n*.md filter=spy\n"
+    ],
+    [
+     "setup",
+     "more/solo.toml"
+    ],
+    [
+     "write",
+     "agent/main.py",
+     "main = 1\n"
+    ],
+    [
+     "write",
+     "services/svc/app.py",
+     "app = 1\n"
+    ],
+    [
+     "write",
+     "Makefile",
+     "all:\n"
+    ],
+    [
+     "write",
+     "docs/a.md",
+     "a\n"
+    ],
+    [
+     "write",
+     "docs/kept.md",
+     "kept\n"
+    ],
+    [
+     "write",
+     "docs/old-name.md",
+     "the same words under two names, long enough for git to call it a rename\n"
+    ],
+    [
+     "write",
+     "docs/gone.md",
+     "gone\n"
+    ],
+    [
+     "write",
+     "docs/staged.md",
+     "before\n"
+    ],
+    [
+     "write",
+     "docs/undone.md",
+     "as committed\n"
+    ],
+    [
+     "write",
+     "docs/same.md",
+     "same\n"
+    ],
+    [
+     "write",
+     "docs/staged-gone.md",
+     "x\n"
+    ],
+    [
+     "ignore",
+     "*.log"
+    ],
+    [
+     "ignore",
+     "build/"
+    ],
+    [
+     "submodule",
+     "vendor/watched",
+     "lib"
+    ],
+    [
+     "submodule",
+     "vendor/moved",
+     "lib"
+    ],
+    [
+     "submodule",
+     "vendor/clean",
+     "lib"
+    ],
+    [
+     "submodule",
+     "vendor/dirty",
+     "lib"
+    ],
+    [
+     "submodule",
+     "vendor/new-inside",
+     "lib"
+    ],
+    [
+     "submodule",
+     "vendor/deep-dirty",
+     "lib"
+    ],
+    [
+     "sub_ignore_all",
+     "vendor/moved"
+    ],
+    [
+     "commit",
+     "base"
+    ],
+    [
+     "untracked_cache"
+    ],
+    [
+     "settle"
+    ],
+    [
+     "write",
+     "docs/a.md",
+     "edited\n"
+    ],
+    [
+     "delete",
+     "docs/gone.md"
+    ],
+    [
+     "rename",
+     "docs/old-name.md",
+     "docs/new-name.md"
+    ],
+    [
+     "write",
+     "docs/staged.md",
+     "staged, and longer\n"
+    ],
+    [
+     "stage",
+     "docs/staged.md"
+    ],
+    [
+     "write",
+     "docs/undone.md",
+     "staged then put back\n"
+    ],
+    [
+     "stage",
+     "docs/undone.md"
+    ],
+    [
+     "write",
+     "docs/undone.md",
+     "as committed\n"
+    ],
+    [
+     "delete",
+     "docs/staged-gone.md"
+    ],
+    [
+     "stage",
+     "docs/staged-gone.md"
+    ],
+    [
+     "same",
+     "docs/same.md"
+    ],
+    [
+     "write",
+     "docs/new.md",
+     "untracked\n"
+    ],
+    [
+     "write",
+     "notes/deep/er/new.txt",
+     "untracked\n"
+    ],
+    [
+     "ignored_file",
+     "debug.log"
+    ],
+    [
+     "ignored_file",
+     "build/out.bin"
+    ],
+    [
+     "ignored_file",
+     "docs/trace.log"
+    ],
+    [
+     "write",
+     "agent/main.py",
+     "main = 2\n"
+    ],
+    [
+     "sub_move",
+     "vendor/moved"
+    ],
+    [
+     "inside",
+     "vendor/dirty",
+     "write",
+     "lib.py",
+     "lib = 2\n"
+    ],
+    [
+     "inside",
+     "vendor/new-inside",
+     "write",
+     "brand-new.txt",
+     "untracked inside a submodule\n"
+    ],
+    [
+     "inside",
+     "vendor/deep-dirty",
+     "inside",
+     "deep",
+     "write",
+     "leaf.py",
+     "leaf = 2\n"
+    ],
+    [
+     "worktree",
+     ".worktrees/wt",
+     "base"
+    ],
+    [
+     "clone_inside",
+     "vendored-clone",
+     "leaf"
+    ]
+   ]
+  }
+ }
+}

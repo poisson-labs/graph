@@ -1,0 +1,82 @@
+{
+ "about": "One repository holding two declared repos as folders (finding P3), with a change and a new file in each, planted; and the agent's own checkout beside it.",
+ "repos": {
+  "app": {
+   "steps": [
+    [
+     "setup",
+     "more/trio.toml"
+    ],
+    [
+     "write",
+     "agent/main.py",
+     "1\n"
+    ],
+    [
+     "commit",
+     "base"
+    ],
+    [
+     "settle"
+    ]
+   ]
+  },
+  "mono": {
+   "planted": true,
+   "steps": [
+    [
+     "write",
+     ".gitattributes",
+     "*.py filter=spy diff=spy\n*.toml filter=spy diff=spy\n*.md filter=spy\n"
+    ],
+    [
+     "write",
+     "pricing/svc/app.py",
+     "1\n"
+    ],
+    [
+     "write",
+     "booking/svc/app.py",
+     "1\n"
+    ],
+    [
+     "write",
+     "pricing/notes.md",
+     "n\n"
+    ],
+    [
+     "write",
+     "booking/notes.md",
+     "n\n"
+    ],
+    [
+     "commit",
+     "base"
+    ],
+    [
+     "settle"
+    ],
+    [
+     "write",
+     "pricing/svc/app.py",
+     "2\n"
+    ],
+    [
+     "write",
+     "booking/notes.md",
+     "n2\n"
+    ],
+    [
+     "write",
+     "pricing/new.md",
+     "new\n"
+    ],
+    [
+     "write",
+     "booking/new.md",
+     "new\n"
+    ]
+   ]
+  }
+ }
+}

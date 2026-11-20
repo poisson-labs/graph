@@ -1,0 +1,17 @@
+# Another system's setup file, sitting in a dependency's repo at the same path (finding A3).
+# It is valid, and it must never be read: a pull request in that repo is walked on the home
+# checkout's own setup file.
+[system]
+name = "somebody-else"
+id = "somebody-else"
+
+[depends.somebody-else]
+kind = "agent"
+repo = "pricing-service"
+version_from = "git"
+deploys = "branch"
+tools = ["quote"]
+cited = ["pricing-service:svc/app.py:1"]
+
+[[scenarios]]
+id = "theirs"

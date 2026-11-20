@@ -1,0 +1,6 @@
+# SetupError, no_system_name: the file is TOML and names no system.
+[system]
+id = "nameless"
+
+[[scenarios]]
+id = "hello"

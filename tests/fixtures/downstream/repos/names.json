@@ -1,0 +1,70 @@
+{
+ "about": "File names that are hard to carry: a space, a quote, a line break, a tab, a leading dash, and (in the index only, since a disk may refuse it) two names that are not UTF-8.",
+ "repos": {
+  "solo": {
+   "steps": [
+    [
+     "setup",
+     "more/solo.toml"
+    ],
+    [
+     "write",
+     "docs/plain.md",
+     "p\n"
+    ],
+    [
+     "write",
+     "docs/with space.md",
+     "s\n"
+    ],
+    [
+     "index_raw",
+     "646f63732fff2e6d64",
+     "raw\n"
+    ],
+    [
+     "index_raw",
+     "646f63732f62616420c3282062797465732e6d64",
+     "raw\n"
+    ],
+    [
+     "commit",
+     "base"
+    ],
+    [
+     "settle"
+    ],
+    [
+     "write",
+     "docs/with space.md",
+     "s2\n"
+    ],
+    [
+     "write",
+     "docs/quote\".md",
+     "q\n"
+    ],
+    [
+     "write",
+     "docs/line\nbreak.md",
+     "l\n"
+    ],
+    [
+     "write",
+     "docs/tab\there.md",
+     "t\n"
+    ],
+    [
+     "write",
+     "-rf",
+     "dash\n"
+    ],
+    [
+     "write",
+     "docs/--name-only",
+     "dash\n"
+    ]
+   ]
+  }
+ }
+}

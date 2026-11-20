@@ -1,0 +1,38 @@
+# Three repos: the agent's ("app") and two services', each node with paths of its own, so every
+# other changed path is listed as unmatched under its repo's name.
+[system]
+name = "trio"
+id = "trio"
+
+[depends.trio]
+kind = "agent"
+repo = "app"
+paths = ["agent"]
+version_from = "git"
+deploys = "branch"
+tools = ["own_tool"]
+cited = ["app:agent/main.py:1"]
+
+[depends.pricing]
+kind = "service"
+repo = "pricing-service"
+paths = ["svc"]
+tools = ["quote"]
+version_from = "git"
+deploys = "branch"
+cited = ["pricing-service:svc/app.py:3"]
+
+[depends.booking]
+kind = "service"
+repo = "booking-service"
+paths = ["svc"]
+tools = ["book"]
+version_from = "git"
+deploys = "branch"
+cited = ["booking-service:svc/app.py:5"]
+
+[[scenarios]]
+id = "alpha"
+
+[[scenarios]]
+id = "beta"

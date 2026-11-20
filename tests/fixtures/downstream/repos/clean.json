@@ -1,0 +1,93 @@
+{
+ "about": "The solo setup in a checkout with nothing changed at all, planted, with submodules.",
+ "repos": {
+  "leaf": {
+   "steps": [
+    [
+     "write",
+     ".gitattributes",
+     "*.py filter=spy diff=spy\n*.toml filter=spy diff=spy\n*.md filter=spy\n"
+    ],
+    [
+     "write",
+     "leaf.py",
+     "leaf = 1\n"
+    ],
+    [
+     "commit",
+     "leaf"
+    ]
+   ]
+  },
+  "lib": {
+   "steps": [
+    [
+     "write",
+     ".gitattributes",
+     "*.py filter=spy diff=spy\n*.toml filter=spy diff=spy\n*.md filter=spy\n"
+    ],
+    [
+     "write",
+     "lib.py",
+     "lib = 1\n"
+    ],
+    [
+     "submodule",
+     "deep",
+     "leaf"
+    ],
+    [
+     "commit",
+     "lib"
+    ]
+   ]
+  },
+  "solo": {
+   "planted": true,
+   "steps": [
+    [
+     "write",
+     ".gitattributes",
+     "*.py filter=spy diff=spy\n*.toml filter=spy diff=spy\n*.md filter=spy\n"
+    ],
+    [
+     "setup",
+     "more/solo.toml"
+    ],
+    [
+     "write",
+     "agent/main.py",
+     "main = 1\n"
+    ],
+    [
+     "write",
+     "docs/a.md",
+     "a\n"
+    ],
+    [
+     "ignore",
+     "*.log"
+    ],
+    [
+     "submodule",
+     "vendor/watched",
+     "lib"
+    ],
+    [
+     "commit",
+     "base"
+    ],
+    [
+     "untracked_cache"
+    ],
+    [
+     "settle"
+    ],
+    [
+     "ignored_file",
+     "debug.log"
+    ]
+   ]
+  }
+ }
+}

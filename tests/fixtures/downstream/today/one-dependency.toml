@@ -1,0 +1,18 @@
+# The spec's §12 rows 15 to 18: today's form, in the cs-agents checkout. No agent table, and one
+# table, whose repo is a dependency's and not the agent's own (finding P1).
+[system]
+name = "cs-agents"
+id = "cs-agents"
+
+[depends.pricing]
+kind = "service"
+tools = ["quote_refund"]
+repo = "pricing-service"
+version_from = "git"
+cited = ["cs-agents:python-backend/airline/tools.py:310", "pricing-service:app/routes.py:40"]
+
+[[scenarios]]
+id = "refund_request"
+
+[[scenarios]]
+id = "flight_cancellation"
