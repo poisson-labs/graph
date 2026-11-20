@@ -6,14 +6,17 @@ A stand-in `git`, first on the path, writes down every call (its arguments, work
 config can name is planted in the repositories, each leaving a mark when run. Every checkout is
 hashed, file by file with its times, before and after.
 
-**Held back, and so not in this file** (see the session's log, "the git check"): §4.5's row G5,
-the read of tracked changes. On git 2.48.1 and 2.50.1, `git diff-index` under §4.5's rule runs
-the repo's clean filter on every tracked file whose recorded time is not earlier than the second
-its index was written. So a `diff-index` call is held here to the rule (no shell, the
-environment, the two guards, full ids) and to DWN1.56, not to its row; and every repository is
-built with no such entry. The tests of the other state are not frozen until Taylor rules.
+**Row G5, the read of tracked changes, was held back by Session A and is frozen here since
+2026-11-20** (see the session's log, "the git check", and its later sections). `git diff-index`
+under §4.5's rule runs the repo's clean filter on every tracked file whose recorded time is not
+earlier than the second its index was written. Taylor ruled that tracked changes are read with
+the repo's filters switched off for that one call: row G5a lists the filter drivers, and G5 is
+given three settings for each. The tests at the end of this file hold both rows, in a checkout
+that was just written, and the ruled case of a driver whose name holds `=`. The tests above
+them build every repository with no such entry, as before.
 
-Written by Session A; Session B changes none.
+Written by Session A; the last section by the filter-fix session of 2026-11-20. Session B
+changes none.
 """
 
 from __future__ import annotations
@@ -455,3 +458,298 @@ def test_dwn1_02_with_every_blocked_network_module_absent_every_ask_works(world:
     assert not (tmp_path / "socket.log").exists()
     probe = b.offline_command("--help", cwd=tmp_path, names=("json",), env=env)
     assert probe.returncode != 0 and b"no network module in this test" in probe.stderr, "the block does stop an import"
+
+
+# --- rows G5 and G5a: the read of tracked changes with the repo's filters switched off --------------
+# Frozen 2026-11-20 under Taylor's ruling 1 on Session A's yes/nos and his two rulings on the filter
+# fix. DWN1.22, DWN1.23 and DWN1.56 in a checkout that was just written, where every tracked file's
+# time is not earlier than its index's and git reads each one. Nothing above this line changed.
+
+G5_TAIL = ["diff-index", "--name-only", "-z", "--no-renames", "--ignore-submodules=dirty"]
+SPY_OFF = ["-c", "filter.spy.clean=", "-c", "filter.spy.process=", "-c", "filter.spy.required=false"]
+
+
+def _just_written(world: r.World) -> r.Repo:
+    """The planted repository as a clone, a checkout or a commit leaves it: every index entry
+    racily clean, in it and in every submodule."""
+    solo = world.recipe("solo", racy=True)["solo"]
+    solo.unsettle()
+    world.clear_marks()
+    world.clear_calls()
+    return solo
+
+
+def _small(world: r.World, name: str, attributes: str, *, sub: str | None = None) -> r.Repo:
+    """A small checkout of the solo setup that was just written, with one edit that keeps its
+    file's size (`agent/main.py`) and nothing else touched."""
+    steps: list[list[Any]] = [["write", ".gitattributes", attributes], ["setup", "more/solo.toml"], ["write", "agent/main.py", "main = 1\n"],
+                              ["write", "services/svc/app.py", "app = 1\n"], ["write", "docs/a.md", "a\n"], ["write", "docs/b.txt", "b\n"]]
+    if sub is not None:
+        steps.append(["submodule", "vendor/watched", sub])
+    repo = world.build(name, [*steps, ["commit", "base"]], racy=True)
+    return repo
+
+
+def _as_first_written(world: r.World, root: Path, commit: str, *settings: str) -> int:
+    """Run row G5 with the real git under §4.5's rule, with these settings and no other."""
+    env = {**world.env(), **r.SET, "GIT_CEILING_DIRECTORIES": str(Path(root).parent), "GIT_CONFIG_GLOBAL": os.environ.get("GIT_CONFIG_GLOBAL", os.devnull)}
+    done = subprocess.run([world.real, *r.OPENING, *settings, *G5_TAIL, commit, "--"], cwd=root, env=env, capture_output=True, stdin=subprocess.DEVNULL)
+    return done.returncode
+
+
+def _reads(world: r.World, root: Path) -> list[list[str]]:
+    """Every recorded call in one folder that names `diff-index`, as its arguments after the opening."""
+    return [c["args"][4:] for c in world.calls() if os.path.realpath(c["cwd"]) == str(root) and "diff-index" in c["args"]]
+
+
+def _rows(world: r.World, root: Path) -> list[str | None]:
+    return [r.which_row(c) for c in world.calls() if os.path.realpath(c["cwd"]) == str(root)]
+
+
+def test_the_clean_filter_does_run_in_a_checkout_that_was_just_written_when_g5_is_given_no_setting(world: r.World) -> None:
+    """The control for this section: the state bites. Row G5 as the spec first wrote it runs the
+    planted clean filter here, in the checkout and inside a submodule; with the three settings
+    it runs nothing; with `required` left true git gives no answer."""
+    solo = _just_written(world)
+    inner = solo.subs["vendor/clean"]
+    assert _as_first_written(world, solo.root, solo.id("base")) == 0 and "solo-clean" in world.marks()
+    assert inner.head is not None and _as_first_written(world, inner.root, inner.head) == 0 and "solo-vendor-clean-clean" in world.marks()
+    world.clear_marks()
+    assert world.drivers(solo.root) == ["spy"] == world.drivers(inner.root)
+    assert _as_first_written(world, solo.root, solo.id("base"), *SPY_OFF) == 0 and _as_first_written(world, inner.root, inner.head, *SPY_OFF) == 0
+    assert world.marks() == []
+    assert _as_first_written(world, solo.root, solo.id("base"), *SPY_OFF[:4]) != 0, "with required left true git stops"
+    assert world.marks() == []
+
+
+def test_dwn1_23_no_planted_filter_runs_in_a_checkout_that_was_just_built(world: r.World) -> None:
+    """DWN1.23 as written, in the state the tests above keep away from. With row G5 as the spec
+    first wrote it this fails: the marks are the repo's clean filter, run by `diff-index`."""
+    solo = _just_written(world)
+    for what in (b.tree(), b.tree("HEAD")):
+        b.ask(what, setup=solo.root / "poisson.toml")
+        assert world.marks() == [], f"a planted program ran: {world.marks()}"
+
+
+def test_dwn1_23_no_planted_filter_runs_straight_after_a_commit(world: r.World) -> None:
+    repo = world.build("solo", [["write", ".gitattributes", "*.md filter=spy\n"], ["setup", "more/solo.toml"], ["write", "docs/a.md", "a\n"], ["write", "docs/b.md", "b\n"], ["commit", "base"]], racy=True)
+    repo.plant()
+    repo.unsettle()
+    world.clear_marks()
+    answer = b.ask(b.tree(), setup=repo.root / "poisson.toml")
+    assert answer.walk.changed == () and world.marks() == [], f"nothing changed, and the repo's filter still ran: {world.marks()}"
+    assert b.doc(answer)["walk"]["input"]["unmatched_paths"] == []
+
+
+def test_dwn1_22_every_byte_is_as_it_was_in_a_checkout_that_was_just_built(world: r.World) -> None:
+    solo = _just_written(world)
+    before = r.tree_state(solo.root)
+    assert ".git/index" in before and ".git/config" in before and ".git/modules/vendor/dirty/index" in before
+    for what in (b.tree(), b.tree("HEAD")):
+        b.ask(what, setup=solo.root / "poisson.toml")
+        assert r.changed_between(before, r.tree_state(solo.root)) == []
+        assert os.listdir(world.temporary) == []  # type: ignore[attr-defined]
+
+
+def test_dwn1_23_the_read_of_tracked_changes_is_rows_g5a_and_g5_as_the_spec_writes_them(world: r.World) -> None:
+    """§4.5's rows G5a and G5, argument for argument, for every ask that runs git: the planted
+    repository (one driver, in it and in each submodule), three repos with no driver at all, and
+    a planted checkout that was just written."""
+    asks = git_asks(world)
+    written = _small(world, "written", "*.py filter=spy\n*.md filter=spy\n")
+    written.plant()
+    written.unsettle()
+    world.clear_marks()
+    asks.append(("a planted working tree, just written", b.tree(), {"setup": written.root / "poisson.toml"}, []))
+    rows: set[str | None] = set()
+    with_settings = without = 0
+    for label, what, kw, _roots in asks:
+        world.clear_calls()
+        b.ask(what, **kw)
+        calls = world.calls()
+        assert r.filters_broken(world, calls) == [], label
+        for call in calls:
+            row, rest = r.which_row(call), call["args"][4:]
+            rows.add(row)
+            assert row is not None, f"{label}: a call the table does not hold: {call['args']}"
+            if row == "G5a":
+                assert rest == ["config", "--name-only", "-z", "--get-regexp", r"^filter\..*\.(clean|process|required)$"], f"{label}: {rest}"
+            if row == "G5":
+                assert rest[-7:-2] == G5_TAIL and FULL.match(rest[-2]) and rest[-1] == "--", f"{label}: {rest}"
+                assert rest[:-7] in ([], SPY_OFF), f"{label}: {rest}"
+                with_settings, without = with_settings + (rest[:-7] == SPY_OFF), without + (rest[:-7] == [])
+            if isinstance(what, type(b.pull())):
+                assert row not in ("G5", "G5a"), f"{label}: a pull request reads no work tree"
+    assert rows == {"G1", "G2", "G3", "G4", "G5a", "G5", "G6", "G7", "G8", "G9", "G10", "G11", "G12"}, sorted(str(x) for x in rows)
+    assert with_settings >= 12 and without >= 6, "G5 was seen with a driver's settings and with none"
+    assert world.marks() == []
+
+
+def test_dwn1_23_the_planted_repository_s_own_g5_is_given_exactly_the_three_settings_for_its_one_driver(world: r.World) -> None:
+    solo = _just_written(world)
+    b.ask(b.tree(), setup=solo.root / "poisson.toml")
+    assert _reads(world, solo.root) == [[*SPY_OFF, *G5_TAIL, solo.id("base"), "--"]]
+    for path in ("vendor/clean", "vendor/dirty", "vendor/deep-dirty", "vendor/deep-dirty/deep"):
+        inside = _reads(world, solo.root / path)
+        assert len(inside) == 1 and inside[0][:6] == SPY_OFF and inside[0][6:11] == G5_TAIL, f"{path}: {inside}"
+        assert _rows(world, solo.root / path).index("G5a") < _rows(world, solo.root / path).index("G5"), path
+    assert not [c for c in world.calls() if r.which_row(c) not in ("G5",) and [a for a in c["args"] if a.startswith("filter.")]], "only G5 is given a filter setting"
+
+
+def test_dwn1_23_no_long_running_filter_process_is_started_in_a_checkout_that_was_just_built(world: r.World) -> None:
+    """A driver with a long-running `process` filter and no clean command, `required`; and one
+    with both. Each filter process works, and leaves a mark the moment it is started."""
+    repo = _small(world, "solo", "*.py filter=proc\n*.md filter=both\n")
+    for key, value in (("filter.proc.process", world.process_filter("proc-process")), ("filter.proc.required", "true"), ("filter.both.process", world.process_filter("both-process")),
+                       ("filter.both.clean", world.marker("both-clean", True)), ("filter.both.required", "true")):
+        repo.config(key, value)
+    (repo.root / "agent/main.py").write_text("main = 2\n")
+    repo.unsettle()
+    _as_first_written(world, repo.root, repo.id("base"))
+    assert world.marks() == ["both-process", "proc-process"], "the control: as first written, G5 starts both filter processes"
+    world.clear_marks()
+    _as_first_written(world, repo.root, repo.id("base"), "-c", "filter.proc.clean=", "-c", "filter.proc.required=false", "-c", "filter.both.clean=", "-c", "filter.both.required=false")
+    assert world.marks() == ["both-process", "proc-process"], "the control: with `process` left out of the settings both are still started"
+    world.clear_marks()
+    world.clear_calls()
+    before = r.tree_state(repo.root)
+    answer = b.ask(b.tree(), setup=repo.root / "poisson.toml")
+    assert world.marks() == [], f"a filter process was started: {world.marks()}"
+    assert [c.node for c in answer.walk.changed] == ["agent:solo"] and b.doc(answer)["walk"]["input"]["unmatched_paths"] == [], "the edited file is listed and no other"
+    assert _reads(world, repo.root) == [["-c", "filter.both.clean=", "-c", "filter.both.process=", "-c", "filter.both.required=false",
+                                         "-c", "filter.proc.clean=", "-c", "filter.proc.process=", "-c", "filter.proc.required=false", *G5_TAIL, repo.id("base"), "--"]]
+    assert r.changed_between(before, r.tree_state(repo.root)) == []
+
+
+def test_dwn1_23_every_driver_is_switched_off_wherever_it_is_named_and_whatever_its_name(world: r.World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Drivers named in the repo's own config, in a file it includes and in the user's own config
+    (where Git LFS puts its driver); names with a dot, a capital and a letter outside ASCII; and
+    one that only says `required`. G5 names every one, sorted, each once."""
+    repo = _small(world, "solo", "*.py filter=spy\n*.md filter=inc\n*.txt filter=lfs\n*.toml filter=a.b\napp.py filter=Cap\n*.cfg filter=spü\n")
+    included, user = tmp_path / "included.cfg", tmp_path / "user-gitconfig"
+    included.write_text(f'[filter "inc"]\n\tclean = {world.marker("inc-clean", True)}\n\trequired = true\n')
+    user.write_text(f'[filter "lfs"]\n\tclean = {world.marker("lfs-clean", True)}\n\tprocess = {world.process_filter("lfs-process")}\n\trequired = true\n')
+    repo.config("include.path", str(included))
+    for name in ("spy", "a.b", "Cap", "spü"):
+        repo.config(f"filter.{name}.clean", world.marker(f"{name}-clean", True))
+    repo.config("filter.only.required", "true")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(user))
+    (repo.root / "agent/main.py").write_text("main = 2\n")
+    repo.unsettle()
+    names = ["Cap", "a.b", "inc", "lfs", "only", "spy", "spü"]
+    assert world.drivers(repo.root) == names
+    _as_first_written(world, repo.root, repo.id("base"))
+    assert world.marks() == ["Cap-clean", "a.b-clean", "inc-clean", "lfs-process", "spy-clean"], "the control: as first written, G5 runs every one a file asks for"
+    world.clear_marks()
+    _as_first_written(world, repo.root, repo.id("base"), *r.switched_off([n for n in names if n != "inc"]))
+    assert world.marks() == ["inc-clean"], "the control: one driver missed is one filter run"
+    world.clear_marks()
+    world.clear_calls()
+    answer = b.ask(b.tree(), setup=repo.root / "poisson.toml")
+    assert world.marks() == [], f"a filter ran: {world.marks()}"
+    want: list[str] = []
+    for name in names:
+        want += ["-c", f"filter.{name}.clean=", "-c", f"filter.{name}.process=", "-c", f"filter.{name}.required=false"]
+    assert _reads(world, repo.root) == [[*want, *G5_TAIL, repo.id("base"), "--"]]
+    assert [c.node for c in answer.walk.changed] == ["agent:solo"] and b.doc(answer)["walk"]["input"]["unmatched_paths"] == []
+    assert r.filters_broken(world, world.calls()) == []
+
+
+def test_dwn1_23_the_listing_of_filter_drivers_is_started_as_an_argument_list_with_no_shell(world: r.World, monkeypatch: pytest.MonkeyPatch) -> None:
+    solo = _just_written(world)
+    started = r.spawns(monkeypatch)
+    b.ask(b.tree(), setup=solo.root / "poisson.toml")
+    assert started
+    for one in started:
+        assert isinstance(one["args"], list) and one["shell"] is False, f"{one['args']!r}"
+        assert os.path.basename(one["args"][0]) == "git" and one["args"][1:5] == r.OPENING, one["args"][:6]
+        assert one["stdin"] in (subprocess.DEVNULL, subprocess.PIPE) and one["cwd"] is not None
+    listings = [one for one in started if "--get-regexp" in one["args"] and one["args"][-1] == r.FILTER_PATTERN]
+    assert len(listings) >= 5 and all(one["args"][5:] == r.G5A for one in listings), "G5a ran in the checkout and in each submodule looked into"
+    assert [r.rule_broken(call, [solo.root]) for call in world.calls() if r.rule_broken(call, [solo.root])] == []
+
+
+# --- a filter driver whose name holds "=" (Taylor's ruling 1 of 2026-11-20 on the filter fix) -------
+
+def _equals(world: r.World, name: str, key: str) -> r.Repo:
+    """A checkout just written whose `*.py` files ask for a driver named `a=b`: a clean filter or
+    a filter process, `required`, leaving a mark when run."""
+    repo = _small(world, name, "*.py filter=a=b\n")
+    repo.config(f"filter.a=b.{key}", world.marker(f"{name}-equals", True) if key == "clean" else world.process_filter(f"{name}-equals"))
+    repo.config("filter.a=b.required", "true")
+    return repo
+
+
+EQUALS_OFF = ["-c", "filter.a=b.clean=", "-c", "filter.a=b.process=", "-c", "filter.a=b.required=false"]
+
+
+@pytest.mark.parametrize("key", ["clean", "process"])
+def test_a_driver_whose_name_holds_an_equals_sign_does_run_though_g5_is_given_its_three_settings(key: str, world: r.World) -> None:
+    """The control: git cuts `-c <name>=<value>` at the first `=`, so the settings reach no driver."""
+    repo = _equals(world, "solo", key)
+    repo.unsettle()
+    assert world.drivers(repo.root) == ["a=b"]
+    _as_first_written(world, repo.root, repo.id("base"), *EQUALS_OFF)
+    assert world.marks() == ["solo-equals"]
+
+
+@pytest.mark.parametrize("key", ["clean", "process"])
+def test_dwn1_23_where_a_driver_s_name_holds_an_equals_sign_g5_is_not_run_and_the_read_is_refused_as_git_failed(key: str, world: r.World) -> None:
+    repo = _equals(world, "solo", key)
+    (repo.root / "agent/main.py").write_text("main = 2\n")
+    repo.unsettle()
+    setup = repo.root / "poisson.toml"
+    before = r.tree_state(repo.root)
+    world.clear_calls()
+    for what in (b.tree(), b.tree("HEAD")):
+        with pytest.raises(D().RepoError) as caught:
+            b.ask(what, setup=setup)
+        assert caught.value.reason == "git_failed"
+    assert world.marks() == [], f"the driver's filter ran: {world.marks()}"
+    assert "G5a" in _rows(world, repo.root) and _reads(world, repo.root) == [], "G5a ran there, and no `diff-index` in any form"
+    assert not [c for c in world.calls() if [a for a in c["args"] if a.startswith("filter.")]], "no setting is tried for such a driver"
+    assert all(r.which_row(c) is not None for c in world.calls()), "nothing is run in place of G5"
+    assert r.changed_between(before, r.tree_state(repo.root)) == []
+    for what in (b.node("svc"), b.files(repo.root / "agent/main.py"), b.pull(base="HEAD", head="HEAD")):
+        assert b.ask(what, setup=setup).walk is not None, "an ask that reads no work tree is answered as before"
+    assert world.marks() == []
+
+
+def test_dwn1_23_such_a_driver_in_another_known_repo_refuses_the_ask_and_one_in_a_repo_not_read_does_not(world: r.World) -> None:
+    app = world.recipe("trio")["app"]
+    other = _equals(world, "other", "clean")
+    other.unsettle()
+    world.clear_calls()
+    with pytest.raises(D().RepoError) as caught:
+        b.ask(b.tree(), setup=app.root / "poisson.toml", home="app", repos={"pricing-service": other.root})
+    assert caught.value.reason == "git_failed" and world.marks() == [] and _reads(world, other.root) == []
+    assert b.ask(b.tree(), setup=app.root / "poisson.toml", home="app").walk is not None
+    assert b.ask(b.pull(base="HEAD~1"), setup=app.root / "poisson.toml", home="app", repos={"pricing-service": other.root}).walk is not None
+    assert world.marks() == []
+
+
+def test_dwn1_56_23_a_submodule_with_such_a_driver_has_its_path_counted_as_changed_and_g5_is_not_run_inside_it(world: r.World) -> None:
+    """Nothing inside the submodule changed. Its path is still counted, the call does not fail,
+    and no `diff-index` is run inside it; the checkout itself is read as usual."""
+    world.build("eqlib", [["write", ".gitattributes", "*.py filter=a=b\n"], ["write", "lib.py", "lib = 1\n"], ["commit", "lib"]], racy=True)
+    home = _small(world, "solo", "*.md filter=spy\n", sub="eqlib")
+    inner = home.subs["vendor/watched"]
+    world.git(inner.root, "config", "filter.a=b.clean", world.marker("inner-equals", True))
+    world.git(inner.root, "config", "filter.a=b.required", "true")
+    home.config("filter.spy.clean", world.marker("home-clean", True))
+    home.unsettle()
+    assert inner.head is not None
+    _as_first_written(world, inner.root, inner.head, *EQUALS_OFF)
+    assert world.marks() == ["inner-equals"], "the control: inside the submodule the driver runs though it is given the settings"
+    world.clear_marks()
+    world.clear_calls()
+    before = r.tree_state(home.root)
+    answer = b.ask(b.tree(), setup=home.root / "poisson.toml")
+    assert [c.node for c in answer.walk.changed] == ["shared:vendored"] and b.doc(answer)["walk"]["input"]["unmatched_paths"] == []
+    assert world.marks() == [], f"a filter ran: {world.marks()}"
+    assert "G5a" in _rows(world, inner.root) and _reads(world, inner.root) == [], "G5a ran inside the submodule, and no `diff-index`"
+    assert _reads(world, home.root) == [[*SPY_OFF, *G5_TAIL, home.id("base"), "--"]]
+    assert r.filters_broken(world, world.calls()) == [] and r.changed_between(before, r.tree_state(home.root)) == []
+    world.git(inner.root, "config", "--unset", "filter.a=b.clean")
+    world.git(inner.root, "config", "--unset", "filter.a=b.required")
+    assert b.ask(b.tree(), setup=home.root / "poisson.toml").walk.changed == (), "without the driver the same submodule is read and has no change"

@@ -13,6 +13,12 @@ clean filter, any tracked file whose recorded time is not earlier than the secon
 written. A just-built repository is in that state, so the builder dates every file it commits or
 stages in the past. A world built with `racy=True` skips that. See the session's log (DWN1
 Session A, the git check) for why this matters.
+
+**Added 2026-11-20, with rows G5 and G5a.** `Repo.unsettle` makes every index entry racily clean
+for certain, whatever second the builder ran in. `World.drivers` asks the real git which filter
+drivers a folder's config names. `which_row` names the row a call is; `which_command`, which the
+tests frozen first use, answers "G5" for both of G5's calls (Taylor's ruling 2 of 2026-11-20 on
+the filter fix). `filters_broken` holds a run's calls to the filter rule.
 """
 
 from __future__ import annotations
@@ -41,6 +47,7 @@ ELSEWHERE = ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GI
              "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX"]
 SET = {"GIT_TERMINAL_PROMPT": "0", "GIT_NO_LAZY_FETCH": "1", "GIT_OPTIONAL_LOCKS": "0", "GIT_LITERAL_PATHSPECS": "1"}
 PARTIAL_PATTERN = r"^(extensions\.partialclone|remote\..*\.(promisor|partialclonefilter))$"
+FILTER_PATTERN = r"^filter\..*\.(clean|process|required)$"
 
 SHIM = '''#!{python}
 import json, os, sys
@@ -54,6 +61,44 @@ if args[-1:] == ["version"] and os.path.exists(pretend):
     sys.stdout.write(open(pretend).read())
     sys.exit(0)
 os.execv({real!r}, [{real!r}] + args)
+'''
+
+#: A long-running filter process that works: git's filter protocol, version 2, with the content
+#: passed through as it is. It leaves its mark the moment it is started.
+PROCESS = '''#!{python}
+import sys
+open({mark!r}, "a").write("started\\n")
+i, o = sys.stdin.buffer, sys.stdout.buffer
+def packet():
+    head = i.read(4)
+    if not head:
+        sys.exit(0)
+    size = int(head, 16)
+    return None if size == 0 else i.read(size - 4)
+def packets():
+    out = []
+    while True:
+        one = packet()
+        if one is None:
+            return out
+        out.append(one)
+def write(data):
+    o.write(b"%04x" % (len(data) + 4) + data)
+def flush():
+    o.write(b"0000")
+    o.flush()
+assert packet() == b"git-filter-client\\n"
+packets()
+write(b"git-filter-server\\n"); write(b"version=2\\n"); flush()
+packets()
+write(b"capability=clean\\n"); write(b"capability=smudge\\n"); flush()
+while True:
+    packets()
+    data = b"".join(packets())
+    write(b"status=success\\n"); flush()
+    for at in range(0, len(data), 60000):
+        write(data[at:at + 60000])
+    flush(); flush()
 '''
 
 
@@ -140,6 +185,17 @@ class Repo:
             self.world.git(top, "update-index", "-q", "--refresh", ok=False)
         for sub in self.subs.values():
             sub.settle()
+
+    def unsettle(self) -> None:
+        """Make every index entry racily clean for certain, here and in every submodule: date the
+        index file earlier than any file. Git then reads each tracked file whose size has not
+        changed, which is what it does in a checkout that was just written. No byte of the index
+        changes."""
+        index = Path(self.world.git(self.root, "rev-parse", "--absolute-git-dir")) / "index"
+        if index.exists():
+            os.utime(index, (OLD - 1, OLD - 1))
+        for sub in self.subs.values():
+            sub.unsettle()
 
     # --- the steps a recipe may take --------------------------------------------------------
     def write(self, path: str, text: str = "x\n") -> None:
@@ -473,6 +529,14 @@ class World:
         program.chmod(0o755)
         return str(program)
 
+    def process_filter(self, name: str) -> str:
+        """A long-running filter process (`filter.<driver>.process`) that works and leaves a mark
+        when it is started. Added 2026-11-20; `plant` does not use it."""
+        program = self.bin / name
+        program.write_text(PROCESS.format(python=sys.executable, mark=str(self.marks_dir / name)))
+        program.chmod(0o755)
+        return str(program)
+
     def plant(self, root: Path, tag: str) -> None:
         """Every program a repo's own config can name: a clean and a smudge filter, a
         text-conversion driver, a filesystem monitor, an ssh command, an external diff, a pager,
@@ -497,6 +561,14 @@ class World:
 
     def marks(self) -> list[str]:
         return sorted(p.name for p in self.marks_dir.iterdir())
+
+    def drivers(self, cwd: Path | str) -> list[str]:
+        """The filter drivers a folder's git config names, asked of the real git with row G5a's
+        own arguments: sorted, each once. The user's own config is the one the test has set."""
+        env = {**self.env(), "GIT_CONFIG_GLOBAL": os.environ.get("GIT_CONFIG_GLOBAL", NULL)}
+        done = subprocess.run([self.real, *OPENING, *G5A], cwd=cwd, env=env, capture_output=True, check=False)
+        assert done.returncode in (0, 1), f"the listing of filter drivers failed: {done.stderr.decode()[:300]}"
+        return driver_names(name for name in done.stdout.decode("utf-8", "replace").split("\0") if name)
 
     def clear_marks(self) -> None:
         for mark in self.marks_dir.iterdir():
@@ -536,12 +608,14 @@ class World:
 FULL = r"(?:[0-9a-f]{40}|[0-9a-f]{64})"
 ANY = r"[^\x00]+"
 #: §4.5's table: each command as one pattern per argument, after the opening.
-#: G5, the read of tracked changes, is NOT held to its row here: see the kit's README, "held back".
+#: G5's row here is what follows its filter settings; `which_row` holds the settings (2026-11-20).
 TABLE: dict[str, list[str]] = {
     "G1": ["version"],
     "G2": ["rev-parse", "--show-toplevel"],
     "G3": ["config", "--name-only", "-z", "--get-regexp", re.escape(PARTIAL_PATTERN)],
     "G4": ["rev-parse", "--verify", "--quiet", r"[^-\x00\n\r][^\x00\n\r]*\^\{commit\}"],
+    "G5a": ["config", "--name-only", "-z", "--get-regexp", re.escape(FILTER_PATTERN)],
+    "G5": ["diff-index", "--name-only", "-z", "--no-renames", "--ignore-submodules=dirty", FULL, "--"],
     "G6": ["ls-files", "--cached", "-z"],
     "G7": ["ls-files", "--others", "--exclude-standard", "-z"],
     "G8": ["ls-files", "--stage", "-z"],
@@ -550,28 +624,107 @@ TABLE: dict[str, list[str]] = {
     "G11": ["ls-tree", "-z", "--full-tree", FULL, "--", ANY],
     "G12": ["cat-file", "blob", FULL],
 }
-G5_AS_THE_SPEC_WRITES_IT = ["diff-index", "--name-only", "-z", "--no-renames", "--ignore-submodules=dirty", FULL, "--"]
 OPENING = ["-c", "core.fsmonitor=", "-c", f"core.hooksPath={NULL}"]
+#: Row G5a's arguments as they are given, after the opening.
+G5A = ["config", "--name-only", "-z", "--get-regexp", FILTER_PATTERN]
 
 
 def matches(args: list[str], row: list[str]) -> bool:
     return len(args) == len(row) and all(re.fullmatch(pattern, arg, re.S) for pattern, arg in zip(row, args))
 
 
-def which_command(call: Mapping[str, Any]) -> str | None:
-    """The row of §4.5's table a recorded call is, or `None` for a call the table does not hold.
-    A read of tracked changes with `diff-index` answers "G5" whatever its other arguments: that
-    row is held back, and `test_dwn1_git_calls.py` holds such a call to the rule and to DWN1.56."""
+def driver_names(printed: Iterable[str]) -> list[str]:
+    """The drivers named by what G5a prints. Each name printed is `filter.<name>.<key>`, and
+    `<name>` is everything between the first dot and the last. Sorted, each once."""
+    return sorted({name[len("filter."):name.rindex(".")] for name in printed})
+
+
+def switched_off(names: Iterable[str]) -> list[str]:
+    """The settings G5 is given for these drivers: for each name once, the names sorted, its
+    `clean` emptied, its `process` emptied and its `required` made false, in that order."""
+    out: list[str] = []
+    for name in sorted(set(names)):
+        out += ["-c", f"filter.{name}.clean=", "-c", f"filter.{name}.process=", "-c", f"filter.{name}.required=false"]
+    return out
+
+
+def settings_given(rest: list[str]) -> tuple[list[str], list[str]] | None:
+    """A call's arguments after the opening, as the drivers its filter settings name and what
+    follows them. `None` when the settings are not whole threes in the order `switched_off`
+    gives, or name a driver twice or out of order, or name one whose name holds `=` (git cuts
+    `-c` at the first `=`, so such a setting reaches no driver)."""
+    names: list[str] = []
+    at = 0
+    while rest[at:at + 1] == ["-c"]:
+        three = rest[at:at + 6]
+        found = re.fullmatch(r"filter\.(.*)\.clean=", three[1], re.S) if len(three) == 6 else None
+        if found is None or "=" in found.group(1) or three != switched_off([found.group(1)]):
+            return None
+        names.append(found.group(1))
+        at += 6
+    if names != sorted(set(names)):
+        return None
+    return names, rest[at:]
+
+
+def which_row(call: Mapping[str, Any]) -> str | None:
+    """The row of §4.5's table a recorded call is, "G5a" among them, or `None` for a call the
+    table does not hold. G5 is `diff-index` as its row writes it, after filter settings that are
+    whole and in order (for no driver at all, none). No other row carries a setting. Whether the
+    settings name the folder's own drivers is `filters_broken`'s to say."""
     args = call["args"]
     if args[:4] != OPENING:
         return None
     rest = args[4:]
-    if rest[:1] == ["diff-index"]:
+    given = settings_given(rest)
+    if given is None:
+        return None
+    names, tail = given
+    if matches(tail, TABLE["G5"]):
         return "G5"
+    if names:
+        return None
     for name, row in TABLE.items():
-        if matches(rest, row):
+        if name != "G5" and matches(rest, row):
             return name
     return None
+
+
+def which_command(call: Mapping[str, Any]) -> str | None:
+    """The command of §4.5's twelve a recorded call is, or `None` for a call the table does not
+    hold. The read of tracked changes is two calls, G5a and then G5, and this answers "G5" for
+    both (Taylor's ruling 2 of 2026-11-20 on the filter fix): the tests frozen first name twelve
+    commands, and none of them changes. `which_row` tells the two apart."""
+    row = which_row(call)
+    return "G5" if row == "G5a" else row
+
+
+def filters_broken(world: World, calls: Iterable[Mapping[str, Any]]) -> list[str]:
+    """Everything about one ask's recorded calls that breaks §4.5's filter rule: a `diff-index`
+    that is not row G5; a G5 with no G5a run before it in the same folder; a G5 whose settings
+    are not exactly the folder's own drivers; a G5 run at all where a driver's name holds `=`;
+    and a filter setting given to any other command."""
+    out: list[str] = []
+    listed: set[str] = set()
+    for call in calls:
+        cwd, rest, row = os.path.realpath(call["cwd"]), call["args"][4:], which_row(call)
+        if row == "G5a":
+            listed.add(cwd)
+        elif "diff-index" in rest:
+            want = world.drivers(cwd)
+            given = settings_given(rest)
+            if row != "G5" or given is None:
+                out.append(f"a read of tracked changes that is not row G5: {rest}")
+            elif cwd not in listed:
+                out.append(f"G5 with no G5a before it in {cwd}")
+            elif any("=" in name for name in want):
+                out.append(f"G5 was run where a driver's name holds an equals sign: {want}")
+            elif given[0] != want:
+                out.append(f"G5 switched off {given[0]} where the folder's drivers are {want}")
+            listed.discard(cwd)
+        elif [a for a in rest if a.startswith("filter.")]:
+            out.append(f"a filter setting on another command: {rest}")
+    return out
 
 
 def rule_broken(call: Mapping[str, Any], roots: Iterable[Path]) -> list[str]:

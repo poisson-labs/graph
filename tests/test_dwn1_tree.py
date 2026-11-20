@@ -7,8 +7,9 @@ The changed paths are checked against an oracle that runs no git: the builder wr
 commit's files as it makes the commit, and the test compares them with the directory.
 
 Every repository here is built so that no index entry is "racily clean" (see `repos.py`): that
-is the state in which the spec's own command for tracked changes runs nothing. The other state is
-held back; see the session's log.
+is the state in which the spec's own command for tracked changes runs nothing. The other state
+was held back by Session A and is frozen since 2026-11-20 at the end of `test_dwn1_git_calls.py`,
+with rows G5 and G5a; see the session's log.
 
 Written by Session A; Session B changes none.
 """
@@ -155,7 +156,7 @@ def test_dwn1_17_a_renamed_file_gives_both_paths_whatever_the_user_s_rename_sett
     world.clear_calls()
     got = b.doc(b.ask(b.tree(), setup=solo.root / "poisson.toml"))
     assert unmatched(got, "solo") == {"docs/long.md", "docs/long-renamed.md", "docs/copied-to.md"} == solo.lower()
-    reads = [c["args"] for c in world.calls() if c["args"][4:5] in (["diff-index"], ["diff-tree"])]
+    reads = [c["args"] for c in world.calls() if "diff-index" in c["args"] or "diff-tree" in c["args"]]
     assert reads and all("--no-renames" in args for args in reads), "git is asked for no rename detection, so no setting and no threshold can decide (ruled item 6)"
 
 

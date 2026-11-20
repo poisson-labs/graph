@@ -17,25 +17,33 @@ rulings sections. The session's log is `log/dwn1-a/README.md` in the vault.
 them is an unmatched path, and GR1's walk lists it by name in `walk.input.unmatched_paths`. So a
 working-tree or pull-request test reads the exact set of paths from the answer itself.
 
-## Held back: §4.5's row G5
+## Rows G5 and G5a: held back by Session A, frozen 2026-11-20
 
-The session's git check found that `git diff-index`, run exactly as §4.5's row G5 writes it and
-under §4.5's rule, runs the repo's own clean filter on every tracked file whose recorded time is
-not earlier than the second its index was written (git 2.48.1 and Apple git 2.50.1). That is the
-state of any checkout right after a clone, a checkout, an add or a commit. The spec says the
-command starts no program of the repo's. It is put to Taylor as a yes/no; until it is ruled:
+The session's git check found that `git diff-index`, run exactly as §4.5's row G5 was first
+written and under §4.5's rule, runs the repo's own clean filter on every tracked file whose
+recorded time is not earlier than the second its index was written (every git tried, 2.24.0 to
+2.50.1). That is the state of any checkout right after a clone, a checkout, an add or a commit.
+Taylor ruled on 2026-11-20 that tracked changes are read with the repo's filters switched off
+for that one call, and the spec's §4.5 and DWN1.23 were revised:
 
-- `repos.py`'s table holds eleven rows. A `diff-index` call is named "G5" whatever its other
-  arguments, and is held to the rule (no shell, the environment, the two guards, the root as the
-  working folder, full ids), to DWN1.56 (`--ignore-submodules=dirty`, never git's own check inside
-  a submodule) and to `--name-only`, `-z` and `--no-renames`. It is not held to its row.
-- the builder dates every file it commits or stages in the past, with a new time on each pass,
-  so no index entry is racily clean. In that state the spec's commands run nothing, and the
-  tests that no planted program runs are frozen in that state.
-- the tests of the other state are not in the repository. They are in the vault, beside the
-  session's log, with what each does today.
-
-`G5_AS_THE_SPEC_WRITES_IT` in `repos.py` is the row, kept for the ruling's commit.
+- `repos.py`'s table holds thirteen rows. **G5a** lists the folder's filter drivers. **G5** is
+  `diff-index` as before, after `-c filter.<name>.clean= -c filter.<name>.process= -c
+  filter.<name>.required=false` for each driver, the names sorted, each once. `which_row` names
+  the row a call is. `which_command`, which the tests frozen first use, answers "G5" for both
+  calls, so those tests still name twelve commands and none of them changed (ruling 2 on the
+  filter fix). `filters_broken` holds one ask's calls to the rule: every G5 after a G5a in the
+  same folder, its settings exactly that folder's drivers, and no setting on any other command.
+- **A driver whose name holds `=`** cannot be switched off, because git cuts `-c` at the first
+  `=`. Where G5a names one, no G5 is run in that folder: `RepoError`, `git_failed`, for a repo
+  that is read, and a submodule's path counted as changed (ruling 1 on the filter fix).
+- the builder still dates every file it commits or stages in the past, with a new time on each
+  pass, so no index entry is racily clean, and the tests frozen first are in that state. The
+  tests of the other state are at the end of `test_dwn1_git_calls.py`. They build with
+  `racy=True` and then call `Repo.unsettle`, which dates the index file earlier than any file,
+  so every entry is racily clean whatever second the builder ran in. A control there shows the
+  state bites: row G5 as first written leaves the planted filter's mark.
+- `World.process_filter` plants a long-running filter process that works. `World.plant` is as
+  Session A left it, with a clean filter and no filter process.
 
 ## Readings the tests are frozen under
 
