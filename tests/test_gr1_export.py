@@ -50,7 +50,7 @@ def rich() -> tuple[Any, Any]:
     mod = M()
     m = mh.mod_map("lab")
     m = mod.merge(m, edges=[mh.edge_obj(mh.seen_edge("agent:lab", "service:front", "calls", count=3, by_caller=True)),
-                            mh.edge_obj(mh.seen_edge("service:front", "service:back", "calls", origin="partner", source="hud"))], nodes=[])
+                            mh.edge_obj(mh.seen_edge("service:front", "service:back", "calls", origin="partner", source="hub"))], nodes=[])
     m = mod.layer(m, runs=[mod.run_reach(m, **r) for r in mh.runs_of("lab")], observes=("tool",))
     m = mod.mark_stale(m, touched={"mono": [("services/ping.py", mh.at("2026-11-12T10:30:00Z"))]}, changed_at={})
     return m, mh.mod_walk(m, lab_walk_case())
@@ -659,9 +659,9 @@ def test_gr1_38_the_order_of_changed_items_nodes_edges_origins_citations_and_run
 def test_gr1_38_the_order_the_map_was_made_in_never_changes_a_walk_s_bytes() -> None:
     mod = M()
     args = mh.setup_args("lab")
-    seen = [mh.seen_edge("agent:lab", "service:front", "calls", count=3), mh.seen_edge("service:front", "service:back", "calls", origin="partner", source="hud"),
-            mh.seen_edge("agent:lab", "service:front", "calls", origin="partner", source="hud", count=2),    # the same edge, by a partner as well
-            mh.seen_edge("service:side", "service:tax", "calls", origin="partner", source="hud"), mh.seen_edge("service:tax", "service:deep", "calls")]
+    seen = [mh.seen_edge("agent:lab", "service:front", "calls", count=3), mh.seen_edge("service:front", "service:back", "calls", origin="partner", source="hub"),
+            mh.seen_edge("agent:lab", "service:front", "calls", origin="partner", source="hub", count=2),    # the same edge, by a partner as well
+            mh.seen_edge("service:side", "service:tax", "calls", origin="partner", source="hub"), mh.seen_edge("service:tax", "service:deep", "calls")]
     tax = mh.seen_node("service", "tax")
 
     def made(tables: Any, edges: list[dict[str, Any]], runs: list[dict[str, Any]], one_by_one: bool) -> Any:

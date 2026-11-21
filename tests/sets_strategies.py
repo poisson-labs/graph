@@ -32,7 +32,7 @@ from tests import sets_helpers as sh
 
 NODES = [sh.PRICING, sh.SEARCH, sh.PRICING_CONFIG]
 VERSIONS = ["v0", "v1", "v2", "v3"]
-SOURCES = ["git", "hud", "otel", "deploy"]
+SOURCES = ["git", "hub", "otel", "deploy"]
 GRID = list(range(-20, 95, 5))  # minutes from 14:00; the first before point is at 0
 WIDTH = timedelta(minutes=4)  # under half the quiet period, so no uncertainty crosses a whole set
 

@@ -24,7 +24,7 @@ from tests import map_strategies as gen
 from tests.map_helpers import M
 
 BAD = mh.read("bad/expect.json")
-B2 = mh.read("earlier-form/expect.json")
+EARLIER_FORM = mh.read("earlier-form/expect.json")
 GOOD = mh.read("bad/_good.toml")
 
 
@@ -588,14 +588,14 @@ def test_gr1_80_when_it_does_not_the_table_takes_any_free_name_which_is_the_agen
 # --- tables in the earlier form load unchanged --------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("name", sorted(B2))
+@pytest.mark.parametrize("name", sorted(EARLIER_FORM))
 def test_every_depends_table_of_the_earlier_form_fixtures_loads_unchanged(name: str) -> None:
     mod = M()
     m = mod.from_setup(**mh.args_of(mh.read(f"earlier-form/{name}"), granted=["cs-agents"]))
     d = mh.doc(m)
-    assert sorted(n["id"] for n in d["nodes"]) == B2[name]["nodes"]
-    assert sorted([e["dependent"], e["dependency"], e["relation"]] for e in d["edges"]) == B2[name]["edges"]
-    assert [[v.node, v.change_kind, v.source] for v in mod.versioned(m)] == B2[name]["versioned"]
+    assert sorted(n["id"] for n in d["nodes"]) == EARLIER_FORM[name]["nodes"]
+    assert sorted([e["dependent"], e["dependency"], e["relation"]] for e in d["edges"]) == EARLIER_FORM[name]["edges"]
+    assert [[v.node, v.change_kind, v.source] for v in mod.versioned(m)] == EARLIER_FORM[name]["versioned"]
     mh.same(d, ref.from_setup(**mh.args_of(mh.read(f"earlier-form/{name}"), granted=["cs-agents"])))
 
 

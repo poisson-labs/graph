@@ -243,7 +243,7 @@ def test_gr1_44_markers_in_span_facts_and_run_records_are_in_nothing_that_leaves
         spans += [mh.span(f"env{i}", "rates", trace=f"e{i}", environment=marker),                                        # as an environment
                   mh.span(marker, "rates", trace=marker),                                                                # as a span id and a trace id
                   mh.span(f"link{i}", "ledger-worker", trace=f"l{i}", kind="CONSUMER", operation="process", links=[[marker, marker]])]
-    for origin, source in (("trace", "trace"), ("partner", "hud")):
+    for origin, source in (("trace", "trace"), ("partner", "hub")):
         m = mod.edges_from_spans(m, spans=[mh.span_obj(s) for s in spans], origin=origin, source=source)
     runs = [mod.run_reach(m, scenario=marker, at=mh.at(T), tools=[*ALL, "refund_quote"]) for marker in ALL]
     runs += [mod.run_reach(m, scenario="refund", at=mh.at(T), tools=list(ALL))]

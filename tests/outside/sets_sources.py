@@ -1,7 +1,7 @@
 """Two scripted sources for the change sets' acceptance test (CS4.52), written in the test tree.
 
 Each is the kit's `ScriptedSource`, found by its import path the way a product would find an
-adapter. Neither is a partner's: no Hud, Datadog, Sentry or LaunchDarkly module is involved.
+adapter. Neither is a partner's: no Datadog, Sentry or LaunchDarkly module is involved.
 The names say what each stands for, nothing more.
 """
 

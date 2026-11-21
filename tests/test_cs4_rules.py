@@ -76,8 +76,8 @@ def test_cs4_18_applied_rolled_back_and_applied_again_is_one_candidate_not_rolle
 def test_cs4_18_the_second_application_by_another_source_also_breaks_the_run() -> None:
     b_git = ch("A", "B", 5, source="git")
     a_git = ch("B", "A", 10, source="git")
-    b_hud = ch("A", "B", 15, source="hud")
-    made = sh.build([b_hud, a_git, b_git], before=sh.before_point({PRICING: "A"}))
+    b_hub = ch("A", "B", 15, source="hub")
+    made = sh.build([b_hub, a_git, b_git], before=sh.before_point({PRICING: "A"}))
     (candidate,) = made.candidates
     assert candidate.versions == ("B", "A")
     assert candidate.after == "B"
@@ -92,8 +92,8 @@ def test_cs4_02_several_changes_to_one_node_are_one_candidate(name: str) -> None
 
 
 def test_cs4_02_no_set_has_two_candidates_for_one_node() -> None:
-    changes = [ch("v0", "v1", 5), ch("v1", "v2", 10, source="hud"), ch("v2", "v3", 15, source="otel"),
-               ch("s0", "s1", 6, node=SEARCH), ch("s1", "s2", 9, node=SEARCH, source="hud")]
+    changes = [ch("v0", "v1", 5), ch("v1", "v2", 10, source="hub"), ch("v2", "v3", 15, source="otel"),
+               ch("s0", "s1", 6, node=SEARCH), ch("s1", "s2", 9, node=SEARCH, source="hub")]
     made = sh.build(changes, before=sh.before_point({PRICING: "v0"}))
     assert len(nodes(made.candidates)) == len(set(nodes(made.candidates))) == 2
 
@@ -260,11 +260,11 @@ def test_cs4_28_held_changes_are_in_order_of_time_then_key() -> None:
 
 def test_cs4_28_conflicts_are_in_order_of_key_then_field() -> None:
     reports = [
-        ch("v0", "v1", 5, source="git"), ch("v9", "v1", 5, source="hud"),
-        ch("s0", "s1", 6, node=SEARCH, source="git"), ch("s7", "s1", 6, node=SEARCH, source="hud"),
+        ch("v0", "v1", 5, source="git"), ch("v9", "v1", 5, source="hub"),
+        ch("s0", "s1", 6, node=SEARCH, source="git"), ch("s7", "s1", 6, node=SEARCH, source="hub"),
         sh.h.change(service="pricing", before="v1", after="v2", source="git", id="g2", when=at(8),
                     scope=pu.Scope(fraction=0.5, random=True)),
-        sh.h.change(service="pricing", before="v8", after="v2", source="hud", id="h2", when=at(8),
+        sh.h.change(service="pricing", before="v8", after="v2", source="hub", id="h2", when=at(8),
                     scope=pu.Scope(fraction=0.25, random=False)),
     ]
     made = sh.build(reports)
@@ -276,8 +276,8 @@ def test_cs4_28_conflicts_are_in_order_of_key_then_field() -> None:
 
 
 def test_cs4_28_a_set_carries_only_the_conflicts_of_the_changes_it_lists() -> None:
-    inside = [ch("v0", "v1", 5, source="git"), ch("v9", "v1", 5, source="hud")]
-    elsewhere = [ch("s0", "s1", 50, node=SEARCH, source="git"), ch("s7", "s1", 50, node=SEARCH, source="hud")]
+    inside = [ch("v0", "v1", 5, source="git"), ch("v9", "v1", 5, source="hub")]
+    elsewhere = [ch("s0", "s1", 50, node=SEARCH, source="git"), ch("s7", "s1", 50, node=SEARCH, source="hub")]
     made = sh.build(inside + elsewhere)
     assert {c.key for c in made.conflicts} == {inside[0].key}
 

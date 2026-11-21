@@ -53,7 +53,7 @@ MINUTE = 60
 #: Each case: `lookback_s`; the deployments before the interval as (commit, made, first status,
 #: success), in seconds after the suite's zero; the interval and the success inside it (`c3`), in
 #: seconds; and the commit `before` must be, or None.
-F1_CASES: dict[str, dict[str, Any]] = {
+SLOW_CASES: dict[str, dict[str, Any]] = {
     # Cases where a source that ignores how long a deployment took takes the slow one.
     "a-lone-slow-deployment": {
         "lookback_s": 10 * MINUTE, "before": [(2, 20 * MINUTE, 20 * MINUTE, 60 * MINUTE)],
@@ -92,8 +92,8 @@ F1_CASES: dict[str, dict[str, Any]] = {
 }
 
 
-def _f1(tmp_path: Path, name: str) -> tuple[list[dict[str, Any]], dict[str, list[gh.Deployment]], gh.Deployment, list[str]]:
-    case = F1_CASES[name]
+def _slow_case(tmp_path: Path, name: str) -> tuple[list[dict[str, Any]], dict[str, list[gh.Deployment]], gh.Deployment, list[str]]:
+    case = SLOW_CASES[name]
     r, commits = cases2.clone_with(tmp_path, 5)
     zero = oh.at(0)
     ids = Ids()
@@ -110,10 +110,10 @@ def _f1(tmp_path: Path, name: str) -> tuple[list[dict[str, Any]], dict[str, list
     return [cases2.registered(r, cases2.PROD)], repos, inside, commits
 
 
-@pytest.mark.parametrize("name", sorted(F1_CASES))
+@pytest.mark.parametrize("name", sorted(SLOW_CASES))
 def test_slow_deployment_a_deployment_that_took_longer_than_lookback_to_succeed_is_never_before(name: str, local: list[str], tmp_path: Path) -> None:
-    case = F1_CASES[name]
-    registry, repos, inside, commits = _f1(tmp_path, name)
+    case = SLOW_CASES[name]
+    registry, repos, inside, commits = _slow_case(tmp_path, name)
     since, until = (oh.at(0, t) + o3.SHIFT for t in case["interval"])
     expected = None if case["expected"] is None else commits[case["expected"]]
     with gh.FakeGitHub(repos) as fake:

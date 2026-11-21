@@ -35,7 +35,7 @@ DEPLOYS = [
 IMAGES = {"aaa1": "registry/pricing:aaa1", "bbb2": "registry/pricing:bbb2", "ddd4": "registry/search:ddd4"}
 VERDICTS = {"bbb2": "Stable"}
 
-PARTNERS = ("hud", "hud_sdk", "ddtrace", "datadog", "sentry_sdk", "ldclient", "launchdarkly")
+PARTNERS = ("ddtrace", "datadog", "sentry_sdk", "ldclient", "launchdarkly")
 ROOT = Path(__file__).resolve().parent.parent
 
 #: Run in a fresh interpreter: the whole path, then the name of every module it loaded that is a
@@ -186,7 +186,7 @@ def whole_path() -> None:
 
 
 def test_cs1_40_the_acceptance_needs_no_partner_s_module() -> None:
-    # The acceptance runs with no Hud, Datadog, Sentry or LaunchDarkly module installed.
+    # The acceptance runs with no Datadog, Sentry or LaunchDarkly module installed.
     # The whole path above, run in a fresh interpreter, may not
     # pull one in, nor any adapter. What an earlier test of this run loaded cannot reach it.
     done = subprocess.run(

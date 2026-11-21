@@ -332,7 +332,7 @@ def test_cs1_47_check_3_fails_a_poll_that_returns_what_it_should_not(wrong: str)
         bad: Any = {
             "outside-the-window": lambda: h.change(id="bad", after="late", when=until),
             "a-kind-it-did-not-declare": lambda: h.change(id="bad", kind="prompt", when=since),
-            "another-source-s-name": lambda: h.change(source="hud", id="bad", when=since),
+            "another-source-s-name": lambda: h.change(source="hub", id="bad", when=since),
             "two-sightings": lambda: h.change(sightings=(h.sighting(id="bad", when=since), h.sighting(id="bad2", when=since))),
             "not-a-change": lambda: {"service": "pricing"},
         }[wrong]()

@@ -877,7 +877,7 @@ def test_gr1_65_folding_is_by_the_items_placed_with_that_change_kind() -> None:
 def test_changed_from_changes_gives_one_record_per_change_with_its_service_kind_environment_key_and_sighting_ids() -> None:
     mod = M()
     one = sh.ch("v0", "v1", 5, source="git", id="mv-b")
-    joined = pu.join([sh.ch("v1", "v2", 9, source="git", id="mv-z"), sh.ch("v1", "v2", 9, source="hud", id="dep-a")]).changes[0]
+    joined = pu.join([sh.ch("v1", "v2", 9, source="git", id="mv-z"), sh.ch("v1", "v2", 9, source="hub", id="dep-a")]).changes[0]
     staging = sh.ch("s0", "s1", 7, node=("search", "config"), environment="staging", id="mv-s")
     got = mod.changed_from_changes([one, joined, staging])
     assert isinstance(got, tuple) and len(got) == 3

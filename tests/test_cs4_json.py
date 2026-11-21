@@ -27,8 +27,8 @@ def rich() -> Any:
     """A set with a candidate, a rolled-back node, a held change, gaps, refusals and a conflict."""
     changes = [
         ch("v0", "v1", 5, source="git", pinnable=("before", "after")),
-        ch("v9", "v1", 5, source="hud", evidence=STABLE()),  # disagrees on before: a conflict
-        ch("v1", "v2", 12, source="hud", evidence=STABLE()),
+        ch("v9", "v1", 5, source="hub", evidence=STABLE()),  # disagrees on before: a conflict
+        ch("v1", "v2", 12, source="hub", evidence=STABLE()),
         ch("s0", "s1", 6, node=SEARCH), ch("s1", "s0", 9, node=SEARCH),
         # held across the close, and carrying a finding, so CS4.49's test sees a `public` that
         # leaves a held change's findings in
@@ -38,8 +38,8 @@ def rich() -> Any:
         changes,
         before=sh.before_point({PRICING: "v0", SEARCH: "s0"}, ref_="run-0412"),
         close=S().Close(at=sh.C0, by="quiet", quiet=sh.QUIET, longest_wait=sh.LONGEST),
-        intakes=[sh.intake("git", covered=(at(-5), at(20))), sh.intake("hud", error="the source raised", refused=["bad"])],
-        sources=[sh.source_info("git"), sh.source_info("hud")],
+        intakes=[sh.intake("git", covered=(at(-5), at(20))), sh.intake("hub", error="the source raised", refused=["bad"])],
+        sources=[sh.source_info("git"), sh.source_info("hub")],
     )
 
 
@@ -117,8 +117,8 @@ def test_cs4_46_the_id_ignores_intakes_sources_and_evidence(inputs: dict[str, An
     plain = generated(inputs)
     heard = sh.build(
         inputs["changes"], before=sh.before_point(inputs["measured"]), close=sh.by_measurement(inputs["close_at"]),
-        width=gen.WIDTH, intakes=[sh.intake("git", covered=(sh.B0, inputs["close_at"])), sh.intake("hud", error="x", refused=["r"])],
-        sources=[sh.source_info("git"), sh.source_info("hud"), sh.source_info("otel", modes=("push",))],
+        width=gen.WIDTH, intakes=[sh.intake("git", covered=(sh.B0, inputs["close_at"])), sh.intake("hub", error="x", refused=["r"])],
+        sources=[sh.source_info("git"), sh.source_info("hub"), sh.source_info("otel", modes=("push",))],
     )
     judged = [
         pu.Change(service=c.service, kind=c.kind, environment=c.environment, before=c.before, after=c.after,
@@ -133,7 +133,7 @@ def test_cs4_46_the_id_ignores_intakes_sources_and_evidence(inputs: dict[str, An
 
 def test_cs4_46_an_added_sighting_that_moves_no_step_keeps_the_id() -> None:
     base = [ch("v0", "v1", 5, source="git"), ch("v1", "v2", 12)]
-    again = ch("v0", "v1", 7, source="hud", precision="minute")
+    again = ch("v0", "v1", 7, source="hub", precision="minute")
     a = sh.build(base, before=sh.before_point({PRICING: "v0"}))
     b = sh.build([*base, again], before=sh.before_point({PRICING: "v0"}))
     assert a.candidates[0].sources != b.candidates[0].sources

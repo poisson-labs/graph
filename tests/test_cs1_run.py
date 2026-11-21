@@ -233,7 +233,7 @@ def unwanted() -> dict[str, tuple[dict[str, Any], Any]]:
         ),
         "a-sighting-naming-another-source": (
             {},
-            h.change(source="hud", id="bad"),
+            h.change(source="hub", id="bad"),
         ),
         "exact-from-a-source-that-declared-minute": (
             {"precision": "minute"},
@@ -340,7 +340,7 @@ def test_cs1_25_every_bad_change_is_refused_and_every_good_one_kept() -> None:
     first, second = good_pair({"precision": "minute"})
     bad = [
         h.change(kind="prompt", id="bad1", precision="minute"),
-        h.change(source="hud", id="bad2", precision="minute"),
+        h.change(source="hub", id="bad2", precision="minute"),
         h.change(precision="exact", id="bad3"),
         h.change(evidence=stable(), id="bad4", precision="minute"),
         h.change(pinnable={"after"}, id="bad5", precision="minute"),
@@ -401,7 +401,7 @@ def test_cs1_26_a_poll_that_returned_a_refused_record_still_covers_its_interval(
     # The call worked, and the refusal is listed beside what was kept, so the
     # layer above can see both that the interval was heard and that one record in it was not taken.
     kept = h.change(after="g1", id="good1", when=h.at(-5))
-    unwanted = h.change(source="hud", id="bad")
+    unwanted = h.change(source="hub", id="bad")
     intake = h.run_poll(h.load("Fake", poll=[unwanted, kept]), since=SINCE, until=UNTIL)
     assert intake.error is None
     assert len(intake.refused) == 1
@@ -481,9 +481,9 @@ def received(headers: Mapping[str, str], body: bytes) -> tuple[Any, Any, Any]:
 
 
 def test_cs1_28_header_lookup_ignores_case() -> None:
-    headers, _, _ = received({"X-Hud-Signature": "sha256=abc", "content-type": "application/json"}, b"{}")
+    headers, _, _ = received({"X-Hub-Signature": "sha256=abc", "content-type": "application/json"}, b"{}")
     assert isinstance(headers, Mapping)
-    for name in ("X-Hud-Signature", "x-hud-signature", "X-HUD-SIGNATURE", "x-HuD-sIgNaTuRe"):
+    for name in ("X-Hub-Signature", "x-hub-signature", "X-HUB-SIGNATURE", "x-HuB-sIgNaTuRe"):
         assert headers[name] == "sha256=abc"
         assert headers.get(name) == "sha256=abc"
         assert name in headers
@@ -496,18 +496,18 @@ def test_cs1_28_header_lookup_ignores_case() -> None:
 
 
 def test_cs1_28_headers_are_read_only() -> None:
-    given = {"X-Hud-Signature": "sha256=abc"}
+    given = {"X-Hub-Signature": "sha256=abc"}
     headers, _, _ = received(given, b"{}")
     with pytest.raises((TypeError, AttributeError)):
-        headers["X-Hud-Signature"] = "forged"
+        headers["X-Hub-Signature"] = "forged"
     with pytest.raises((TypeError, AttributeError)):
         headers["X-New"] = "added"
     with pytest.raises((TypeError, AttributeError)):
-        del headers["X-Hud-Signature"]
+        del headers["X-Hub-Signature"]
     for method in ("pop", "clear", "update", "setdefault", "popitem"):
         assert not hasattr(headers, method)
-    assert headers["x-hud-signature"] == "sha256=abc"
-    assert given == {"X-Hud-Signature": "sha256=abc"}
+    assert headers["x-hub-signature"] == "sha256=abc"
+    assert given == {"X-Hub-Signature": "sha256=abc"}
 
 
 @pytest.mark.parametrize(

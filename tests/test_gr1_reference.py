@@ -23,7 +23,7 @@ from tests import map_strategies as gen
 
 PLATFORM_WALKS = {c["id"]: c for c in mh.read("platform/walks.json")}
 BAD = mh.read("bad/expect.json")
-B2 = mh.read("earlier-form/expect.json")
+EARLIER_FORM = mh.read("earlier-form/expect.json")
 
 
 WALKS = {f"{example}-{case['id']}": (example, case) for example, case in mh.walk_cases()}
@@ -140,12 +140,12 @@ def test_reference_refuses_every_declaration_that_must_be_refused(name: str) -> 
             assert getattr(refused.value, what) == BAD[name][what]
 
 
-@pytest.mark.parametrize("name", sorted(B2))
+@pytest.mark.parametrize("name", sorted(EARLIER_FORM))
 def test_reference_loads_every_table_the_earlier_form_fixtures_hold(name: str) -> None:
     m = ref.from_setup(**mh.args_of(mh.read(f"earlier-form/{name}"), granted=["cs-agents"]))
-    assert sorted(n["id"] for n in m["nodes"]) == B2[name]["nodes"]
-    assert sorted([e["dependent"], e["dependency"], e["relation"]] for e in m["edges"]) == B2[name]["edges"]
-    assert [[v["node"], v["change_kind"], v["source"]] for v in ref.versioned(m)] == B2[name]["versioned"]
+    assert sorted(n["id"] for n in m["nodes"]) == EARLIER_FORM[name]["nodes"]
+    assert sorted([e["dependent"], e["dependency"], e["relation"]] for e in m["edges"]) == EARLIER_FORM[name]["edges"]
+    assert [[v["node"], v["change_kind"], v["source"]] for v in ref.versioned(m)] == EARLIER_FORM[name]["versioned"]
 
 
 # --- the public forms and the receipts --------------------------------------------------------------------

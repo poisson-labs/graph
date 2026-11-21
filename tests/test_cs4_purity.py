@@ -44,14 +44,14 @@ assert datetime.datetime.__module__ in ("datetime", "_pydatetime"), datetime.dat
 
 changes = [
     ch("v0", "v1", -10), ch("v1", "v2", -5),            # late, after the anchor
-    ch("v2", "v3", 5, source="hud"), approx("v3", "v4", 14), ch("v4", "v5", 15),
+    ch("v2", "v3", 5, source="hub"), approx("v3", "v4", 14), ch("v4", "v5", 15),
     ch("s0", "s1", 10, node=SEARCH), ch("s0", "s2", 10, node=SEARCH),   # a tie, held
     approx("c0", "c1", 29, node=sh.PRICING_CONFIG),     # straddles the close
     ch("v0", "v1", 7, environment="staging"),
 ]
 before = sh.before_point({PRICING: "v1", SEARCH: "s0"})
-intakes = [sh.intake("git", covered=(at(-5), at(20))), sh.intake("hud", error="the source raised", refused=["one"])]
-sources = [sh.source_info("git"), sh.source_info("hud"), sh.source_info("otel", modes=("push",))]
+intakes = [sh.intake("git", covered=(at(-5), at(20))), sh.intake("hub", error="the source raised", refused=["one"])]
+sources = [sh.source_info("git"), sh.source_info("hub"), sh.source_info("otel", modes=("push",))]
 
 
 def everything():

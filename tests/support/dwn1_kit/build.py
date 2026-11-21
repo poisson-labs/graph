@@ -199,7 +199,7 @@ def stored_map(*, public: bool = False) -> str:
     m = mh.mod_map("platform")
     m = g.merge(m, edges=[
         mh.edge_obj(mh.seen_edge("service:tools-svc", "service:orders", "calls", count=4)),
-        mh.edge_obj(mh.seen_edge("service:orders", "service:rates", "calls", origin="partner", source="hud", count=2)),
+        mh.edge_obj(mh.seen_edge("service:orders", "service:rates", "calls", origin="partner", source="hub", count=2)),
     ], nodes=[])
     m = g.mark_stale(m, touched={"platform": [("services/tools/rates_client.py", at("2026-11-12T10:30:00Z"))]}, changed_at={})
     return g.to_json(g.public_map(m) if public else m)

@@ -230,7 +230,7 @@ def test_gr1_36_adding_an_edge_never_removes_a_downstream_node_and_never_turns_r
     if not possible:
         return
     a, b, relation = data.draw(st.sampled_from(possible))
-    more = mod.mark_stale(mod.merge(m, edges=[mh.edge_obj(mh.seen_edge(a, b, relation, origin="partner", source="hud"))], nodes=[]),
+    more = mod.mark_stale(mod.merge(m, edges=[mh.edge_obj(mh.seen_edge(a, b, relation, origin="partner", source="hub"))], nodes=[]),
                           touched=world["touched"], changed_at=world["changed_at"])
     before, after = mh.doc(gen.mod_walk(m, world)), mh.doc(gen.mod_walk(more, world))
     assert {x["node"] for x in before["downstream"]} <= {x["node"] for x in after["downstream"]}

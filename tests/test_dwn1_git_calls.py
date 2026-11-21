@@ -492,7 +492,7 @@ def _small(world: r.World, name: str, attributes: str, *, sub: str | None = None
     return repo
 
 
-def _as_first_written(world: r.World, root: Path, commit: str, *settings: str) -> int:
+def _plain_diff_index(world: r.World, root: Path, commit: str, *settings: str) -> int:
     """Run row G5 with the real git under the git-environment rule, with these settings and no other."""
     env = {**world.env(), **r.SET, "GIT_CEILING_DIRECTORIES": str(Path(root).parent), "GIT_CONFIG_GLOBAL": os.environ.get("GIT_CONFIG_GLOBAL", os.devnull)}
     done = subprocess.run([world.real, *r.OPENING, *settings, *G5_TAIL, commit, "--"], cwd=root, env=env, capture_output=True, stdin=subprocess.DEVNULL)
@@ -514,13 +514,13 @@ def test_the_clean_filter_does_run_in_a_checkout_that_was_just_written_when_g5_i
     it runs nothing; with `required` left true git gives no answer."""
     solo = _just_written(world)
     inner = solo.subs["vendor/clean"]
-    assert _as_first_written(world, solo.root, solo.id("base")) == 0 and "solo-clean" in world.marks()
-    assert inner.head is not None and _as_first_written(world, inner.root, inner.head) == 0 and "solo-vendor-clean-clean" in world.marks()
+    assert _plain_diff_index(world, solo.root, solo.id("base")) == 0 and "solo-clean" in world.marks()
+    assert inner.head is not None and _plain_diff_index(world, inner.root, inner.head) == 0 and "solo-vendor-clean-clean" in world.marks()
     world.clear_marks()
     assert world.drivers(solo.root) == ["spy"] == world.drivers(inner.root)
-    assert _as_first_written(world, solo.root, solo.id("base"), *SPY_OFF) == 0 and _as_first_written(world, inner.root, inner.head, *SPY_OFF) == 0
+    assert _plain_diff_index(world, solo.root, solo.id("base"), *SPY_OFF) == 0 and _plain_diff_index(world, inner.root, inner.head, *SPY_OFF) == 0
     assert world.marks() == []
-    assert _as_first_written(world, solo.root, solo.id("base"), *SPY_OFF[:4]) != 0, "with required left true git stops"
+    assert _plain_diff_index(world, solo.root, solo.id("base"), *SPY_OFF[:4]) != 0, "with required left true git stops"
     assert world.marks() == []
 
 
@@ -607,10 +607,10 @@ def test_dwn1_23_no_long_running_filter_process_is_started_in_a_checkout_that_wa
         repo.config(key, value)
     (repo.root / "agent/main.py").write_text("main = 2\n")
     repo.unsettle()
-    _as_first_written(world, repo.root, repo.id("base"))
+    _plain_diff_index(world, repo.root, repo.id("base"))
     assert world.marks() == ["both-process", "proc-process"], "the control: as first written, G5 starts both filter processes"
     world.clear_marks()
-    _as_first_written(world, repo.root, repo.id("base"), "-c", "filter.proc.clean=", "-c", "filter.proc.required=false", "-c", "filter.both.clean=", "-c", "filter.both.required=false")
+    _plain_diff_index(world, repo.root, repo.id("base"), "-c", "filter.proc.clean=", "-c", "filter.proc.required=false", "-c", "filter.both.clean=", "-c", "filter.both.required=false")
     assert world.marks() == ["both-process", "proc-process"], "the control: with `process` left out of the settings both are still started"
     world.clear_marks()
     world.clear_calls()
@@ -640,10 +640,10 @@ def test_dwn1_23_every_driver_is_switched_off_wherever_it_is_named_and_whatever_
     repo.unsettle()
     names = ["Cap", "a.b", "inc", "lfs", "only", "spy", "spü"]
     assert world.drivers(repo.root) == names
-    _as_first_written(world, repo.root, repo.id("base"))
+    _plain_diff_index(world, repo.root, repo.id("base"))
     assert world.marks() == ["Cap-clean", "a.b-clean", "inc-clean", "lfs-process", "spy-clean"], "the control: as first written, G5 runs every one a file asks for"
     world.clear_marks()
-    _as_first_written(world, repo.root, repo.id("base"), *r.switched_off([n for n in names if n != "inc"]))
+    _plain_diff_index(world, repo.root, repo.id("base"), *r.switched_off([n for n in names if n != "inc"]))
     assert world.marks() == ["inc-clean"], "the control: one driver missed is one filter run"
     world.clear_marks()
     world.clear_calls()
@@ -687,7 +687,7 @@ def test_a_driver_whose_name_holds_an_equals_sign_does_run_though_g5_is_given_it
     repo = _equals(world, "solo", key)
     repo.unsettle()
     assert world.drivers(repo.root) == ["a=b"]
-    _as_first_written(world, repo.root, repo.id("base"), *EQUALS_OFF)
+    _plain_diff_index(world, repo.root, repo.id("base"), *EQUALS_OFF)
     assert world.marks() == ["solo-equals"]
 
 
@@ -737,7 +737,7 @@ def test_dwn1_56_23_a_submodule_with_such_a_driver_has_its_path_counted_as_chang
     home.config("filter.spy.clean", world.marker("home-clean", True))
     home.unsettle()
     assert inner.head is not None
-    _as_first_written(world, inner.root, inner.head, *EQUALS_OFF)
+    _plain_diff_index(world, inner.root, inner.head, *EQUALS_OFF)
     assert world.marks() == ["inner-equals"], "the control: inside the submodule the driver runs though it is given the settings"
     world.clear_marks()
     world.clear_calls()

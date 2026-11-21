@@ -208,7 +208,7 @@ def test_cs2_07_after_an_import_and_a_call_only_the_standard_library_and_our_own
 def test_cs2_07_no_partner_s_module_is_needed_or_looked_for(which: str, tmp_path: Path) -> None:
     seen = probed(which, tmp_path)
     assert seen["looked_for"] == []
-    partners = ("hud", "datadog", "ddtrace", "sentry", "ldclient", "launchdarkly")
+    partners = ("hub", "datadog", "ddtrace", "sentry", "ldclient", "launchdarkly")
     assert [name for name in seen["after_calls"] if top(name).lower().startswith(partners)] == []
 
 

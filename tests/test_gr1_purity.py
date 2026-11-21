@@ -53,7 +53,7 @@ RUNS = mh.runs_of("platform")
 SPANS = [mh.span_obj(s) for s in mh.read("platform/spans.json")]
 CASES = mh.read("platform/walks.json")
 MEASURED = mh.measured(*(tuple(pair) for pair in mh.read("platform/pin.json")["measured"]))
-SEEN = [mh.edge_obj(mh.seen_edge("agent:support-flow", "service:orders", "calls", origin="partner", source="hud")),
+SEEN = [mh.edge_obj(mh.seen_edge("agent:support-flow", "service:orders", "calls", origin="partner", source="hub")),
         mh.edge_obj(mh.seen_edge("service:rates", "service:fx", "calls"))]
 FX = [mh.node_obj(mh.seen_node("service", "fx"))]
 TOUCHED = {"platform": [("services/tools/rates_client.py", mh.at("2026-11-12T10:30:00Z"))]}
@@ -257,7 +257,7 @@ sys.path.insert(0, ROOT)
 
 class NoAdapterAndNoPartner:
     # as on a machine where no adapter and no partner's module is installed
-    blocked = ("poisson_upstream_", "hud", "ddtrace", "datadog", "sentry_sdk", "ldclient", "launchdarkly", "opentelemetry")
+    blocked = ("poisson_upstream_", "hub", "ddtrace", "datadog", "sentry_sdk", "ldclient", "launchdarkly", "opentelemetry")
 
     def find_spec(self, name, path=None, target=None):
         if name.startswith(self.blocked):

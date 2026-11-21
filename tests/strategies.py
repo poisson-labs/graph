@@ -154,7 +154,7 @@ POOL = {
     "after": ["h1", "h2"],
 }
 BEFORES = [None, "h0", "h9"]
-SOURCES = ["git", "hud", "otel"]
+SOURCES = ["git", "hub", "otel"]
 IDS = ["e1", "e2"]
 #: Two of the four are the same instant, so sightings tie on time.
 TIMES = [h.T0, h.T0 + timedelta(minutes=1), h.T0 + timedelta(minutes=1), h.T0 + timedelta(seconds=90)]
@@ -164,8 +164,8 @@ TIMES = [h.T0, h.T0 + timedelta(minutes=1), h.T0 + timedelta(minutes=1), h.T0 + 
 #: evidence only has its own tests in tests/test_cs1_join.py
 #: (`test_cs1_32_*evidence*`); the generated lists leave that case to them.
 JUDGED = {
-    ("hud", "e1"): ("Stable", {"checks": 3}),
-    ("hud", "e2"): ("Failing", {"findings": [{"rule": "latency", "p95": 1.5}], "note": PROMPT_MARKER}),
+    ("hub", "e1"): ("Stable", {"checks": 3}),
+    ("hub", "e2"): ("Failing", {"findings": [{"rule": "latency", "p95": 1.5}], "note": PROMPT_MARKER}),
 }
 
 
@@ -258,9 +258,9 @@ def tying_on_time() -> list[Any]:
         scope=(1.0, None), pin_before=False, pin_after=True, when=h.T0, precision="minute",
     )
     return [
-        report(**base, source="hud", id="e2"),
+        report(**base, source="hub", id="e2"),
         report(**base, source="git", id="e1"),
-        report(**base, source="hud", id="e1"),
+        report(**base, source="hub", id="e1"),
         report(**{**base, "after": "h2"}, source="git", id="e1"),
     ]
 

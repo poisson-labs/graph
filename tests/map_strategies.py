@@ -35,7 +35,7 @@ SHORT = {"agent": "ag", "service": "sv", "job": "jb", "channel": "ch", "shared":
          "model": "mo", "prompt": "pr"}
 TOOLS = ("t0", "t1", "t2", "t3", "t4", "look up order")
 SCENARIOS = ("sc0", "sc1", "sc2", "sc3", "sc4", "sc5", "sc6", "refund request")
-SOURCES = {"trace": ("trace", "otel"), "partner": ("hud", "datadog")}
+SOURCES = {"trace": ("trace", "otel"), "partner": ("hub", "datadog")}
 
 
 def examples(n: int) -> settings:

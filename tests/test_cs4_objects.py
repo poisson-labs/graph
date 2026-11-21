@@ -50,7 +50,7 @@ def a_set() -> Any:
     return sh.build(
         [ch("v0", "v1", 5), sh.approx("v1", "v2", 29)],
         before=sh.before_point({sh.PRICING: "v0"}),
-        sources=[sh.source_info("hud")],
+        sources=[sh.source_info("hub")],
     )
 
 
@@ -365,7 +365,7 @@ def test_cs4_14_build_refuses_what_is_not_an_intake() -> None:
 
 def test_cs4_14_build_refuses_what_is_not_a_source_info() -> None:
     with pytest.raises(TypeError):
-        sh.build([ch("v0", "v1", 5)], sources=[sh.source_info("git"), "hud"])
+        sh.build([ch("v0", "v1", 5)], sources=[sh.source_info("git"), "hub"])
 
 
 def test_cs4_14_a_change_that_is_not_one_is_refused_from_a_generator_too() -> None:

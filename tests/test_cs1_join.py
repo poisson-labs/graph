@@ -66,8 +66,8 @@ def test_cs1_32_many_copies_of_the_same_event_still_give_one_record() -> None:
     ],
 )
 def test_cs1_32_of_two_differing_copies_the_one_that_sorts_first_is_kept(kept: Any, dropped: Any) -> None:
-    first = h.change(source="hud", id="d1", **kept)
-    second = h.change(source="hud", id="d1", **dropped)
+    first = h.change(source="hub", id="d1", **kept)
+    second = h.change(source="hub", id="d1", **dropped)
     for given_order in ([first, second], [second, first]):
         result = only(pu.join(given_order))
         assert result.sightings == first.sightings
@@ -75,8 +75,8 @@ def test_cs1_32_of_two_differing_copies_the_one_that_sorts_first_is_kept(kept: A
 
 
 def test_cs1_32_the_kept_copy_keeps_its_own_evidence() -> None:
-    early = h.change(source="hud", id="d1", when=h.at(1), evidence=pu.Evidence(word="Monitoring", detail={}))
-    late = h.change(source="hud", id="d1", when=h.at(4), evidence=STABLE())
+    early = h.change(source="hub", id="d1", when=h.at(1), evidence=pu.Evidence(word="Monitoring", detail={}))
+    late = h.change(source="hub", id="d1", when=h.at(4), evidence=STABLE())
     for given_order in ([early, late], [late, early]):
         result = only(pu.join(given_order))
         assert len(result.sightings) == 1
@@ -90,10 +90,10 @@ def test_cs1_32_the_kept_copy_keeps_its_own_evidence() -> None:
 
 def copies_differing_only_in_evidence() -> list[Any]:
     return [
-        h.change(source="hud", id="d1", evidence=None),
-        h.change(source="hud", id="d1", evidence=pu.Evidence(word="Stable", detail={})),
-        h.change(source="hud", id="d1", evidence=pu.Evidence(word="Monitoring", detail={"checks": 2})),
-        h.change(source="hud", id="d1", evidence=pu.Evidence(word="Monitoring", detail={"checks": 1})),
+        h.change(source="hub", id="d1", evidence=None),
+        h.change(source="hub", id="d1", evidence=pu.Evidence(word="Stable", detail={})),
+        h.change(source="hub", id="d1", evidence=pu.Evidence(word="Monitoring", detail={"checks": 2})),
+        h.change(source="hub", id="d1", evidence=pu.Evidence(word="Monitoring", detail={"checks": 1})),
     ]
 
 
@@ -123,30 +123,30 @@ def test_cs1_32_which_copy_s_evidence_is_kept_never_depends_on_the_order_heard()
 
 
 def test_cs1_32_time_and_precision_still_come_before_evidence() -> None:
-    earlier_unjudged = h.change(source="hud", id="d1", when=h.at(-1), evidence=None)
-    later_judged = h.change(source="hud", id="d1", when=h.at(1), evidence=pu.Evidence(word="Stable", detail={}))
+    earlier_unjudged = h.change(source="hub", id="d1", when=h.at(-1), evidence=None)
+    later_judged = h.change(source="hub", id="d1", when=h.at(1), evidence=pu.Evidence(word="Stable", detail={}))
     assert only(pu.join([later_judged, earlier_unjudged])).sightings[0].evidence is None
 
 
 def test_cs1_32_the_same_source_and_id_under_another_key_is_another_change() -> None:
-    joined = pu.join([h.change(source="hud", id="d1", after="c1"), h.change(source="hud", id="d1", after="c2")])
+    joined = pu.join([h.change(source="hub", id="d1", after="c1"), h.change(source="hub", id="d1", after="c2")])
     assert len(joined.changes) == 2
 
 
 # --- CS1.33 -------------------------------------------------------------------------------
 
 
-def test_cs1_33_a_commit_seen_by_git_and_by_hud_is_one_change_listing_both() -> None:
+def test_cs1_33_a_commit_seen_by_git_and_by_hub_is_one_change_listing_both() -> None:
     commit = "9f3c2b7a41d0e6c5b8a79f3c2b7a41d0e6c5b8a7"
     from_git = h.change(after=commit, source="git", id="push-4412", when=h.at(3, 10), precision="exact")
-    from_hud = h.change(after=commit, source="hud", id="dep-81c2", when=h.at(4), precision="minute", evidence=STABLE())
+    from_hub = h.change(after=commit, source="hub", id="dep-81c2", when=h.at(4), precision="minute", evidence=STABLE())
 
-    for given_order in ([from_git, from_hud], [from_hud, from_git]):
+    for given_order in ([from_git, from_hub], [from_hub, from_git]):
         joined = pu.join(given_order)
         result = only(joined)
-        assert result.sightings == (from_git.sightings[0], from_hud.sightings[0])
-        assert result.sources == ("git", "hud")
-        assert result.key == from_git.key == from_hud.key
+        assert result.sightings == (from_git.sightings[0], from_hub.sightings[0])
+        assert result.sources == ("git", "hub")
+        assert result.key == from_git.key == from_hub.key
         assert (result.effective_at, result.precision) == (h.at(3, 10), "exact")
         assert result.sightings[1].evidence == STABLE()
         assert joined.conflicts == ()
@@ -155,25 +155,25 @@ def test_cs1_33_a_commit_seen_by_git_and_by_hud_is_one_change_listing_both() -> 
 def test_cs1_33_three_sources_and_a_repeat_give_one_change_with_three_sightings() -> None:
     reports = [
         h.change(source="otel", id="span-1", when=h.at(6), precision="approximate"),
-        h.change(source="hud", id="d1", when=h.at(4), precision="minute"),
+        h.change(source="hub", id="d1", when=h.at(4), precision="minute"),
         h.change(source="git", id="p1", when=h.at(3), precision="exact"),
-        h.change(source="hud", id="d1", when=h.at(4), precision="minute"),
+        h.change(source="hub", id="d1", when=h.at(4), precision="minute"),
     ]
     result = only(pu.join(reports))
-    assert [(s.source, s.id) for s in result.sightings] == [("git", "p1"), ("hud", "d1"), ("otel", "span-1")]
-    assert result.sources == ("git", "hud", "otel")
+    assert [(s.source, s.id) for s in result.sightings] == [("git", "p1"), ("hub", "d1"), ("otel", "span-1")]
+    assert result.sources == ("git", "hub", "otel")
 
 
 def test_cs1_33_one_source_seeing_one_change_twice_under_two_ids_keeps_both_sightings() -> None:
-    result = only(pu.join([h.change(source="hud", id="d1"), h.change(source="hud", id="d2", when=h.at(1))]))
-    assert [(s.source, s.id) for s in result.sightings] == [("hud", "d1"), ("hud", "d2")]
-    assert result.sources == ("hud",)
+    result = only(pu.join([h.change(source="hub", id="d1"), h.change(source="hub", id="d2", when=h.at(1))]))
+    assert [(s.source, s.id) for s in result.sightings] == [("hub", "d1"), ("hub", "d2")]
+    assert result.sources == ("hub",)
 
 
 def test_cs1_33_a_change_already_joined_can_be_joined_with_a_new_report() -> None:
-    first = only(pu.join([h.change(source="git", id="p1"), h.change(source="hud", id="d1", when=h.at(1))]))
+    first = only(pu.join([h.change(source="git", id="p1"), h.change(source="hub", id="d1", when=h.at(1))]))
     result = only(pu.join([h.change(source="otel", id="s1", when=h.at(2)), first]))
-    assert result.sources == ("git", "hud", "otel")
+    assert result.sources == ("git", "hub", "otel")
     assert len(result.sightings) == 3
 
 
@@ -203,7 +203,7 @@ def test_cs1_34_before_stays_unknown_when_no_source_knows_it() -> None:
 
 
 def test_cs1_34_two_sources_that_agree_on_before_are_not_a_conflict() -> None:
-    joined = pu.join([h.change(source="git", id="p1", before="c0"), h.change(source="hud", id="d1", before="c0")])
+    joined = pu.join([h.change(source="git", id="p1", before="c0"), h.change(source="hub", id="d1", before="c0")])
     assert only(joined).before == "c0"
     assert joined.conflicts == ()
 
@@ -220,7 +220,7 @@ def test_cs1_34_two_sources_that_agree_on_before_are_not_a_conflict() -> None:
 )
 def test_cs1_34_pinnable_is_the_union(one: tuple[str, ...], other: tuple[str, ...], union: tuple[str, ...]) -> None:
     a = h.change(source="git", id="p1", pinnable=one)
-    b = h.change(source="hud", id="d1", pinnable=other)
+    b = h.change(source="hub", id="d1", pinnable=other)
     for given_order in ([a, b], [b, a]):
         assert only(pu.join(given_order)).pinnable == frozenset(union)
 
@@ -250,13 +250,13 @@ def test_cs1_34_all_traffic_not_at_random_is_a_given_scope_not_the_unknown_one()
 
 
 def test_cs1_34_scope_stays_unknown_when_no_source_knows_it() -> None:
-    joined = pu.join([h.change(source="git", id="p1"), h.change(source="hud", id="d1")])
+    joined = pu.join([h.change(source="git", id="p1"), h.change(source="hub", id="d1")])
     assert only(joined).scope == h.unknown_scope()
     assert joined.conflicts == ()
 
 
 def test_cs1_34_two_sources_that_agree_on_scope_are_not_a_conflict() -> None:
-    joined = pu.join([h.change(source="flags", id="f1", scope=QUARTER()), h.change(source="hud", id="d1", scope=QUARTER())])
+    joined = pu.join([h.change(source="flags", id="f1", scope=QUARTER()), h.change(source="hub", id="d1", scope=QUARTER())])
     assert only(joined).scope == QUARTER()
     assert joined.conflicts == ()
 
@@ -271,7 +271,7 @@ def test_cs1_34_join_never_invents_a_before_a_scope_or_a_side() -> None:
 
 def disagree_on_before() -> list[Any]:
     return [
-        h.change(source="hud", id="d1", before="bbb", pinnable=h.BOTH, when=h.at(1), precision="minute"),
+        h.change(source="hub", id="d1", before="bbb", pinnable=h.BOTH, when=h.at(1), precision="minute"),
         h.change(source="git", id="p1", before="aaa", pinnable=h.BOTH),
     ]
 
@@ -282,7 +282,7 @@ def test_cs1_35_a_disagreement_on_before_keeps_neither() -> None:
         result = only(joined)
         assert result.before is None
         assert result.pinnable == frozenset({"after"})
-        assert result.sources == ("git", "hud")
+        assert result.sources == ("git", "hub")
         assert len(result.sightings) == 2
 
 
@@ -295,7 +295,7 @@ def test_cs1_35_a_disagreement_on_before_is_recorded_as_a_conflict() -> None:
         assert conflict.key == only(joined).key
         assert conflict.field == "before"
         assert conflict.values == ("aaa", "bbb")
-        assert sorted(set(conflict.sources)) == ["git", "hud"]
+        assert sorted(set(conflict.sources)) == ["git", "hub"]
         assert isinstance(conflict.sources, tuple)
 
 
@@ -312,13 +312,13 @@ def test_cs1_35_a_third_source_that_sides_with_one_does_not_settle_a_disagreemen
     assert "before" not in only(joined).pinnable
     assert [c.field for c in joined.conflicts] == ["before"]
     assert set(joined.conflicts[0].values) == {"aaa", "bbb"}
-    assert set(joined.conflicts[0].sources) == {"git", "hud", "otel"}
+    assert set(joined.conflicts[0].sources) == {"git", "hub", "otel"}
 
 
 def disagree_on_scope() -> list[Any]:
     return [
         h.change(source="flags", id="f1", scope=HALF_RANDOM(), pinnable=h.BOTH),
-        h.change(source="hud", id="d1", scope=QUARTER(), pinnable=h.BOTH, when=h.at(1)),
+        h.change(source="hub", id="d1", scope=QUARTER(), pinnable=h.BOTH, when=h.at(1)),
     ]
 
 
@@ -336,13 +336,13 @@ def test_cs1_35_a_disagreement_on_scope_takes_the_unknown_scope_and_is_recorded(
         assert len(conflict.values) == 2
         assert all(isinstance(v, str) for v in conflict.values)
         assert list(conflict.values) == sorted(conflict.values)
-        assert sorted(set(conflict.sources)) == ["flags", "hud"]
+        assert sorted(set(conflict.sources)) == ["flags", "hub"]
 
 
 def test_cs1_35_a_random_and_a_non_random_split_of_the_same_size_disagree() -> None:
     joined = pu.join([
         h.change(source="flags", id="f1", scope=pu.Scope(fraction=0.5, random=True)),
-        h.change(source="hud", id="d1", scope=pu.Scope(fraction=0.5, random=False)),
+        h.change(source="hub", id="d1", scope=pu.Scope(fraction=0.5, random=False)),
     ])
     assert only(joined).scope == h.unknown_scope()
     assert [c.field for c in joined.conflicts] == ["scope"]
@@ -351,7 +351,7 @@ def test_cs1_35_a_random_and_a_non_random_split_of_the_same_size_disagree() -> N
 def test_cs1_35_a_disagreement_on_both_is_two_conflicts_on_one_change() -> None:
     joined = pu.join([
         h.change(source="flags", id="f1", before="aaa", scope=HALF_RANDOM(), pinnable=h.BOTH),
-        h.change(source="hud", id="d1", before="bbb", scope=QUARTER(), pinnable=h.BOTH),
+        h.change(source="hub", id="d1", before="bbb", scope=QUARTER(), pinnable=h.BOTH),
     ])
     result = only(joined)
     assert (result.before, result.scope, result.pinnable) == (None, h.unknown_scope(), frozenset({"after"}))
@@ -371,13 +371,13 @@ def test_cs1_35_a_change_is_never_dropped_for_a_conflict() -> None:
 def disagree_on_scope_elsewhere() -> list[Any]:
     return [
         h.change(environment="staging", source="flags", id="f1", scope=HALF_RANDOM()),
-        h.change(environment="staging", source="hud", id="d1", scope=QUARTER()),
+        h.change(environment="staging", source="hub", id="d1", scope=QUARTER()),
     ]
 
 
 def test_cs1_35_the_sighting_of_each_disagreeing_source_is_kept() -> None:
     result = only(pu.join(disagree_on_before()))
-    assert [(s.source, s.id) for s in result.sightings] == [("git", "p1"), ("hud", "d1")]
+    assert [(s.source, s.id) for s in result.sightings] == [("git", "p1"), ("hub", "d1")]
 
 
 # --- CS1.36 -------------------------------------------------------------------------------
@@ -503,7 +503,7 @@ def test_cs1_36_what_the_reports_said_decides_before_scope_and_sides(reports: An
 )
 def test_cs1_37_join_never_merges_across_a_key_field(one: dict[str, str], other: dict[str, str]) -> None:
     a = h.change(source="git", id="p1", **one)
-    b = h.change(source="hud", id="p1", **other)
+    b = h.change(source="hub", id="p1", **other)
     same_source = h.change(source="git", id="p1", **other)
     for reports in ([a, b], [b, a], [a, same_source]):
         joined = pu.join(reports)
@@ -543,7 +543,7 @@ def test_cs1_38_join_makes_no_network_call_and_reads_no_clock_and_no_file(monkey
     reports = [
         *disagree_on_before(),
         *disagree_on_scope_elsewhere(),
-        h.change(service="search", source="hud", id="d7", evidence=STABLE(), when=h.at(7)),
+        h.change(service="search", source="hub", id="d7", evidence=STABLE(), when=h.at(7)),
         h.change(service="search", source="git", id="p7", before=None),
     ]
     expected = pu.join(reports)

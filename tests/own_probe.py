@@ -25,7 +25,7 @@ import traceback
 from datetime import datetime
 from typing import Any
 
-PARTNERS = ("hud", "hud_sdk", "datadog", "ddtrace", "sentry_sdk", "ldclient", "launchdarkly", "launchdarkly_server_sdk")
+PARTNERS = ("datadog", "ddtrace", "sentry_sdk", "ldclient", "launchdarkly", "launchdarkly_server_sdk")
 
 
 def chain_text(error: BaseException | None) -> str:

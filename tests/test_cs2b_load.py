@@ -325,7 +325,7 @@ def test_cs2_44_neither_source_judges_and_no_change_carries_evidence(tmp_path: P
 
 # --- CS2.45 --------------------------------------------------------------------------------------------------
 
-SPEC_13 = {
+DOCUMENTED_NAMES = {
     "poisson_upstream_git": ["BranchSource", "GitHubSource", "PipelineSource", "SIGNATURE_HEADER", "main", "sign"],
     "poisson_upstream_setup": ["SetupSource"],
     "poisson_upstream_otel": ["Detected", "Observation", "TraceSource", "detect"],
@@ -340,20 +340,20 @@ def public_names(module: Any) -> list[str]:
 
 
 def test_cs2_45_the_fixture_holds_exactly_the_documented_names() -> None:
-    assert {**oh.SURFACE["names"], **oh.SURFACE["otel_names"]} == SPEC_13
+    assert {**oh.SURFACE["names"], **oh.SURFACE["otel_names"]} == DOCUMENTED_NAMES
 
 
-@pytest.mark.parametrize("module", sorted(SPEC_13))
+@pytest.mark.parametrize("module", sorted(DOCUMENTED_NAMES))
 def test_cs2_45_the_public_names_of_each_of_the_three_modules_are_exactly_the_documented_ones(module: str) -> None:
     loaded = {"poisson_upstream_git": oh.G, "poisson_upstream_setup": oh.SU, "poisson_upstream_otel": o2.OT}[module]()
-    assert sorted(loaded.__all__) == SPEC_13[module]
-    assert public_names(loaded) == SPEC_13[module]
+    assert sorted(loaded.__all__) == DOCUMENTED_NAMES[module]
+    assert public_names(loaded) == DOCUMENTED_NAMES[module]
 
 
 def test_cs2_45_nothing_of_the_trace_module_is_added_to_the_core_s_own_names() -> None:
     o2.OT()
     assert sorted(pu.__all__) == sorted(h.SURFACE["names"])
-    assert not any(name in dir(pu) for name in SPEC_13["poisson_upstream_otel"] + ["GitHubSource"])
+    assert not any(name in dir(pu) for name in DOCUMENTED_NAMES["poisson_upstream_otel"] + ["GitHubSource"])
 
 
 def test_cs2_45_the_github_source_takes_its_settings_by_keyword_only() -> None:

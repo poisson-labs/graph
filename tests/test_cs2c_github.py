@@ -58,7 +58,7 @@ def _many(tmp_path: Path) -> cases2.GHCase:
 
 #: Each poll: (the case, the `since` and `lookback_s` it is polled with, a fault, a wrong token,
 #: the api's path, whether the poll works, the request kinds it must make).
-L2_POLLS: dict[str, dict[str, Any]] = {
+VERSION_POLLS: dict[str, dict[str, Any]] = {
     # 131 deployments on two pages; 131 lists of statuses, the last on two pages.
     "every-page-of-deployments-and-of-statuses": {"case": "many", "prefix": "/api/v3"},
     # The interval's earlier success is found by reading the statuses of an older deployment.
@@ -71,11 +71,11 @@ L2_POLLS: dict[str, dict[str, Any]] = {
 }
 
 
-@pytest.mark.parametrize("poll", sorted(L2_POLLS))
+@pytest.mark.parametrize("poll", sorted(VERSION_POLLS))
 def test_api_version_every_request_to_github_names_api_version_2022_11_28(
     poll: str, local: list[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
-    how = L2_POLLS[poll]
+    how = VERSION_POLLS[poll]
     case = o3.moved_case(cases2.GH_CASES[how["case"]](tmp_path))
     since = here(how["since"]) if "since" in how else o3.since_of(case)
     if "token" in how:
@@ -185,10 +185,10 @@ def test_90_days_the_source_refuses_such_a_poll_whatever_its_registry_holds(tmp_
 # --- `before` among deployments that succeeded within `lookback_s` --------------------------------------------
 
 #: Ten minutes: how long a deploy may take in these cases.
-R3_LOOKBACK = 600
+LOOKBACK_S = 600
 
 
-def _r3(tmp_path: Path, scenario: str) -> tuple[cases2.GHCase, str]:
+def _lookback_case(tmp_path: Path, scenario: str) -> tuple[cases2.GHCase, str]:
     """A clone of five commits; an interval from minute 100 to 200 holding one success, of `c4`;
     and before it, by scenario, the success that must be its `before`. Every deployment that
     succeeds does so within ten minutes of being made."""
@@ -219,9 +219,9 @@ def _r3(tmp_path: Path, scenario: str) -> tuple[cases2.GHCase, str]:
 def test_lookback_before_is_the_latest_success_among_deployments_that_succeeded_within_lookback_however_far_back(
     scenario: str, local: list[str], tmp_path: Path,
 ) -> None:
-    case, expected = _r3(tmp_path, scenario)
+    case, expected = _lookback_case(tmp_path, scenario)
     with o3.Fake(case.repos) as fake:
-        loaded = o2.github(case.registry, fake, lookback_s=R3_LOOKBACK)
+        loaded = o2.github(case.registry, fake, lookback_s=LOOKBACK_S)
         (change,) = oh.polled(loaded, here(100), here(200))
     assert change.before == expected
     assert oh.rows([change]) == case.rows
@@ -241,7 +241,7 @@ def test_lookback_a_deployment_that_took_longer_than_lookback_to_succeed_is_not_
     inside = deployed(ids, c3, created=at(150), states=[("pending", at(150)), ("success", at(152))])
     repos = o3.moved({cases2.SLUG: [slow, quick, inside]})
     with o3.Fake(repos) as fake:
-        loaded = o2.github([cases2.registered(r, cases2.PROD)], fake, lookback_s=R3_LOOKBACK)
+        loaded = o2.github([cases2.registered(r, cases2.PROD)], fake, lookback_s=LOOKBACK_S)
         (change,) = oh.polled(loaded, here(100), here(200))
     assert (change.before, change.after) == (c1, c3)
     assert change.sightings[0].id == success_id(inside)

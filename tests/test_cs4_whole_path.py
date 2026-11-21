@@ -25,7 +25,7 @@ from tests import sets_helpers as sh
 from tests.outside import sets_sources as scripted
 from tests.sets_helpers import S, at
 
-PARTNERS = ("hud", "datadog", "ddtrace", "sentry_sdk", "ldclient", "launchdarkly", "launchdarkly_server_sdk")
+PARTNERS = ("datadog", "ddtrace", "sentry_sdk", "ldclient", "launchdarkly", "launchdarkly_server_sdk")
 ROOT = Path(__file__).resolve().parent.parent
 
 #: Run in a fresh interpreter: the whole path, then the name of every module it loaded that is a
