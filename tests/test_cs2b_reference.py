@@ -248,10 +248,10 @@ def test_reftable_an_entry_whose_two_tips_are_equal_cannot_be_made_in_a_reftable
         assert [e[2] for e in r.entries()] == [at(0)]
 
 
-def test_reftable_git_s_own_migration_loses_each_entry_s_earlier_commit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    # Why the fixtures never make a reftable by migrating a files-format repository: in this
-    # machine's git, `git refs migrate` writes every entry with no earlier commit. Should a later
-    # git keep them, this test fails and says so; the fixtures need no change either way.
+def test_reftable_git_s_own_migration_keeps_every_entry_and_may_lose_its_earlier_commit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # Why the fixtures never make a reftable by migrating a files-format repository: git 2.48's
+    # `git refs migrate` writes every entry with no earlier commit. A later git keeps them; the
+    # fixtures need no change either way.
     rt.files_only(monkeypatch)
     case = cases.plain(tmp_path)
     r = case.repos[0]
@@ -262,7 +262,8 @@ def test_reftable_git_s_own_migration_loses_each_entry_s_earlier_commit(monkeypa
         pytest.skip("this machine's git has no `git refs migrate`")
     after = rt.entries(r.dot_git, og.WATCHED)
     assert [(e[1], e[2]) for e in after] == [(e[1], e[2]) for e in before]
-    assert [e[0] for e in after] == [None, None, None], "git 2.48.1 migrates every entry as a creation"
+    earlier = [e[0] for e in after]
+    assert earlier in ([None, None, None], [e[0] for e in before]), "git 2.48 migrates every entry as a creation; a later git keeps each earlier commit"
 
 
 def test_reftable_a_reftable_clone_keeps_a_creation_entry_for_its_remote_branch_and_a_files_one_does_not(

@@ -6,7 +6,7 @@ repository the fixtures of `tests/own_git.py` make, and every clone, is made wit
 `GIT_DEFAULT_REF_FORMAT=reftable`, so the same hand-written histories and generated histories are
 made in both formats with the same commits, the same movements and the same times. `git refs
 migrate` is not used: in git 2.48.1 it writes every migrated log entry with no earlier commit
-(shown by `test_reftable_git_s_own_migration_loses_each_entry_s_earlier_commit`), which would make each
+(shown by `test_reftable_git_s_own_migration_keeps_every_entry_and_may_lose_its_earlier_commit`), which would make each
 entry read as the creation of the ref.
 
 How a reftable log is read here, for the reference and for the fixtures' own checks: from the
