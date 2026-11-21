@@ -1,4 +1,4 @@
-"""The properties over generated inputs (the spec's §18, "what the reference must also show").
+"""The properties over generated inputs.
 
 - Generated declarations and run records, from GR1's own strategies (`tests/map_strategies.py`),
   written out as setup files and run layers, with generated asks: the answer is the reference's
@@ -9,8 +9,6 @@
   merge-base oracle's (DWN1.19).
 
 The examples are derandomised by the suite's own profile (`tests/conftest.py`).
-
-Written by Session A; Session B changes none.
 """
 
 from __future__ import annotations

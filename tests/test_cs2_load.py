@@ -1,14 +1,11 @@
-"""Loading and settings of the first pass's three sources (CS2 §4.1, §6, §9.4): CS2.8 to CS2.11.
+"""Loading and settings of the branch, pipeline and setup sources: CS2.8 to CS2.11.
 
-Every refusal is tested where the spec puts it, when the source is built, by building the class
-itself; and once more through `load_source`, where CS1 turns it into an instrument error during
-`describe` (CS1's ruling 15b on Session A's yes/nos).
+Every refusal is tested when the source is built, by building the class itself; and once more
+through `load_source`, where the core turns it into an instrument error during `describe`.
 
-The registry is checked whole by each source that is given it: every defect of §4.1 is refused by
-all three sources, whether or not that source reads the key (raised as a yes/no). §9.4's are the
-setup source's.
-
-Frozen by Session A; Session B changes none.
+The registry is checked whole by each source that is given it: every defect of the registry is
+refused by all three sources, whether or not that source reads the key. The defects of a declared
+entry are the setup source's.
 """
 
 from __future__ import annotations
@@ -129,7 +126,7 @@ def test_cs2_10_a_pipeline_source_with_neither_a_secret_nor_a_spool_is_refused_w
     assert failed.value.during == "describe"
 
 
-# --- CS2.9: the refusals of §4.1, by every source ------------------------------------------------------
+# --- CS2.9: the refusals of the registry, by every source ------------------------------------------------------
 
 Defect = Callable[[list[dict[str, Any]]], None]
 
@@ -256,7 +253,7 @@ def test_cs2_09_two_services_whose_paths_overlap_are_allowed(which: str, tmp_pat
     assert build(which, repos).describe().pins is True
 
 
-# --- CS2.9: the refusals of §9.4, by the setup source --------------------------------------------------
+# --- CS2.9: the refusals of a declared entry, by the setup source --------------------------------------------------
 
 DECLARED_DEFECTS: dict[str, tuple[Defect, str | None]] = {
     "no-read": (_drop([0, "declared", 0, "read"]), "alpha"),

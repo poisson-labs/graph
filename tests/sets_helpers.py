@@ -1,13 +1,12 @@
-"""Shared builders for the frozen tests of change sets (CS4).
+"""Shared builders for the tests of change sets.
 
 `poisson_upstream.sets` is reached through `S()`, an import made when a test runs, never when a
 module is imported, so a missing module fails the test that needs it and nothing fails at
-collection. Everything of CS1 is reached through `poisson_upstream`, which is built.
+collection. Everything of the change record is reached through `poisson_upstream`.
 
-The suite is frozen on the spec with its rulings of 2026-11-12 applied: the spec's "Rulings,
-2026-11-12" and its "Amendment, 2026-11-12", which records the ordering rule (CS4.53) and the
-rulings on Session A's yes/nos (a step carries `late`; an approximate change is late only after
-the anchor, CS4.54; ties at one instant; CS4.1, CS4.6, CS4.27 and CS4.41 as read there). The session record is the vault's change-attribution/log/cs4-a/README.md.
+Among the rules the suite holds the module to: a step carries `late`; an approximate change near
+a precise step of its node is placed by its versions (CS4.53); an approximate change is late
+only after the anchor (CS4.54); and a tie at one instant is settled by its links or not at all.
 """
 
 from __future__ import annotations
@@ -30,7 +29,7 @@ SURFACE = json.loads((FIXTURES / "sets_surface.json").read_text())
 
 T0 = h.T0
 ENV = "production"
-#: The inputs the project sets (CS4 §1). The spec gives none; these are the suite's.
+#: The inputs the project sets. None has a default; these are the suite's.
 QUIET = timedelta(minutes=10)
 LONGEST = timedelta(minutes=30)
 WIDTH = timedelta(minutes=2)
@@ -53,7 +52,7 @@ def at(minutes: float = 0, seconds: float = 0) -> datetime:
 
 
 def invalid() -> tuple[type[BaseException], ...]:
-    """An object of §4 built with a wrong value (§6, Errors)."""
+    """A change-set object built with a wrong value."""
     return (S().InvalidChangeSet,)
 
 
@@ -81,7 +80,7 @@ def ch(
 ) -> Any:
     """One source's report of one change, with one sighting. The id names the event: by default
     the source, the version and the time, so two reports of one event share it and two events
-    never do (CS1's amendment of 2026-11-12)."""
+    never do."""
     when = at(minutes, seconds)
     event = id if id is not None else f"{source}-{after}-{int((when - T0).total_seconds())}"
     return h.change(
@@ -163,7 +162,7 @@ def step_tuple(step: Any) -> tuple[str, datetime, str, bool]:
 
 def summary(change_set: Any) -> dict[str, Any]:
     """A set in the plain form `tests.sets_reference.build` returns, read only through the
-    public fields and derived fields of §4."""
+    public fields and derived fields of its objects."""
     return {
         "candidates": tuple(
             {
@@ -227,11 +226,11 @@ def steps(*entries: tuple[Any, float] | tuple[Any, float, str] | tuple[Any, floa
     return tuple(out)
 
 
-# --- the id, written out independently (§7) ------------------------------------------------------
+# --- the id, written out independently -----------------------------------------------------------
 
 
 def time_text(moment: datetime) -> str:
-    """As CS1 §8.1 writes a time: ISO 8601 with a Z."""
+    """A time as the change record writes it: ISO 8601 with a Z."""
     return moment.replace(tzinfo=None).isoformat() + "Z"
 
 

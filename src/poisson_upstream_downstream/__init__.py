@@ -1,10 +1,11 @@
-"""What is downstream of a change (DWN1): one question, answered from what is on this machine.
+"""What is downstream of a change: one question, answered from what is on this machine.
 
 `downstream` takes one ask (a node's name, files, the working tree's uncommitted changes, or a
 pull request read from the local clone), builds the system map from `poisson.toml` and a file of
-recorded runs where one exists, runs GR1's walk, and returns one answer. `to_json` writes it as
-one JSON document, `poisson.downstream/1`, which holds GR1's walk, map and receipt as their own
-bytes and the counts a sentence needs. It words nothing: every sentence is the caller's.
+recorded runs where one exists, runs the system map's walk, and returns one answer. `to_json`
+writes it as one JSON document, `poisson.downstream/1`, which holds the walk, the map and the
+receipt as their own bytes and the counts a sentence needs. It words nothing: every sentence
+is the caller's.
 
 - `downstream`, with `AskNode`, `AskFiles`, `AskWorkingTree` and `AskPullRequest`.
 - `Answer`, with `Asked`, `LayerUse` and `Tally`; `to_json` and `from_json`.

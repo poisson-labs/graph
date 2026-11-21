@@ -1,12 +1,10 @@
-"""The marker test (DWN1.31, the Plan's rule 3), in the shape of CS2.2's and GR1.44's.
+"""The marker test (DWN1.31), in the shape of CS2.2's and GR1.44's.
 
-A marked prompt, payload, absolute path and key are planted where §13 lists: in the setup file's
+A marked prompt, payload, absolute path and key are planted in the setup file's
 values, in file names, in a checkout's location, in a branch's name, in a commit's message and in
 a run layer's tool names. No marker may appear in any error's text, in anything on standard
 error, or in the receipt. In the envelope a marker may appear only where it was given as a name,
 a repo-relative path or a citation.
-
-Written by Session A; Session B changes none.
 """
 
 from __future__ import annotations

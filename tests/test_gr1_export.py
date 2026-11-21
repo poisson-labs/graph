@@ -1,7 +1,7 @@
-"""The graph export (§11): GR1.38 to GR1.43 and GR1.59 to GR1.62.
+"""The graph export: GR1.38 to GR1.43 and GR1.59 to GR1.62.
 
 Two documents, the map and the walk, and a receipt. `demo/map.json` and `demo/walk-change-set.json`
-are the spec's §12.2 and §12.3 with their real ids; `public/*.json` are the public form and the
+are the demo's map and its change-set walk with their real ids; `public/*.json` are the public form and the
 receipt of each example, and `public/planted.json` names a URL, a host name and an absolute path
 to plant as names.
 
@@ -9,8 +9,6 @@ The id is always checked by the test's own SHA-256 of the text (`mh.own_id`), ne
 reference's. A document is changed for a test by reading it as JSON, changing it, and writing it
 again by the byte rules with the id of the new text (`sealed`), so that a refusal is the reader's
 and not a wrong id's.
-
-Written by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -34,7 +32,7 @@ HEX = set("0123456789abcdef")
 
 
 def sealed(document: dict[str, Any]) -> str:
-    """A document written by the byte rules of §11, with the id of its own text."""
+    """A document written by the byte rules, with the id of its own text."""
     return ref.text_of(ref.seal(copy.deepcopy(document)))
 
 
@@ -47,7 +45,7 @@ def lab_walk_case() -> dict[str, Any]:
 
 
 def rich() -> tuple[Any, Any]:
-    """A map and a walk in which every list of §11 holds something: the lab, with a trace origin and a stale edge."""
+    """A map and a walk in which every list holds something: the small `lab` example, with a trace origin and a stale edge."""
     mod = M()
     m = mh.mod_map("lab")
     m = mod.merge(m, edges=[mh.edge_obj(mh.seen_edge("agent:lab", "service:front", "calls", count=3, by_caller=True)),
@@ -164,11 +162,11 @@ def test_gr1_39_from_json_reads_the_fixtures_and_writes_them_back_byte_for_byte(
     assert isinstance(mod.from_json((mh.FIX / "demo/walk-change-set.json").read_text()), mod.Walk)
 
 
-#: §11.5: a node kind, a relation, an origin, an outcome, a form, a status or a reason the reader does not know is refused, and named.
+#: A node kind, a relation, an origin, an outcome, a form, a status or a reason the reader does not know is refused, and named.
 NAMED = [("map", "nodes/0/kind", "database"), ("map", "edges/0/relation", "talks_to"), ("map", "edges/0/origins/0/origin", "seen"), ("map", "form", "partial"),
          ("walk", "scenarios/0/outcome", "skipped"), ("walk", "scenarios/0/reason", "because"), ("walk", "changed/0/status", "maybe"), ("walk", "form", "partial"),
          ("walk", "scenarios/0/per_change/0/outcome", "skipped"), ("walk", "scenarios/0/per_change/0/reason", "because")]
-#: The other closed lists of §10: an object cannot be built with a word outside one, so the file is refused.
+#: The other closed lists: an object cannot be built with a word outside one, so the file is refused.
 CLOSED = [("map", "edges/0/origins/0/cited/0/end", "middle"), ("map", "nodes/0/versions/0/how", "magic"), ("map", "nodes/0/versions/0/change_kind", "weights"),
           ("walk", "changed/0/kind_status", "odd"), ("walk", "not_on_map/0/reason", "lost"), ("walk", "core/0/how", "luck"), ("walk", "input/door", "window")]
 
@@ -315,7 +313,7 @@ def test_gr1_61_from_json_verifies_the_id_on_the_text_as_read() -> None:
     for moved in (json.dumps({"id": document["id"], **{k: v for k, v in document.items() if k != "id"}}), json.dumps(document, separators=(",", ":")),
                   json.dumps(document, indent=1), text + "\n", " " + text):
         with pytest.raises(mh.invalid()):
-            mod.from_json(moved)                                              # a text that does not begin as §11.1 says
+            mod.from_json(moved)                                              # a text that does not begin with the schema and then the id
 
 
 def test_gr1_61_check_pair_returns_none_for_a_walk_and_its_map_and_raises_for_any_other() -> None:
@@ -509,7 +507,7 @@ def test_gr1_59_a_url_a_host_name_and_an_absolute_path_planted_four_ways_appear_
             assert name not in text, name
         assert PLANTED["hashes"][name] in public_map and PLANTED["hashes"][name] not in receipt
     host = PLANTED["planted"][1]
-    assert ref.is_plain(host)                                                  # the host name meets B.2's rule and is hashed all the same: nobody declared it
+    assert ref.is_plain(host)                                                  # the host name meets the name rule and is hashed all the same: nobody declared it
     d = json.loads(public_map)
     new = [n for n in d["nodes"] if "declared" not in n["origins"]]
     assert len(new) == 9 and all(n["name"].startswith("sha256:") and n["id"] == f"{n['kind']}:{n['name']}" for n in new)
@@ -640,7 +638,7 @@ def test_gr1_60_with_a_marker_planted_as_the_system_s_name_the_environment_s_nam
 
 
 def turned(x: Any) -> Any:
-    """The same object of §10 with every tuple inside it reversed."""
+    """The same object with every tuple inside it reversed."""
     fields = mh.SURFACE["fields"].get(type(x).__name__)
     if fields is not None:
         return type(x)(**{f: turned(getattr(x, f)) for f in fields})

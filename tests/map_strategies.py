@@ -1,22 +1,19 @@
-"""Generated declarations, evidence, layers and changed items for the frozen tests of the system map (GR1).
+"""Generated declarations, evidence, layers and changed items for the tests of the system map.
 
-A `world` is everything one map and one walk are made from (the spec's §15): a declaration of up
-to forty tables over every node kind, with edges of every pair §5.1 allows and cycles among them;
+A `world` is everything one map and one walk are made from: a declaration of up
+to forty tables over every node kind, with edges of every allowed pair and cycles among them;
 edges and nodes a reader of traces and a partner state, to merge; a batch of spans; up to 300 runs
 over up to eight scenarios; what was touched and when, for staleness; up to six changed items, some
 unmatched and some of another environment; and a pull request's touches.
 
-Every declaration generated is one the spec accepts. The generators keep away from the inputs the
-session could not pick a reading for (the session record's "Not frozen" list), so no generated
-test rests on one: a producer's destination named like a declared agent, service, memory store or
+Every declaration generated is one `from_setup` accepts. The generators keep away from a few
+inputs, so no generated test rests on one: a producer's destination named like a declared agent, service, memory store or
 index; a message span of kind CLIENT; a message span with neither a side nor a destination; a
 span of another environment with children; a released `uses` edge out of a shared node; two
 changed items with one name and kind; a memory store, index, model or prompt with a `repo` whose
 version is not read by `setup`.
 
 `mod_built` and `ref_built` make the same map, stage by stage, by the module and by the reference.
-
-Written by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -42,7 +39,7 @@ SOURCES = {"trace": ("trace", "otel"), "partner": ("hud", "datadog")}
 
 
 def examples(n: int) -> settings:
-    """Derandomised, as the suite's conftest says: a planted mistake is caught, or survives, the same way on every run."""
+    """Derandomised, as the suite's conftest says: a mutation is caught, or survives, the same way on every run."""
     return settings(max_examples=n, deadline=None, derandomize=True, database=None, suppress_health_check=list(HealthCheck))
 
 
@@ -67,7 +64,7 @@ def chance(draw: Any, one_in: int) -> bool:
 
 @st.composite
 def declarations(draw: Any, max_tables: int = 40) -> dict[str, Any]:
-    """What `from_setup` takes: a declaration the spec accepts, its tables in a drawn order."""
+    """What `from_setup` takes: a declaration it accepts, its tables in a drawn order."""
     system = draw(st.sampled_from(["sys", "sys", "sys", "sys", "Sys Flow", "SYS_FLOW"]))
     plain = ref.is_plain(system)
     kinds = draw(st.lists(st.sampled_from(KINDS), min_size=0, max_size=max_tables - 1))
@@ -224,7 +221,7 @@ def declarations(draw: Any, max_tables: int = 40) -> dict[str, Any]:
             if entries:
                 body["cites"] = entries
 
-    # §7.5: a service, a job, a memory store or an index serves a tool or is an end of an edge
+    # a service, a job, a memory store or an index serves a tool or is an end of an edge
     ends = {t for body in tables.values() for key in ref.EDGE_KEYS for t in body.get(key, ())}
     ends |= {name for name, body in tables.items() if any(body.get(key) for key in ("tools", *ref.EDGE_KEYS))}
     for name in [n for n, b in tables.items() if b["kind"] in ("service", "job", "memory", "index") and n not in ends]:

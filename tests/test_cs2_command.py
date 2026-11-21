@@ -1,12 +1,10 @@
-"""The pipeline call (`poisson-upstream deploy`, CS2 §7): what it prints, what it sends, and its
+"""The pipeline call (`poisson-upstream deploy`): what it prints, what it sends, and its
 exit codes. CS2.37 and CS2.38, with the command's parts of CS2.18 and CS2.19.
 
 The command is run in a fresh interpreter as its console script runs it: the package's `main`,
 called with no argument, its answer the exit code (`own_helpers.deploy`). Every run passes `--at`
 but the one that tests what happens without it. Delivery is tested against a listener on this
 machine only (127.0.0.1); no test opens a connection to another machine.
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -208,7 +206,7 @@ def test_cs2_18_a_before_that_is_a_full_id_is_taken_as_given_when_the_checkout_d
 
 
 def test_cs2_ruling_19_a_commit_that_is_a_full_id_the_checkout_does_not_hold_is_taken_as_given(co: Checkout) -> None:
-    # Ruling 19 of 2026-11-13: inside a checkout, like `--before`.
+    # Inside a checkout, like `--before`.
     assert not co.repo.readable(co.x)
     change = co.ok("--commit", co.x)
     assert (change.before, change.after) == (None, co.x)
@@ -244,7 +242,7 @@ CAPITALS = ["F" * 40, "f" * 39 + "F", "A" + "f" * 39, "0123456789ABCDEF012345678
 def test_cs2_ruling_25_a_commit_of_40_hexadecimal_characters_with_a_capital_that_the_checkout_does_not_hold_is_exit_3(
     named: str, co: Checkout,
 ) -> None:
-    # Ruling 25 of 2026-11-13: a full id is lowercase (§3), so this is not one and is not taken as given.
+    # A full id is lowercase, so this is not one and is not taken as given.
     assert len(named) == 40 and named != named.lower() and not co.repo.readable(named.lower())
     done = co.run(*BASE, "--commit", named)
     assert done.returncode == 3, oh.said(done)
@@ -252,7 +250,7 @@ def test_cs2_ruling_25_a_commit_of_40_hexadecimal_characters_with_a_capital_that
 
 
 def test_cs2_ruling_25_the_same_commit_in_lowercase_is_a_full_id_and_is_taken_as_given(co: Checkout) -> None:
-    # The control, by ruling 19.
+    # The control: a full id is taken as given.
     for named in CAPITALS:
         assert co.ok("--commit", named.lower()).after == named.lower()
 

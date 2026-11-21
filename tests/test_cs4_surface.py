@@ -1,16 +1,12 @@
 """The public surface of `poisson_upstream.sets`, held as a fixture (CS4.51).
 
-`tests/fixtures/sets_surface.json` is the spec's §6 list of names, the fields of every object of
-§4 with the field `late` that `Step` gained (ruled 2026-11-12), the derived fields, the three
-lists of words, and each function's parameters. A name or field removed or renamed fails here;
-one added passes only when the fixture is changed in the same commit, which a Session B may not
-do. CS4.51 is checked the way the spec says: the names are exactly the list, and every object has
-exactly its fields, so there is nowhere for a verdict, a rate or a ranking to be.
+`tests/fixtures/sets_surface.json` is the list of public names, the fields of every object
+(`Step` with its field `late`), the derived fields, the three lists of words, and each function's
+parameters. A name or field removed or renamed fails here; one added passes only when the fixture
+is changed in the same commit. CS4.51 is checked this way: the names are exactly the list, and
+every object has exactly its fields, so there is nowhere for a verdict, a rate or a ranking to be.
 
-The module's own public attributes are only the 22 names, modules and `annotations` aside, as CS1's
-are only its 33 (CS1's ruling 12 on Session A's yes/nos).
-
-Frozen by Session A; Session B changes none.
+The module's own public attributes are only the 22 names, modules and `annotations` aside.
 """
 
 from __future__ import annotations

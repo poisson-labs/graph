@@ -1,13 +1,10 @@
-"""What a set did not hear (CS4 spec §5.8, §9.9: CS4.7, CS4.42, CS4.43, CS4.44, CS4.45).
+"""What a set did not hear (CS4.7, CS4.42, CS4.43, CS4.44, CS4.45).
 
 Intakes are built directly, so each test chooses what a source covered, whether its call failed
 and what was refused. The set is (0, 30] in minutes from 14:00 UTC. A gap is written [since,
 until): the source vouched for nothing in it.
 
-Refusals from an intake whose source is not in `sources` are counted (ruled 2026-11-12, after
-the first freeze, (d)).
-
-Frozen by Session A; Session B changes none.
+Refusals from an intake whose source is not in `sources` are counted.
 """
 
 from __future__ import annotations
@@ -171,7 +168,7 @@ def test_cs4_44_a_rejected_push_is_counted_as_one_refused_record() -> None:
 
 
 def test_cs4_44_refusals_from_a_source_not_named_are_counted() -> None:
-    # Ruled 2026-11-12, (d): a refused record is a reported change the set does not hold.
+    # A refused record is a reported change the set does not hold.
     intakes = [sh.intake("otel", refused=["one", "two"]), sh.intake("git", covered=(at(0), at(30)))]
     made = sh.build([ch("v0", "v1", 5)], intakes=intakes, sources=[GIT])
     assert [(r.source, r.count) for r in made.refusals] == [("otel", 2)]

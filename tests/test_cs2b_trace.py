@@ -1,11 +1,9 @@
-"""The trace source and its detector (CS2 §10): CS2.4, CS2.32 to CS2.36, the objects of §10, the
+"""The trace source and its detector: CS2.4, CS2.32 to CS2.36, their objects, the
 event id and what each change carries.
 
-`detect` is a pure function of the observations it is given (§10.2). `TraceSource` loads and
+`detect` is a pure function of the observations it is given. `TraceSource` loads and
 describes itself, and every poll of it is an instrument error until Trace keeps the facts it reads
-(§10.2, CS2.35).
-
-Written by the second pass's Session A; Session B changes none.
+(CS2.35).
 """
 
 from __future__ import annotations
@@ -274,7 +272,7 @@ def test_cs2_36_a_model_change_s_snapshot_is_the_version_the_change_carries_hash
     assert pu.run_pin(loaded, change=model, side="after") == pu.Pin(side="after", kind="snapshot", ref=cases2.sha("snap b"))
 
 
-# --- the event id (§10.6) ---------------------------------------------------------------------------------
+# --- the event id -----------------------------------------------------------------------------------------
 
 
 def ids_of(obs: list[ref2.Obs], **settings: Any) -> list[str]:
@@ -321,7 +319,7 @@ def test_the_event_id_names_the_node_by_the_name_the_change_carries() -> None:
     assert mapped == direct
 
 
-# --- the objects of §10 -----------------------------------------------------------------------------------
+# --- the objects ------------------------------------------------------------------------------------------
 
 
 def test_observation_is_frozen_keyword_only_and_compares_by_value() -> None:

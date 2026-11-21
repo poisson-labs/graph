@@ -215,7 +215,7 @@ class Shedding:
 
 
 class ConstructorRaises(PollOnly):
-    """Found by its path, and cannot be built (ruled 2026-11-12: an instrument error at load)."""
+    """Found by its path, and cannot be built (an instrument error at load)."""
 
     def __init__(self) -> None:
         raise RuntimeError("could not read the adapter's config")

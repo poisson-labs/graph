@@ -1,23 +1,24 @@
 """Generated change histories for the property tests of change sets (CS4.1, CS4.21, CS4.27,
 CS4.39, CS4.40, CS4.41, CS4.46, CS4.47, CS4.54).
 
-The spec (§10, "Fixtures") asks for a few nodes, versions from a small pool so chains, repeats and
-returns to an earlier version are common, times from a coarse grid so ties are common, all three
-precisions, and `before` of `None` on some. The session's dispatch adds, and each is here by
-construction as well as by chance (`tests/test_cs4_properties.py` checks they occur):
+There are a few nodes, versions from a small pool so chains, repeats and returns to an earlier
+version are common, times from a coarse grid so ties are common, all three precisions, and
+`before` of `None` on some. Four kinds of history are here by construction as well as by chance
+(`tests/test_cs4_properties.py` checks they occur):
 
 - ties on time: precise times are drawn from a five-minute grid;
 - a rollback and a re-apply inside one set: the pool has four versions, and a version reported
-  twice is two events with their own ids (CS1's amendment), so it comes back as two steps;
+  twice is two events with their own ids, so it comes back as two steps;
 - supersede chains across sources: each report's source is drawn, and `chained()` builds one
   version after another from different sources;
 - approximate changes straddling a close: approximate times are drawn off the grid, near every
-  minute a quiet period can end on;
-- late sightings of a change in a frozen set: `late_sighting()` and `late_change()`.
+  minute a quiet period can end on.
+
+A late sighting of a change in a set already built is not generated here: the CS4.40 and CS4.41
+tests of `tests/test_cs4_properties.py` add one to a generated history themselves.
 
 Every event has its own id, so `join` never folds two events into one sighting. Approximate times
-carry a seconds part drawn per change, so two approximate changes of one node rarely share a time
-(that case is not tested until ruled: §5.5, (b) of the ruling of 2026-11-12).
+carry a seconds part drawn per change, so two approximate changes of one node rarely share a time.
 """
 
 from __future__ import annotations
@@ -135,7 +136,7 @@ def one_set(draw: Any) -> dict[str, Any]:
 
 
 def every_case_listed(reports: list[Any]) -> dict[str, bool]:
-    """Which of the dispatch's five kinds of history a list of reports holds (checked to occur)."""
+    """Which kinds of history a list of reports holds (checked to occur)."""
     by_key: dict[str, list[Any]] = {}
     for r in reports:
         by_key.setdefault(r.key, []).append(r)

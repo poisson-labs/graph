@@ -1,17 +1,15 @@
 """Properties over generated change histories (CS4.1, CS4.2, CS4.5, CS4.21, CS4.27, CS4.28,
 CS4.39, CS4.40, CS4.41, CS4.54), with the slow reference of `tests/sets_reference.py` as the oracle
-where the spec says so (§11: CS4.27 and CS4.39).
+for CS4.27 and CS4.39.
 
 The histories are `tests/sets_strategies.py`'s: ties on time, a rollback and a re-apply inside
-one set, supersede chains across sources, approximate changes straddling a close, and late
-sightings of a change in a frozen set all occur (`test_the_generated_histories_hold_every_case`).
-An example the spec does not settle (the ruling of 2026-11-12, (a) to (c)) is skipped: the
-reference raises `Unspecified` for it.
+one set, supersede chains across sources and approximate changes straddling a close all occur
+(`test_the_generated_histories_hold_every_case`). A late sighting of a change in a set already
+built is added by the CS4.40 and CS4.41 tests themselves. An example the reference does not
+settle is skipped: the reference would raise `Unspecified` for it, and nothing raises it now.
 
-As ruled on 2026-11-12: CS4.1's `build(join(x).changes) == build(x)` is claimed where `join(x)`
-has no conflict, the id always; CS4.27 lets `held` list some of a candidate's node's changes.
-
-Frozen by Session A; Session B changes none.
+CS4.1's `build(join(x).changes) == build(x)` is claimed where `join(x)` has no conflict, the id
+always; CS4.27 lets `held` list some of a candidate's node's changes.
 """
 
 from __future__ import annotations
@@ -55,7 +53,7 @@ def chain_keys(change_set: Any) -> set[str]:
     return {s.change.key for e in [*change_set.candidates, *change_set.rolled_back] for s in e.steps}
 
 
-# --- the generated histories hold what the dispatch asks for -------------------------------------------
+# --- the generated histories hold every kind of case ---------------------------------------------------
 
 
 def test_the_generated_histories_hold_every_case() -> None:
@@ -351,7 +349,7 @@ def test_cs4_40_a_later_sighting_of_a_frozen_set_s_change(changes: list[Any], me
     placed = candidate.steps[-1].at
     others_after = any(x.key != c.key and any(si.effective_at >= earliest or si.effective_at >= placed for si in x.sightings)
                        for x in node_changes)
-    if not others_after and (c.service, c.kind) in versions:  # CS4.40 as ruled 2026-11-12
+    if not others_after and (c.service, c.kind) in versions:  # CS4.40: where the node is known
         assert (c.service, c.kind) not in [(x.service, x.kind) for x in nxt.candidates]
     rebuilt_expected = settled(lambda: ref.build(more, environment=sh.ENV, before_at=s.before.at, measured=sh.versions_of(s.before),
                                                  close_at=s.close.at, width=gen.WIDTH))

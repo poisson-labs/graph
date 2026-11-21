@@ -1,14 +1,11 @@
-"""Ruling B4 of 2026-11-14: a clone whose refs git keeps in a reftable is read the same as one in
-git's files format, by the branch source and by the setup source.
+"""A clone whose refs git keeps in a reftable is read the same as one in git's files format, by
+the branch source and by the setup source.
 
 Every repository here is a real reftable repository made by git itself in the test's own folder
-(`tests/own2_reftable.py`), from the first pass's own hand-written and generated histories, so
-what each must report is what the first pass froze for the files format. "The same" is the same
-rules over the same log: where git writes a different log in a reftable (a clone's creation of its
-remote branch; `git reflog expire --rewrite`), the source reads the log git wrote, as the rules of
-2026-11-13 say.
-
-Written by the second pass's Session A; Session B changes none.
+(`tests/own2_reftable.py`), from the hand-written and generated histories of the git sources'
+tests, so what each must report is what those tests state for the files format. "The same" is the
+same rules over the same log: where git writes a different log in a reftable (a clone's creation
+of its remote branch; `git reflog expire --rewrite`), the source reads the log git wrote.
 """
 
 from __future__ import annotations
@@ -137,7 +134,7 @@ def test_b4_the_marked_history_in_a_reftable_leaves_no_marker(
     oh.assert_no_marker(case.notes["markers"], *texts, logs.text(), *capfd.readouterr())
 
 
-# --- what can be wrong with a reftable's log (CS2.13, rulings 17, 18, 21) --------------------------------------
+# --- what can be wrong with a reftable's log (CS2.13) ----------------------------------------------------------
 
 
 def moved(root: Path) -> tuple[og.Repo, list[str], dict[str, Any]]:
@@ -257,8 +254,8 @@ def test_b4_a_real_reftable_clone_s_log_begins_with_the_creation_git_wrote_and_i
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     # Git writes, in a reftable clone and not in a files one, an entry for the creation of the
-    # remote branch, at the time of the clone. By ruling 18 such a log is whole: a poll may start
-    # before it, and the creation reports nothing. (A yes/no in the session record.)
+    # remote branch, at the time of the clone. Such a log is whole: a poll may start
+    # before it, and the creation reports nothing.
     table, ids = made_in_a_reftable(monkeypatch, real_clone, tmp_path, when=at(0, 30))
     with rt.reftable_git(monkeypatch):
         assert table.entries() == [(None, ids[0], at(0, 30)), (ids[0], ids[1], at(1)), (ids[1], ids[2], at(2))]

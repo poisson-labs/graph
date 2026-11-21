@@ -1,15 +1,13 @@
-"""How git is run (CS2 §4.5): CS2.40.
+"""How git is run: CS2.40.
 
 Every call the adapter makes to `git` is recorded by a scripted `git` put first on the search path
 of a fresh interpreter (`own_git.scripted_git`), which then runs the real one. A ref, an id or a
 path that the test chose must come after `--end-of-options` or `--` in every call that names it.
 Whether a shell is used is read in-process, from every `subprocess` call the adapter makes.
 
-Two details of §4.5 that CS2.40 does not word are held here under readings raised as a yes/no:
-"prompts turned off" is `GIT_TERMINAL_PROMPT=0` in the environment of every call, and a remote's
-name is a name like a ref's, so it too comes after `--end-of-options`.
-
-Frozen by Session A; Session B changes none.
+Two details that CS2.40 does not word are held here too: "prompts turned off" is
+`GIT_TERMINAL_PROMPT=0` in the environment of every call, and a remote's name is a name like a
+ref's, so it too comes after `--end-of-options`.
 """
 
 from __future__ import annotations
@@ -174,7 +172,7 @@ def test_cs2_40_every_call_to_git_has_prompts_turned_off(which: str, tmp_path: P
     else:
         settings = {"repos": [registered]}
     spec = {"branch": oh.BRANCH, "setup": oh.SETUP_SOURCE, "pipeline": oh.PIPELINE}[which]
-    seen, calls = through_a_recording_git(tmp_path, spec, settings, since=oh.FETCHED_SINCE)  # a real clone (ruling 18)
+    seen, calls = through_a_recording_git(tmp_path, spec, settings, since=oh.FETCHED_SINCE)  # a real clone's log begins at its first fetch
     (result,) = seen["results"]
     assert result["error"] is None and len(result["changes"]) == 1
     assert calls and all(call["prompt"] == "0" for call in calls), "GIT_TERMINAL_PROMPT=0 in every call's environment"

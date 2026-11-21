@@ -57,7 +57,7 @@ STATUSES: tuple[str, ...] = ("connected", "dead_end", "pending_only", "no_path")
 NOT_ON_MAP: tuple[str, ...] = ("no_match", "other_environment")
 CORE_HOW: tuple[str, ...] = ("changed", "downstream", "uses")
 
-#: Words the documents hold that the spec lists in running text, not as public constants.
+#: Words the documents hold that are not public constants.
 DEPLOYS: tuple[str, ...] = ("branch", "recorded")
 READS: tuple[str, ...] = ("hash", "id")
 ROLES: tuple[str, ...] = ("harness",)
@@ -900,7 +900,7 @@ class Walk:
         return _doc_id(self)
 
 
-# --- for ORC1, PIN1 and CS2's registry -----------------------------------------------------------
+# --- the lists the modules above are handed ------------------------------------------------------
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -921,7 +921,7 @@ class Versioned:
 
 @dataclass(frozen=True, kw_only=True)
 class PinNode:
-    """One node as PIN1 takes it."""
+    """One entry of `pin_nodes`: a name, a change kind, how the pair is run, and its units."""
 
     service: str
     kind: str
@@ -937,7 +937,7 @@ class PinNode:
 
 @dataclass(frozen=True, kw_only=True)
 class Watched:
-    """One entry of CS2's registry: a name, its repo, and the paths whose movement changes it."""
+    """One entry of `watched_paths`: a name, its repo, and the paths whose movement changes it."""
 
     name: str
     repo: str

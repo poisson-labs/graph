@@ -1,4 +1,4 @@
-# No [depends] tables at all: the agent and the scenarios are the map (GR1 Session A ruling 15).
+# No [depends] tables at all: the agent and the scenarios are the map.
 [system]
 name = "bare-agent"
 id = "bare-agent"

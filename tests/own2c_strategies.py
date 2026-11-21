@@ -1,9 +1,8 @@
-"""Generated deployments that always hold the case planted mistake 20 of the second pass needs
-(`github-before-by-creation`: `before` taken in the order the deployments were made, not the order
-they succeeded): an older deployment that succeeds after a newer one (ruling 2 of 2026-11-18, in
-the CS2 spec's "Rulings, 2026-11-18 (CS2 second pass build, four)").
+"""Generated deployments that always hold an older deployment that succeeds after a newer one: the
+case that shows up a source taking `before` in the order the deployments were made, not the order
+they succeeded.
 
-Each world is one of the second pass's generated worlds (`own2_strategies.gh_worlds`, its
+Each world is one of the generated worlds of `own2_strategies` (`gh_worlds`, its
 deployments made in the first eight minutes and succeeded by the eleventh), then four more
 deployments to one GitHub environment that a service lists, after all of those:
 
@@ -15,11 +14,9 @@ deployments to one GitHub environment that a service lists, after all of those:
 
 In that environment the successes run P, B, A, X. Taken in the order the deployments were made
 they run P, A, B, X, which gives A, B and X each another `before`, or drops one. Every deployment
-succeeds within `LOOKBACK_S` of being made, so ruling 3 of 2026-11-18 (`before` looked for only
-among such deployments) leaves the reference's answer whole. A poll from X's making (`after_since`)
+succeeds within `LOOKBACK_S` of being made, so the rule that `before` is looked for only
+among such deployments leaves the reference's answer whole. A poll from X's making (`after_since`)
 finds X's `before` among deployments made more than `LOOKBACK_S` before the interval.
-
-Written by CS2's follow-up test session of 2026-11-18; Session B changes none.
 """
 
 from __future__ import annotations
@@ -35,8 +32,8 @@ from tests import own2_strategies as gen2
 LOOKBACK_S = 180
 #: The GitHub environments a service of each generated repo lists (`own2_strategies.REPOS`).
 MAPPED = {0: ("production", "staging", "prod-eu"), 1: ("production",)}
-#: The last half-minute anything generated here may succeed at: inside the second pass's whole
-#: poll, which ends at minute 20.
+#: The last half-minute anything generated here may succeed at: inside the whole poll of
+#: the generated worlds, which ends at minute 20.
 LAST = 39
 
 
@@ -85,8 +82,8 @@ def crossed_worlds(draw: st.DrawFn) -> Crossed:
 def chain(world: gen2.GHWorld, *, by: str) -> set[tuple[int, str, int | None, int, int]]:
     """What the world's successes give, as (repo, GitHub environment, earlier commit, later commit,
     half-minute), the environments no service lists left out: taken in the order they succeeded
-    (`by="success"`, as the spec says), or in the order their deployments were made
-    (`by="made"`, planted mistake 20). GitHub numbers deployments in the order they were made and
+    (`by="success"`, which is right), or in the order their deployments were made
+    (`by="made"`, the mistake). GitHub numbers deployments in the order they were made and
     statuses in the order of their time, the order generated where two share a time."""
     events = [
         (p.repo, p.environment, p.created + took, p.created, number, nth, p.commit)

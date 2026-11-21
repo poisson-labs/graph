@@ -1,5 +1,5 @@
-"""The slow reference for the second pass of our own adapter: what the GitHub source (CS2 §8) and
-the trace detector (CS2 §10) must report, worked out from plain values and never from the adapter.
+"""The slow reference for the GitHub source and the trace detector: what each must report, worked
+out from plain values and never from the adapter.
 
 GitHub: for each registered repo with a `github` key, every `success` status of every deployment
 is one event. In each GitHub environment the successes are taken in the order of their time, and
@@ -8,14 +8,8 @@ before it in that environment, or `None` when there is none. A success whose `sh
 just before it changed nothing and reports nothing (CS1.5). Each service of the repo whose
 `github_environments` has the deployment's environment as a key gets one change.
 
-Traces: `detect` as §10.3 to §10.6 state it. The event id's bytes are not fixed by the spec (§10.6
-names its parts, not how the time is written), so the reference leaves the id out and the tests
-hold its shape and what it must tell apart.
-
-Readings this reference is frozen under are each a yes/no in the session record (vault,
-change-attribution/log/cs2b-a/README.md).
-
-Written by the second pass's Session A; Session B changes none.
+Traces: `detect`'s rules, written out again. How the event id's bytes are made is the adapter's
+own, so the reference leaves the id out and the tests hold its shape and what it must tell apart.
 """
 
 from __future__ import annotations
@@ -130,7 +124,7 @@ def nameless(name: str | None) -> bool:
 
 
 def settled(seq: Sequence[tuple[datetime, str]], settle: int) -> list[tuple[str, str, datetime]]:
-    """§10.5: the changes of one node over its observations in time order, as (before, after, at)."""
+    """The changes of one node over its observations in time order, as (before, after, at)."""
     if not seq:
         return []
     established = seq[0][1]

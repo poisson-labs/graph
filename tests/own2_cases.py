@@ -1,12 +1,9 @@
-"""Hand-written cases for the second pass of our own adapter: deployments for the GitHub source
-(CS2 §8) and observations for the trace detector (§10), each with what must be reported written
-out by hand from the spec.
+"""Hand-written cases for the GitHub source and the trace detector: deployments for the one and
+observations for the other, each with what must be reported written out by hand.
 
 Each case is held twice: by the adapter's tests, and by the slow reference
 (`tests/test_cs2b_reference.py`), which needs no adapter. Every expected value is written here and
 never taken from the reference.
-
-Written by the second pass's Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -187,7 +184,7 @@ def same_commit(root: Path) -> GHCase:
 def off_branch(root: Path) -> GHCase:
     """A deployment of a commit that is on no watched ref, and one of a commit the clone does not
     hold (CS2.20): each is reported with that commit, and a side the clone cannot read is not
-    offered for pinning (§6.3)."""
+    offered for pinning."""
     r, (c0, c1) = clone_with(root, 2)
     side = r.commit({"app.py": "hotfix\n"}, parent=c0, message="hotfix")
     elsewhere = "e" * 40

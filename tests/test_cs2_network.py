@@ -7,8 +7,6 @@ vouched for, never the clone's old state as a good poll. A fetch failure is a re
 path which is not there: git runs as its own process, so a patched socket cannot reach it.
 
 CS2.7: in a fresh interpreter (`tests/own_probe.py`).
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -38,7 +36,7 @@ def _hermetic(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     oh.hermetic(monkeypatch, tmp_path)
 
 
-#: CS1's list, less the two modules `subprocess` itself loads, which open no connection.
+#: The core's list, less the two modules `subprocess` itself loads, which open no connection.
 NETWORK = tuple(name for name in NETWORK_MODULES if name not in ("select", "selectors"))
 OURS = ("poisson_upstream", "poisson_upstream_git", "poisson_upstream_setup", "poisson_upstream_otel")
 PROMPT = [decl("support-prompt", "prompt", ["prompts/system.md"])]
@@ -91,7 +89,7 @@ def test_cs2_06_the_command_without_to_works_with_every_socket_call_patched_to_r
 def fetched(tmp_path: Path) -> tuple[og.Repo, og.Repo, dict[str, Any], tuple[str, str, str]]:
     """A real clone of a real repository on this disk, registered with its remote named, that
     already holds one movement of its own. Its log begins at that movement, so every poll of it
-    starts there (`oh.FETCHED_SINCE`; ruling 18 of 2026-11-13)."""
+    starts there (`oh.FETCHED_SINCE`)."""
     origin = og.Repo(tmp_path / "origin")
     c0, c1, c2 = origin.commits([
         Spec({"prompts/system.md": "0\n"}), Spec({"prompts/system.md": "1\n"}, parent=0), Spec({"prompts/system.md": "2\n"}, parent=1),
@@ -161,7 +159,7 @@ def test_cs2_06_a_fetch_that_fails_is_an_instrument_error_never_the_clone_s_old_
 @pytest.mark.parametrize("which", sorted(SOURCES))
 def test_cs2_06_one_repo_whose_fetch_fails_fails_the_poll_for_the_repos_that_need_none(which: str, tmp_path: Path) -> None:
     origin, clone, registered, _ = fetched(tmp_path / "remote")
-    # The other repo declares a node of its own name: one node declared in two repos is refused (§9.4).
+    # The other repo declares a node of its own name: one node declared in two repos is refused.
     registered = {**registered, "declared": [decl("pricing-prompt", "prompt", ["prompts/system.md"])]}
     local = cases.declared(tmp_path / "local")
     assert len(oh.polled(SOURCES[which](local.registry))) > 0

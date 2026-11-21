@@ -1,7 +1,7 @@
-"""`downstream`: one ask turned into GR1's inputs, GR1's walk, and the answer (DWN1 §4 to §9).
+"""`downstream`: one ask turned into the system map's inputs, its walk, and the answer.
 
-DWN1 adds no rule to the walk. It turns four kinds of question into GR1's inputs, calls GR1 and
-wraps the result. The order of its work is the order of its refusals (§10):
+This package adds no rule to the walk. It turns four kinds of question into the system map's
+inputs, calls the walk and wraps the result. The order of its work is the order of its refusals:
 
 1. the arguments alone, before any file or folder is read or any program started;
 2. the folders named: the roots resolved in full, the home checkout found, and the refusals that
@@ -194,7 +194,7 @@ def _under(root: str, path: str) -> str | None:
 
 def _resolved(path: str) -> str:
     """A file's path with its folder resolved through links and its last part left as it is, so
-    a file that is itself a link is a path in its repo (§5.2)."""
+    a file that is itself a link is a path in its repo."""
     normal = os.path.normpath(path)
     folder, last = os.path.split(normal)
     return os.path.join(os.path.realpath(folder), last) if last else os.path.realpath(folder)
@@ -271,7 +271,7 @@ def _find_place(given: _Given, home: str | None) -> _Place:
 
 @dataclass(frozen=True, kw_only=True)
 class _Declaration:
-    """The three things read from a setup file (§6), and nothing else of it."""
+    """The three things read from a setup file, and nothing else of it."""
 
     system: str
     depends: Mapping[str, Any]
@@ -285,8 +285,9 @@ class _Declaration:
         return {table["repo"] for table in self.tables() if isinstance(table.get("repo"), str)}
 
     def agent_repo(self) -> str | None:
-        """§5.1 rule 3 (DR1): the agent table's repo, when the declaration has an agent table
-        with a repo and every repo in every table is that same name."""
+        """The repo the home checkout is taken to be when nothing names it: the agent table's
+        repo, when the declaration has an agent table with a repo and every repo in every table
+        is that same name."""
         agents: set[str] = {
             table["repo"]
             for table in self.tables()
@@ -355,7 +356,7 @@ def _build_map(
 
 
 def _with_layer(m: SystemMap, layer: RunLayer) -> SystemMap:
-    """§6: one `run_reach` per run counted, and `layer` over all of them, observing tools only."""
+    """One `run_reach` per run counted, and `layer` over all of them, observing tools only."""
     reaches = []
     for run in layer.runs:
         reach = sysmap.run_reach(m, scenario=run.scenario, at=run.at, tools=run.tools)
@@ -373,7 +374,8 @@ def _checked_layer(layer: RunLayer, *, system: str, environment: str) -> None:
 def _stale_time(
     file_time: datetime | None, given: datetime | None
 ) -> tuple[datetime | None, str | None]:
-    """§8.4's table: the time the walk uses, and where it came from."""
+    """The time the walk uses, and where it came from: the later of the run layer's time and
+    the time given, and the run layer's when they are equal."""
     if given is None:
         return (None, None) if file_time is None else (file_time, "file")
     if file_time is None or given > file_time:
@@ -398,7 +400,7 @@ def _needs_fetch(repo: str) -> RepoError:
 
 class _Reader:
     """One repo read with git, after G2 has shown it is a git checkout: G3 and the
-    partial-clone rule first (§4.5), then what the ask needs."""
+    partial-clone rule first, then what the ask needs."""
 
     def __init__(self, git: Git, repo: str, root: str) -> None:
         self.git, self.repo, self.root = git, repo, root
@@ -468,7 +470,7 @@ class _Found:
 
 
 def _place_files(given: _Given, known: Mapping[str, str]) -> _Found:
-    """§5.2: each file on disk to a repo's name and a path under its root; each pair as given."""
+    """Each file on disk to a repo's name and a path under its root; each pair as given."""
     touches: dict[str, set[str]] = {}
     unplaced = []
     for position, path in enumerate(given.files):
@@ -494,7 +496,7 @@ def _place_files(given: _Given, known: Mapping[str, str]) -> _Found:
 def _read_working_tree(
     ask: AskWorkingTree, place: _Place, declaration: _Declaration | None
 ) -> _Found:
-    """§4.3: every known repo whose root is a git checkout, the home checkout first. The home
+    """Every known repo whose root is a git checkout, the home checkout first. The home
     checkout must be readable; any other known repo that is not a git checkout is listed and
     nothing is raised for it."""
     targets: list[tuple[str, str, bool]] = []
@@ -559,7 +561,7 @@ def _not_a_checkout(repo: str) -> RepoError:
 def _read_pull_request(
     ask: AskPullRequest, place: _Place, known: Mapping[str, str]
 ) -> tuple[_Found, _Declaration | None]:
-    """§4.4: one repo's commits from a base to a head, from the local clone as it is. Gives
+    """One repo's commits from a base to a head, from the local clone as it is. Gives
     what was found and, for a pull request in the home checkout, the declaration at head."""
     repo = ask.repo if ask.repo is not None else place.home
     if repo is None or repo not in known:
@@ -658,11 +660,10 @@ def _layer_use_read(layer: RunLayer | None) -> dict[str, Any]:
 
 
 def _declared(declaration: _Declaration, m: SystemMap) -> dict[str, tuple[str, ...]]:
-    """§9.5: for each node made from a `[depends]` table, that table's own `cited`, sorted. A
+    """For each node made from a `[depends]` table, that table's own `cited`, sorted. A
     table's node is its kind, a colon and the table's name, except the agent's table: its node
     is the map's agent, named after the system (`agent:` and the map's `system`, a hash when
-    the system's name is not an identifier), whatever the table is called (ruling 2 of
-    2026-11-20)."""
+    the system's name is not an identifier), whatever the table is called."""
     ids = {node.id for node in m.nodes}
     out: dict[str, tuple[str, ...]] = {}
     for name, table in declaration.depends.items():
@@ -699,7 +700,7 @@ def downstream(
     local `git` program, read-only. Nothing is written and no connection is opened.
 
     Raises `ValueError` or `TypeError` for a wrong argument; `SetupError`, `RepoError` and
-    `LayerError` with a `reason`; GR1's `InvalidMap` unchanged; CS1's `NewerFormat`.
+    `LayerError` with a `reason`; the system map's `InvalidMap` unchanged; the core's `NewerFormat`.
     """
     given = _check_arguments(
         setup=setup,

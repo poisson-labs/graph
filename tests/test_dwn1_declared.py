@@ -1,16 +1,14 @@
-"""DWN1.27, as Taylor's ruling 2 of 2026-11-20 reads it: `declared` holds the agent's table even
-when the system's name is not a plain identifier (§9.5: "each node made from a `[depends]`
-table").
+"""DWN1.27: `declared` holds the agent's table even when the system's name is not a plain
+identifier. It lists each node made from a `[depends]` table.
 
-GR1 names the agent's node after the system, not after its table: `agent:` and the system's name
+The system map names the agent's node after the system, not after its table: `agent:` and the system's name
 when that name is an identifier, and `agent:` and the name's hash when it is not. So for system
 "Sys Flow" with table "the-agent" the agent's node is `agent:sha256:...` of "Sys Flow", and for
 system "SYS_FLOW" (an identifier, but not plain) it is `agent:SYS_FLOW`. The agent's table is
 listed under that id, with its own `cited` as written, sorted; never under the table's name and
 never under a hash the map does not use.
 
-Added by the session that carried out ruling 2. The plain system is the control: there the
-agent's table is named as the system and the answer was right before the ruling too.
+The plain system is the control: there the agent's table is named as the system.
 """
 
 from __future__ import annotations
@@ -95,7 +93,7 @@ def test_dwn1_27_declared_holds_the_agent_s_table_under_the_agent_s_node_id_what
     assert len(got["declared"]) == len(ref.setup_parts(text)[1]), "a table is missing from declared"
     if table != system:
         assert f"agent:{table}" not in got["declared"]
-    # the frozen reference, as ruling 2 changed it, gives the same envelope, byte for byte
+    # the reference gives the same envelope, byte for byte
     home, home_from = ref.home_of(ref.setup_parts(text)[1], repos_name=None, home=None)
     reference = ref.envelope(ask="node", setup=text, name="pricing", home=home, home_from=home_from)
     assert D().to_json(answer) == reference

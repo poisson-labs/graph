@@ -1,7 +1,5 @@
 """The run layer, `poisson.run_layer/1`: its bytes, its writer, its reader, and what it does to
 an answer. DWN1.8, 9, 10, 51, 52, 53 (the writer's half) and 54.
-
-Written by Session A; Session B changes none.
 """
 
 from __future__ import annotations

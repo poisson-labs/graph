@@ -1,5 +1,5 @@
-# The spec's §12 rows 15 to 18: today's form, in the cs-agents checkout. No agent table, and one
-# table, whose repo is a dependency's and not the agent's own (finding P1).
+# Worked examples 15 to 18: today's form, in the cs-agents checkout. No agent table, and one
+# table, whose repo is a dependency's and not the agent's own.
 [system]
 name = "cs-agents"
 id = "cs-agents"

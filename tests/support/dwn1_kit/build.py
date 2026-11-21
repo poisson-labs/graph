@@ -33,7 +33,7 @@ def D() -> Any:
 
 
 def G() -> Any:
-    """GR1's module, which every expected walk is worked out with."""
+    """The system map's module, which every expected walk is worked out with."""
     return importlib.import_module("poisson_upstream.map")
 
 
@@ -54,8 +54,9 @@ def names(folder: str, ending: str) -> list[str]:
 
 
 def refusals() -> tuple[type[BaseException], ...]:
-    """What a reader may raise for a document it refuses: GR1's `InvalidMap` (a `ValueError`) or
-    one of this package's own errors. The spec names no class for the envelope's reader."""
+    """What a reader may raise for a document it refuses: the system map's `InvalidMap` (a
+    `ValueError`) or one of this package's own errors. No one class is fixed for the envelope's
+    reader."""
     import poisson_upstream as pu
 
     return (ValueError, pu.ChangeError)
@@ -81,7 +82,7 @@ def ask(what: Any, *, setup: Any = None, map_file: Any = None, repos: Mapping[st
         home: str | None = None, layer: Any = None, core_changed_at: datetime | None = None,
         environment: Any = ENV, min_runs: int = MIN_RUNS, as_of: Any = AS_OF) -> Any:
     """`downstream`, with the suite's usual values for what a test does not vary. With a map file
-    the environment and the confirmation time are `None`, as §10 asks."""
+    the environment and the confirmation time are `None`, as `downstream` requires."""
     if map_file is not None and setup is None:
         environment = None if environment == ENV else environment
         as_of = None if as_of == AS_OF else as_of
@@ -140,7 +141,7 @@ def the_line(done: Any) -> dict[str, Any]:
 
 
 def checkout(folder: Path, example: str | None = None) -> Path:
-    """A folder that looks like a checkout to the home-checkout rule (§3): it holds a `.git`
+    """A folder that looks like a checkout to the home-checkout rule: it holds a `.git`
     entry. No git is run in it. With `example`, the example's setup file is put at its top."""
     (folder / ".git").mkdir(parents=True, exist_ok=True)
     if example is not None:
@@ -149,7 +150,7 @@ def checkout(folder: Path, example: str | None = None) -> Path:
 
 
 def demo_checkouts(base: Path) -> tuple[Path, dict[str, Path]]:
-    """§12's arrangement: the demo's setup file in a checkout of cs-agents, and all three repos
+    """The demo laid out on disk: its setup file in a checkout of cs-agents, and all three repos
     mapped. Gives the setup file and the mapping."""
     repos = {name: checkout(base / name) for name in ("cs-agents", "pricing-service", "booking-service")}
     return place_setup(repos["cs-agents"], "demo"), repos
@@ -191,7 +192,7 @@ def toml(value: Mapping[str, Any]) -> str:
 
 def stored_map(*, public: bool = False) -> str:
     """A full `poisson.system_map/1` document as the product would store it: the platform's map
-    with its rows, an edge our own traces saw, one a partner stated, and stale marks (§6)."""
+    with its rows, an edge our own traces saw, one a partner stated, and stale marks."""
     from tests import map_helpers as mh
 
     g = G()

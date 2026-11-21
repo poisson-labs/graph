@@ -1,4 +1,4 @@
-"""Generated histories for the first pass of our own adapter (CS2 §14, "Generated histories"):
+"""Generated histories for the branch, setup and pipeline sources:
 two registered repos, a few services, a small pool of commits per repo so a return to an earlier
 commit is common, and times on a grid of whole minutes so ties are common, within one ref and
 across the two repos.
@@ -19,8 +19,6 @@ nodes, and a second repo with one service. The histories hold, by construction a
 - a shallow clone: `build_cloned` makes the same history in two real clones, one of depth one.
 
 `test_cs2_properties.py::test_the_generated_histories_hold_every_case` finds each of them.
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations

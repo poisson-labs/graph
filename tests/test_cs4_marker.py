@@ -1,4 +1,4 @@
-"""The marker test (CS4.50; the plan's rule 3: no content leaves the customer's side).
+"""The marker test (CS4.50: no content leaves the customer's side).
 
 A marked prompt, payload, path and key are planted where content can reach a set: at depth in an
 `Evidence.detail` on a step's change and on a held change, in the one line of an intake's
@@ -7,8 +7,6 @@ other side (`to_json(public(s))`, `s.id`, the next before point, a close time, t
 every `Gap` and `Refusals`), nor in the text of any exception it raises on those inputs. In
 `to_json(s)`, the customer-side form, a marker may appear only inside an embedded change's
 `detail`.
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations

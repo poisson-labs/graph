@@ -1,23 +1,20 @@
-"""CS2.1 for the second pass: the GitHub source and the trace source run through CS1's kit
+"""CS2.1 for the GitHub source and the trace source: each run through the core's kit
 (`poisson_upstream.testing.check_source`), each against a fake of its upstream: the fake GitHub on
-this machine, and a list of observations. And the first pass's two git sources over a clone whose
-refs git keeps in a reftable (ruling B4).
+this machine, and a list of observations. And the branch and setup sources over a clone whose
+refs git keeps in a reftable.
 
 The GitHub source passes every check that applies, the tenth included; the sixth (a push) and the
 eighth (a judgement, CS2.44) are skipped with a reason.
 
-The trace source's every poll is an instrument error until Trace keeps the facts it reads (§10.2,
-CS2.35), so the kit's checks that poll cannot pass for it, and the kit says so: it passes the two
+The trace source's every poll is an instrument error until Trace keeps the facts it reads
+(CS2.35), so the kit's checks that poll cannot pass for it, and the kit says so: it passes the two
 checks that do not poll and fails those that do. Its rules are run through the kit by the stand-in
 in the test tree (`tests/outside/detected.py`), whose poll is the adapter's own `detect` and whose
-pin is the adapter's own `TraceSource.pin`: that passes every check that applies. This reading is
-a yes/no in the session record.
+pin is the adapter's own `TraceSource.pin`: that passes every check that applies.
 
-Moved on 2026-11-18 (ruling F3 of CS2's follow-up Session A): the GitHub source is shown its
+The GitHub source is shown its
 deployments at dates counted from the day the suite runs, through `own2c_moved`, and what it
-returns is moved back before it is compared. No expectation changed.
-
-Written by the second pass's Session A; Session B changes none.
+returns is moved back before it is compared.
 """
 
 from __future__ import annotations
@@ -116,7 +113,7 @@ def test_cs2_01_the_stand_in_passes_the_kit_s_tenth_check_on_every_hand_written_
     assert {"1", "2", "3", "4", "5", "10"} <= set(report.passed)
 
 
-# --- ruling B4: the git sources over a reftable clone ------------------------------------------------------
+# --- the git sources over a reftable clone -----------------------------------------------------------------
 
 
 @pytest.mark.parametrize("which", ["branch", "setup"])

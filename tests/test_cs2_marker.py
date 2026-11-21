@@ -1,4 +1,4 @@
-"""The marker test of our own adapter's first pass: CS2.2 and CS2.39 (the plan's rule 3).
+"""The marker test of the branch, setup and pipeline sources and the command: CS2.2 and CS2.39.
 
 A marker is planted in a prompt file, a tool schema file, a config value, an index file, every
 commit's message, author and email, a declared file's path, a service's path, the clone's path, a
@@ -7,8 +7,6 @@ directory's name, and what a scripted `git` writes to its error stream. No marke
 `to_json` of any change, in any `Pin`, in `to_json(public(c))`, in any log record at any level, in
 the text of any exception (with everything chained beneath it), or in anything the sources or the
 command print.
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations

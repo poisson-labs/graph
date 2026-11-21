@@ -1,4 +1,4 @@
-"""The oracle and the fixtures of the second pass, held to themselves. None of these needs the
+"""The oracle and the fixtures of the GitHub and trace tests, held to themselves. None of these needs the
 adapter, so they pass before it is built:
 
 - the slow reference (`tests/own2_reference.py`) gives what every hand-written case
@@ -7,8 +7,6 @@ adapter, so they pass before it is built:
 - the reftable fixtures (`tests/own2_reftable.py`) make real reftable repositories, whose logs are
   the logs the files-format twins hold, read by a reader held to git's own trace;
 - the generated histories hold every case they must (`tests/own2_strategies.py`).
-
-Written by the second pass's Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -186,7 +184,7 @@ def test_the_fake_fails_the_request_it_is_told_to_and_no_other(tmp_path: Path) -
             get(f"{fake.api}/repos/{cases2.SLUG}/deployments")
 
 
-# --- the reftable fixtures (ruling B4) -------------------------------------------------------------
+# --- the reftable fixtures -------------------------------------------------------------------------
 
 
 def test_b4_this_machine_s_git_makes_reftable_repositories(tmp_path: Path) -> None:
@@ -292,7 +290,7 @@ def test_b4_git_s_rewrite_option_keeps_the_oldest_entry_s_earlier_commit_in_a_re
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     # In the files format `git reflog expire --rewrite` leaves the oldest entry with no earlier
-    # commit (the first pass's `test_git_s_own_expiry_leaves_the_oldest_entry_its_earlier_tip_and_its_rewrite_option_does_not`).
+    # commit (`test_git_s_own_expiry_leaves_the_oldest_entry_its_earlier_tip_and_its_rewrite_option_does_not`).
     # In a reftable it keeps it.
     with rt.reftable_git(monkeypatch):
         r = og.Repo(tmp_path / "r")

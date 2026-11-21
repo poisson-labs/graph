@@ -1,8 +1,8 @@
 """Bytes and plain checks shared by the run layer and the envelope.
 
-A document's text follows GR1 §11: one line, ASCII with escapes, times in UTC with a `Z`. Its id
-is GR1 §11.1's: the first 16 hexadecimal characters of the SHA-256 of the text with the id's 16
-characters removed.
+A document's text follows the system map's byte rules: one line, ASCII with escapes, times in
+UTC with a `Z`. Its id is made as the map's is: the first 16 hexadecimal characters of the
+SHA-256 of the text with the id's 16 characters removed.
 
 The checks here touch nothing but the values they are given: no file, no folder, no program
 (DWN1.32). No refusal's words repeat the value refused.
@@ -19,7 +19,7 @@ from typing import Any
 
 _ID_AT = '"id": "'
 _BEGINS = re.compile(r'\{"schema": "([^"\\]*)", "id": "([0-9a-f]{16})", ')
-#: B.2's name rule for a repo (GR1 §7.1): so no name holds a colon.
+#: The name rule for a repo. No name holds a colon.
 _REPO = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
 _ZERO = timedelta(0)
 
@@ -55,7 +55,8 @@ def sealed_id(text: str, schema: str) -> str | None:
 
 
 def when(moment: datetime | None) -> str | None:
-    """A time as GR1 writes it: ISO 8601 in UTC with a `Z`, a fraction only when not zero."""
+    """A time as the system map writes it: ISO 8601 in UTC with a `Z`, and a fraction only when
+    it is not zero."""
     if moment is None:
         return None
     return moment.astimezone(UTC).replace(tzinfo=None).isoformat() + "Z"
@@ -87,7 +88,7 @@ def need_utc(value: object, name: str) -> datetime:
 
 
 def need_absolute(value: object, name: str) -> str:
-    """A path argument as text. It must be absolute (DR11): no function here reads the
+    """A path argument as text. It must be absolute: no function here reads the
     process's current folder."""
     if isinstance(value, (bytes, bytearray)) or not isinstance(value, (str, os.PathLike)):
         raise TypeError(f"{name} is not a path")
@@ -113,7 +114,7 @@ def need_repo_name(value: object, name: str) -> str:
 
 
 def need_commit_name(value: object, name: str) -> str:
-    """A commit's name is checked before git sees it (§4.5)."""
+    """A commit's name is checked before git sees it."""
     if not isinstance(value, str):
         raise TypeError(f"{name} is not a text")
     if not value or value.startswith("-") or any(ch in value for ch in "\x00\n\r"):
@@ -125,7 +126,7 @@ def need_commit_name(value: object, name: str) -> str:
 
 
 def need_pair_path(value: object, name: str) -> str:
-    """A pair's path (§4.2): relative to its repo's root, `/` between parts, and no empty part,
+    """A pair's path: relative to its repo's root, `/` between parts, and no empty part,
     no `.` part and no `..` part."""
     if not isinstance(value, str):
         raise TypeError(f"{name} is not a text")

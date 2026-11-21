@@ -6,17 +6,12 @@ A stand-in `git`, first on the path, writes down every call (its arguments, work
 config can name is planted in the repositories, each leaving a mark when run. Every checkout is
 hashed, file by file with its times, before and after.
 
-**Row G5, the read of tracked changes, was held back by Session A and is frozen here since
-2026-11-20** (see the session's log, "the git check", and its later sections). `git diff-index`
-under §4.5's rule runs the repo's clean filter on every tracked file whose recorded time is not
-earlier than the second its index was written. Taylor ruled that tracked changes are read with
-the repo's filters switched off for that one call: row G5a lists the filter drivers, and G5 is
-given three settings for each. The tests at the end of this file hold both rows, in a checkout
-that was just written, and the ruled case of a driver whose name holds `=`. The tests above
-them build every repository with no such entry, as before.
-
-Written by Session A; the last section by the filter-fix session of 2026-11-20. Session B
-changes none.
+**Row G5, the read of tracked changes.** `git diff-index` under the git-environment rule runs
+the repo's clean filter on every tracked file whose recorded time is not earlier than the second
+its index was written. So tracked changes are read with the repo's filters switched off for that
+one call: row G5a lists the filter drivers, and G5 is given three settings for each. The tests at
+the end of this file hold both rows, in a checkout that was just written, and the case of a
+driver whose name holds `=`. The tests above them build every repository with no such entry.
 """
 
 from __future__ import annotations
@@ -461,9 +456,8 @@ def test_dwn1_02_with_every_blocked_network_module_absent_every_ask_works(world:
 
 
 # --- rows G5 and G5a: the read of tracked changes with the repo's filters switched off --------------
-# Frozen 2026-11-20 under Taylor's ruling 1 on Session A's yes/nos and his two rulings on the filter
-# fix. DWN1.22, DWN1.23 and DWN1.56 in a checkout that was just written, where every tracked file's
-# time is not earlier than its index's and git reads each one. Nothing above this line changed.
+# DWN1.22, DWN1.23 and DWN1.56 in a checkout that was just written, where every tracked file's
+# time is not earlier than its index's and git reads each one.
 
 G5_TAIL = ["diff-index", "--name-only", "-z", "--no-renames", "--ignore-submodules=dirty"]
 SPY_OFF = ["-c", "filter.spy.clean=", "-c", "filter.spy.process=", "-c", "filter.spy.required=false"]
@@ -491,7 +485,7 @@ def _small(world: r.World, name: str, attributes: str, *, sub: str | None = None
 
 
 def _as_first_written(world: r.World, root: Path, commit: str, *settings: str) -> int:
-    """Run row G5 with the real git under §4.5's rule, with these settings and no other."""
+    """Run row G5 with the real git under the git-environment rule, with these settings and no other."""
     env = {**world.env(), **r.SET, "GIT_CEILING_DIRECTORIES": str(Path(root).parent), "GIT_CONFIG_GLOBAL": os.environ.get("GIT_CONFIG_GLOBAL", os.devnull)}
     done = subprocess.run([world.real, *r.OPENING, *settings, *G5_TAIL, commit, "--"], cwd=root, env=env, capture_output=True, stdin=subprocess.DEVNULL)
     return done.returncode
@@ -507,7 +501,7 @@ def _rows(world: r.World, root: Path) -> list[str | None]:
 
 
 def test_the_clean_filter_does_run_in_a_checkout_that_was_just_written_when_g5_is_given_no_setting(world: r.World) -> None:
-    """The control for this section: the state bites. Row G5 as the spec first wrote it runs the
+    """The control for this section: the state bites. Row G5 with no filter settings runs the
     planted clean filter here, in the checkout and inside a submodule; with the three settings
     it runs nothing; with `required` left true git gives no answer."""
     solo = _just_written(world)
@@ -523,8 +517,8 @@ def test_the_clean_filter_does_run_in_a_checkout_that_was_just_written_when_g5_i
 
 
 def test_dwn1_23_no_planted_filter_runs_in_a_checkout_that_was_just_built(world: r.World) -> None:
-    """DWN1.23 as written, in the state the tests above keep away from. With row G5 as the spec
-    first wrote it this fails: the marks are the repo's clean filter, run by `diff-index`."""
+    """DWN1.23, in the state the tests above keep away from. With row G5 given no filter
+    settings this fails: the marks are the repo's clean filter, run by `diff-index`."""
     solo = _just_written(world)
     for what in (b.tree(), b.tree("HEAD")):
         b.ask(what, setup=solo.root / "poisson.toml")
@@ -552,7 +546,7 @@ def test_dwn1_22_every_byte_is_as_it_was_in_a_checkout_that_was_just_built(world
 
 
 def test_dwn1_23_the_read_of_tracked_changes_is_rows_g5a_and_g5_as_the_spec_writes_them(world: r.World) -> None:
-    """§4.5's rows G5a and G5, argument for argument, for every ask that runs git: the planted
+    """Rows G5a and G5, argument for argument, for every ask that runs git: the planted
     repository (one driver, in it and in each submodule), three repos with no driver at all, and
     a planted checkout that was just written."""
     asks = git_asks(world)
@@ -669,7 +663,7 @@ def test_dwn1_23_the_listing_of_filter_drivers_is_started_as_an_argument_list_wi
     assert [r.rule_broken(call, [solo.root]) for call in world.calls() if r.rule_broken(call, [solo.root])] == []
 
 
-# --- a filter driver whose name holds "=" (Taylor's ruling 1 of 2026-11-20 on the filter fix) -------
+# --- a filter driver whose name holds "=" -----------------------------------------------------------
 
 def _equals(world: r.World, name: str, key: str) -> r.Repo:
     """A checkout just written whose `*.py` files ask for a driver named `a=b`: a clean filter or

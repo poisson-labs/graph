@@ -1,16 +1,14 @@
-"""The rules of change sets, case by case (CS4 spec §5: CS4.2, CS4.4, CS4.17 to CS4.20, CS4.22 to
-CS4.26, CS4.28 to CS4.31, CS4.33, CS4.53, CS4.54).
+"""The rules of change sets, case by case (CS4.2, CS4.4, CS4.17 to CS4.20, CS4.22 to CS4.26,
+CS4.28 to CS4.31, CS4.33, CS4.53, CS4.54).
 
 Each case is written out by hand in `tests/sets_cases.py` with what the set must list. Here each
 is built with `poisson_upstream.sets` and compared, and the invariant it stands for is checked on
 the set's own fields.
 
-CS4.18 depends on a sighting's id naming the event. CS1's amendment of 2026-11-12 (CS1.49) makes
-that the rule for every source, so the case here reports the second deploy under its own id.
-A source that reused one id for two deploys would fail CS1's kit (CS1.50) before its records
-reached a set; CS4 cannot tell such a source's re-application from a single one (CS4 §10).
-
-Frozen by Session A; Session B changes none.
+CS4.18 depends on a sighting's id naming the event. That is the rule for every source (CS1.49),
+so the case here reports the second deploy under its own id. A source that reused one id for two
+deploys would fail the source kit (CS1.50) before its records reached a set; a change set cannot
+tell such a source's re-application from a single one.
 """
 
 from __future__ import annotations
@@ -321,14 +319,13 @@ def test_cs4_30_a_tie_the_links_do_not_settle_holds_the_node(name: str) -> None:
 
 
 def test_cs4_30_an_unsettled_tie_cuts_its_changes_runs_at_its_instant() -> None:
-    # Ruled 2026-11-12, (c).
     c, made = check("an_unsettled_tie_cuts_its_changes_runs")
     for order in itertools.permutations(c.changes):
         assert built("an_unsettled_tie_cuts_its_changes_runs", changes=list(order))[1] == made
 
 
 def test_cs4_20_an_anchor_inside_an_unsettled_tie_is_no_anchor() -> None:
-    # Ruled 2026-11-12, (c): nothing earlier is late, and nothing opens a set.
+    # Nothing earlier is late, and nothing opens a set.
     c, made = check("an_anchor_inside_an_unsettled_tie_is_no_anchor")
     assert made.candidates == () and made.held == ()
     assert sh.close_time(c.changes, before=sh.before_point(c.before)) is None
@@ -378,12 +375,12 @@ def test_cs4_33_an_approximate_change_alone_is_a_candidate_only_in_a_set_a_measu
 
 
 def test_cs4_03_an_approximate_change_never_makes_a_precise_step_late() -> None:
-    # Precise steps are late only after a precise anchor (the ruling of 2026-11-12 as corrected).
+    # Precise steps are late only after a precise anchor.
     _, made = check("an_approximate_change_never_makes_a_precise_step_late")
     assert made.candidates == () and made.rolled_back == ()
 
 
-# --- CS4.53 (the amendment of 2026-11-12) ---------------------------------------------------------------
+# --- CS4.53 ---------------------------------------------------------------------------------------------
 
 PLACED = cases.with_invariant("CS4.53")
 
@@ -438,7 +435,7 @@ def test_cs4_53_a_precise_step_outside_the_uncertainty_is_not_looked_at() -> Non
     assert made.held == ()
 
 
-# --- CS4.54 (the anchor ruling of 2026-11-12), case by case -------------------------------------------
+# --- CS4.54, case by case -----------------------------------------------------------------------------
 
 ANCHORED = cases.with_invariant("CS4.54")
 
@@ -449,7 +446,7 @@ def test_cs4_54_the_anchor_counts_approximate_changes(name: str) -> None:
 
 
 def test_cs4_54_an_approximate_anchor_moves_neither_close_time_nor_a_precise_step() -> None:
-    # The correction of 2026-11-12: approximate changes count toward the anchor of approximate
+    # Approximate changes count toward the anchor of approximate
     # changes only, so neither the opening nor the precise steps of a set depend on one.
     before = sh.before_point({PRICING: "v0"})
     down = approx("v1", "v0", -10)

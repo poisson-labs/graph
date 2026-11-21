@@ -1,14 +1,12 @@
-"""Properties over generated worlds (the spec's §15): GR1.2, GR1.3, GR1.7, GR1.23, GR1.27, GR1.33, GR1.34,
+"""Properties over generated worlds: GR1.2, GR1.3, GR1.7, GR1.23, GR1.27, GR1.33, GR1.34,
 GR1.36 to GR1.39, GR1.42, GR1.51 to GR1.55 and GR1.57, with the slow reference of
 `tests/map_reference.py` as the oracle for the whole walk, and oracles written here, independent of
-the reference, for what the spec names: the reverse closure, the path as a set comprehension, the
-strongly connected components, the per-run count, and the order of §8.5.
+the reference, for the reverse closure, the path as a set comprehension, the strongly connected
+components, the per-run count, and the order of the outcome table.
 
 A world is `tests/map_strategies.py`'s: a declaration over every node kind with cycles, evidence
 from traces and partners, a batch of spans, up to 300 runs, staleness, and up to six changed items.
 `test_the_generated_worlds_hold_every_case` shows that every outcome, reason and status occurs.
-
-Written by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -30,7 +28,7 @@ def needs_the_module() -> Any:
     return M()
 
 
-# --- the generated worlds hold what the spec asks for ----------------------------------------------------------
+# --- the generated worlds hold every case ----------------------------------------------------------------------
 
 
 def test_the_generated_worlds_hold_every_case() -> None:
@@ -100,7 +98,7 @@ def test_gr1_02_the_same_arguments_give_equal_walks_and_byte_identical_json_on_g
 
 def by_the_table(m: dict[str, Any], starts: set[str], row: dict[str, Any] | None, reaching: int, *, min_runs: int, core_changed_at: Any,
                  unmatched: bool) -> tuple[str, str | None, int]:
-    """§8.5's table in its order, for the set that `starts` reach, from the map's document alone."""
+    """The outcome table in its order, for the set that `starts` reach, from the map's document alone."""
     nodes = {n["id"]: n for n in m["nodes"]}
     agent = next(n["id"] for n in m["nodes"] if n["kind"] == "agent")
     down = mh.closure(m, starts)

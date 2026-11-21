@@ -5,12 +5,8 @@ the package changed, and the result is what the test scripted.
 The source is `tests/outside/acme.py`, an adapter for a made-up deploy service. Everything
 expected below is built by hand from the public names, not by calling the adapter's own code.
 
-The last test (the plan's rule 4) runs the whole path in a fresh interpreter and asks what it
-loaded there. It used to read what the test run's own process had loaded, which depended on which
-tests ran before it once our own adapter exists (ruling 26 on CS2 Session A's yes/nos, 2026-11-13;
-fixed the way CS4.52's tests were).
-
-Frozen by Session A; Session B changes none.
+The last test runs the whole path in a fresh interpreter and asks what it loaded there. What the
+test run's own process has loaded depends on which tests ran before it, so it is not read.
 """
 
 from __future__ import annotations
@@ -190,8 +186,8 @@ def whole_path() -> None:
 
 
 def test_cs1_40_the_acceptance_needs_no_partner_s_module() -> None:
-    # The plan's rule 4: every module's acceptance runs with no Hud, Datadog, Sentry or
-    # LaunchDarkly module installed. The whole path above, run in a fresh interpreter, may not
+    # The acceptance runs with no Hud, Datadog, Sentry or LaunchDarkly module installed.
+    # The whole path above, run in a fresh interpreter, may not
     # pull one in, nor any adapter. What an earlier test of this run loaded cannot reach it.
     done = subprocess.run(
         [sys.executable, "-I", "-c", FRESH.format(root=str(ROOT), partners=PARTNERS)],

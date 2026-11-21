@@ -1,12 +1,9 @@
-"""Shared builders for the frozen tests of the second pass of our own adapter (CS2): the GitHub
-source (§8), the trace source and its detector (§10), and clones whose refs git keeps in a
-reftable (ruling B4 of 2026-11-14).
+"""Shared builders for the tests of the GitHub source, of the trace source and its detector, and of
+clones whose refs git keeps in a reftable.
 
-As in the first pass, the adapter's modules are reached when a test runs (`G()` from the first
-pass's helpers, and `OT()` here), never when a test module is imported, so a missing module fails
-the test that needs it and nothing fails at collection.
-
-Written by the second pass's Session A; Session B changes none.
+As in `tests/own_helpers.py`, the adapter's modules are reached when a test runs (`G()` there, and
+`OT()` here), never when a test module is imported, so a missing module fails the test that needs
+it and nothing fails at collection.
 """
 
 from __future__ import annotations

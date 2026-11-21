@@ -1,4 +1,4 @@
-"""The branch source, `poisson_upstream_git:BranchSource` (CS2 §5).
+"""The branch source, `poisson_upstream_git:BranchSource`.
 
 For each registered repo, each watched ref, each movement of the ref in the interval, and each
 service of that repo whose `deploys` is `"branch"` and which the movement touched: one change,
@@ -39,7 +39,7 @@ UNKNOWN_SCOPE = Scope(fraction=1.0, random=None)
 
 
 def touched(service: Service, changed: Sequence[str] | None) -> bool:
-    """§5.3: a service with no paths is touched by every movement; one with paths when a file
+    """A service with no paths is touched by every movement; one with paths when a file
     under them differs between the two tips. `None` means a tip cannot be read, and what the
     source cannot read it does not rule out."""
     if not service.paths or changed is None:
@@ -69,8 +69,8 @@ def branch_changes(
             for service in repo.services:
                 if not touched(service, changed):
                     continue
-                # §5.2: the later tip of the latest earlier movement that touched this service;
-                # ruling 16: never a `before` equal to `after`.
+                # `before` is the later tip of the latest earlier movement that touched this
+                # service, and never equal to `after`.
                 before = last.get(service.service, m.old)
                 if before == m.new:
                     before = m.old
@@ -104,7 +104,7 @@ def branch_changes(
 
 
 def commit_pin(repos: Sequence[Repo], change: Change, side: str) -> Pin | None:
-    """§5.4: the side's commit, when it can be read in the clone of the repo that registers the
+    """The side's commit, when it can be read in the clone of the repo that registers the
     service at the moment of asking; `None` when it cannot. It builds and checks out nothing."""
     ref = change.before if side == "before" else change.after
     repo = repo_of_service(repos, change.service)
@@ -132,7 +132,7 @@ class BranchSource:
     def _poll(self, since: datetime, until: datetime) -> list[Change]:
         check_git(environment())
         found: list[Change] = []
-        for repo in self._repos:  # one repo's failure fails the whole poll (§5.5)
+        for repo in self._repos:  # one repo's failure fails the whole poll
             clone = Clone(repo)
             found += branch_changes(clone, watched_logs(clone, since), since, until)
         return found

@@ -1,11 +1,9 @@
-"""The branch source (`poisson_upstream_git:BranchSource`, CS2 §4 and §5): movements of a watched
+"""The branch source (`poisson_upstream_git:BranchSource`): movements of a watched
 ref read from the clone's own log, and what each gives for each service.
 
-CS2.5 (its half), CS2.12 to CS2.17, CS2.19 to CS2.23, and §5.4's pin and §5.5's refusals.
+CS2.5 (its half), CS2.12 to CS2.17, CS2.19 to CS2.23, and the pin and the refusals.
 Every repository is real and is built in the test's own temporary folder (`tests/own_git.py`);
 what each case must give is written out by hand in `tests/own_cases.py`.
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -352,7 +350,7 @@ def test_cs2_22_a_repo_whose_only_service_is_recorded_reports_nothing_and_still_
     assert got.error is None and got.changes == () and got.covered == (oh.SINCE, oh.UNTIL)
 
 
-# --- CS2.23, §5.5: refusals ------------------------------------------------------------------------
+# --- CS2.23: refusals ------------------------------------------------------------------------
 
 
 def three_repos(tmp_path: Path) -> tuple[list[dict[str, Any]], list[og.Repo]]:
@@ -427,7 +425,7 @@ def test_the_same_poll_through_a_recording_git_gives_what_the_real_git_gives(tmp
     assert og.calls(log)
 
 
-# --- §5.4: the pin -----------------------------------------------------------------------------------
+# --- the pin -----------------------------------------------------------------------------------
 
 
 def test_cs2_branch_pin_names_the_side_s_commit_and_is_none_once_it_cannot_be_read(tmp_path: Path) -> None:

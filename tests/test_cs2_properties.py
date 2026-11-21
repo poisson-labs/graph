@@ -1,12 +1,10 @@
-"""Generated histories (hypothesis) for the first pass of our own adapter: CS2.17, CS2.29, CS2.41
-and CS2.42, and the branch, setup and pipeline sources held to the slow reference over every
-generated history (CS2.12 to CS2.16, CS2.18 to CS2.22, CS2.25).
+"""Generated histories (hypothesis) for the branch, setup and pipeline sources: CS2.17, CS2.29,
+CS2.41 and CS2.42, and the three sources held to the slow reference over every generated history
+(CS2.12 to CS2.16, CS2.18 to CS2.22, CS2.25).
 
 Every example builds real repositories in its own temporary folder (`tests/own_strategies.py`), so
 these properties run fewer examples than the suite's profile: 25 where the history is made by
 moving a ref, 8 where it is made by real clones and fetches. They are derandomised like the rest.
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -126,7 +124,7 @@ def test_cs2_setup_over_generated_histories_gives_what_the_reference_gives(tmp_p
             built = gen.build(world, root)
             if lost is not None:
                 # One commit of the monorepo's pool can no longer be read: as a movement's earlier
-                # tip (§9.3), as its later tip (ruling 15 of 2026-11-13), or as both.
+                # tip, as its later tip, or as both.
                 built.repos[gen.MONO].drop(built.ids[gen.MONO][lost % len(built.ids[gen.MONO])])
             expected = ref.setup(built.models())
             loaded = oh.setup(built.registry)
@@ -166,7 +164,7 @@ def test_cs2_17_a_service_s_changes_link_over_any_log(tmp_path: Path) -> None:
         with folder(tmp_path) as root:
             built = gen.build(world, root)
             changes = oh.polled(oh.branch(built.registry))
-            # The log's own order, by the event ids of its movements (§4.4), read from the fixture's log.
+            # The log's own order, by the event ids of its movements, read from the fixture's log.
             order: dict[str, int] = {}
             for model in built.models():
                 for position, m in enumerate(ref.movements(model.name, og.WATCHED, model.entries[og.WATCHED])):
@@ -293,7 +291,7 @@ def test_cs2_19_a_shallow_clone_and_a_whole_clone_of_any_history_give_the_same_c
             assert all(clone.log_path().exists() for built in (whole, shallow) for clone in built.repos.values())
             assert (shallow.repos[gen.MONO].dot_git / "shallow").exists()
             # A clone's log begins at its first fetch that moved the branch, so a poll of the two
-            # repos starts where the later of the two logs does (ruling 18 of 2026-11-13); one
+            # repos starts where the later of the two logs does; one
             # that reaches back before either is an instrument error.
             since = max(clone.entries()[0][2] for clone in shallow.repos.values())
             earliest = min(clone.entries()[0][2] for clone in shallow.repos.values())
@@ -310,7 +308,7 @@ def test_cs2_19_a_shallow_clone_and_a_whole_clone_of_any_history_give_the_same_c
     holds()
 
 
-# --- rulings 16, 17 and 18 of 2026-11-13: a log that is not whole ----------------------------------
+# --- a log that is not whole ----------------------------------
 
 
 def test_cs2_ruling_18_over_generated_histories_a_poll_is_answered_exactly_when_every_log_reaches_back_to_it(tmp_path: Path) -> None:

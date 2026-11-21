@@ -1,11 +1,9 @@
-"""The rulings of 2026-11-18 on GR1, over generated worlds, each against an oracle written here.
+"""Edge cases of the system map, over generated worlds, each against an oracle written here.
 
-Ruling 26: no generated model or prompt change walks to `no_path`; a model or a prompt whose
-reverse closure, by brute force, holds no tool, no agent and no other core node is core, and its
-change reaches every scenario. Rulings 28, 30 and 31: every generated node's unit, every further
-version's `deploys`, and the origins a batch of spans gives the nodes its edges name.
-
-Written by Session A; Session B changes none.
+No generated model or prompt change walks to `no_path`; a model or a prompt whose reverse closure,
+by brute force, holds no tool, no agent and no other core node is core, and its change reaches
+every scenario. Also checked: every generated node's unit, every further version's `deploys`, and
+the origins a batch of spans gives the nodes its edges name.
 """
 
 from __future__ import annotations

@@ -1,10 +1,7 @@
-"""The objects of change sets and what they refuse (CS4 spec §4 and §9.2: CS4.8, CS4.9, CS4.11,
-CS4.12, CS4.14).
+"""The objects of change sets and what they refuse (CS4.8, CS4.9, CS4.11, CS4.12, CS4.14).
 
-`Step` has the field `late` (ruled 2026-11-12, the spec's amendment, item 1). A `ChangeSet` is
-only ever made by `build` or `from_json` (§4), so its checks start from one `build` made.
-
-Frozen by Session A; Session B changes none.
+`Step` has the field `late`. A `ChangeSet` is only ever made by `build` or `from_json`, so its
+checks start from one `build` made.
 """
 
 from __future__ import annotations
@@ -24,7 +21,7 @@ FROZEN = (AttributeError, TypeError, dataclasses.FrozenInstanceError)
 
 
 def one(name: str, **changes: Any) -> Any:
-    """A valid object of §4, with any field replaced."""
+    """A valid change-set object, with any field replaced."""
     sets = S()
     c1 = ch("v0", "v1", 5, pinnable=("before", "after"))
     c2 = ch("v1", "v2", 10, pinnable=("after",))
@@ -246,7 +243,7 @@ def test_cs4_11_measured_holds_one_entry_per_service_and_kind() -> None:
 
 
 def test_cs4_11_measured_given_out_of_order_is_held_in_order() -> None:
-    # Ruled 2026-11-12, (e): sorted by service, then kind; not refused.
+    # Sorted by service, then kind; not refused.
     sets = S()
     entries = [
         sets.Measured(service="search", kind="code_deploy", version="s0"),

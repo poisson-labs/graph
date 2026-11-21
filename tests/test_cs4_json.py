@@ -1,10 +1,8 @@
-"""The set's id and its JSON form (CS4 spec §7, §8, §9.10: CS4.46, CS4.47, CS4.48, CS4.49).
+"""The set's id and its JSON form (CS4.46, CS4.47, CS4.48, CS4.49).
 
 The id is written out in `tests/sets_helpers.py` (`expected_id`) and again here over the JSON
 text (`id_of_document`), each independently of the module. A step carries `late` and the JSON
-writes it after `precision` (ruled 2026-11-12); the id does not include it.
-
-Frozen by Session A; Session B changes none.
+writes it after `precision`; the id does not include it.
 """
 
 from __future__ import annotations
@@ -34,7 +32,7 @@ def rich() -> Any:
         ch("v1", "v2", 12, source="hud", evidence=STABLE()),
         ch("s0", "s1", 6, node=SEARCH), ch("s1", "s0", 9, node=SEARCH),
         # held across the close, and carrying a finding, so CS4.49's test sees a `public` that
-        # leaves a held change's findings in (CS4 Session B's yes/no 11, ruled yes 2026-11-12)
+        # leaves a held change's findings in
         approx("c0", "c1", 29, node=sh.PRICING_CONFIG, evidence=STABLE()),
     ]
     return sh.build(
@@ -66,7 +64,7 @@ def time_text_ok(value: Any) -> bool:
 
 
 def id_of_document(doc: dict[str, Any]) -> str:
-    """§7's formula over the JSON form: what `from_json` must find in `id`."""
+    """The id's formula over the JSON form: what `from_json` must find in `id`."""
     digest = hashlib.sha256()
 
     def put(text: str) -> None:

@@ -1,11 +1,11 @@
-"""The pipeline source, `poisson_upstream_git:PipelineSource` (CS2 §6), and `sign`.
+"""The pipeline source, `poisson_upstream_git:PipelineSource`, and `sign`.
 
-A deploy job reports a deploy as one **report line**: CS1's own change record, written as
+A deploy job reports a deploy as one **report line**: the core's own change record, written as
 `poisson_upstream.to_json` writes it, on one line, with exactly one sighting whose source is
 `pipeline`, whose precision is `exact` and whose evidence is null. `poisson-upstream deploy`
 writes one. A job in any language can write one by hand. A worked line (one line on disk; the
 key is the first 16 hexadecimal characters of the SHA-256 of environment, service, kind and
-after, each followed by one zero byte, CS1 §4.4):
+after, each followed by one zero byte):
 
     {"schema": "poisson.change/1", "key": "<16 hex>", "service": "pricing",
      "kind": "code_deploy", "environment": "production", "before": null,
@@ -28,13 +28,13 @@ The same line from Node, with no Python:
                     effective_at: new Date().toISOString(), precision: "exact", evidence: null }],
     }));
 
-The source reads a line and builds its own change from it (§6.1, §6.3): it takes the service,
+The source reads a line and builds its own change from it: it takes the service,
 environment, before, after, scope, and the sighting's id and time; it works out `pinnable` from
 the clone of the repo that registers the service and ignores the line's. A short commit id made
-of hexadecimal characters is resolved to the one commit it names in that clone (ruling 5 of
-2026-11-13). A line that is not a report line fails the whole call, and is never skipped.
+of hexadecimal characters is resolved to the one commit it names in that clone. A line that is
+not a report line fails the whole call, and is never skipped.
 
-A report reaches the source two ways (§6.2): appended to a `.jsonl` file of a spool directory,
+A report reaches the source two ways: appended to a `.jsonl` file of a spool directory,
 which the source polls; or as the body of a POST signed with HMAC-SHA256 under a secret, the
 header `Poisson-Signature: v1=<hex>`, which the product hands to `receive`.
 """
@@ -78,7 +78,7 @@ def _bad_line() -> Failed:
 def _commit_of(value: str | None) -> str | None:
     """A line's commit as written: a full id, a short id of hexadecimal characters, or None.
     Anything else (a tag, a branch's name, `HEAD`, something that begins with a dash) is not a
-    commit id, and the line is bad (ruling 5)."""
+    commit id, and the line is bad."""
     if value is None or is_full_id(value) or _SHORT.match(value):
         return value
     raise _bad_line()
@@ -175,7 +175,7 @@ class _Reader:
         change: Change | None = None
         try:
             change = from_json(text)
-        except Exception:  # noqa: BLE001 - CS1's refusal keeps the line's text; it is not chained
+        except Exception:  # noqa: BLE001 - the core's refusal keeps the line's text; not chained
             change = None
         if change is None:
             raise _bad_line()

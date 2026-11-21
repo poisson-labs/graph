@@ -1,16 +1,14 @@
-"""The fixtures of CS2's follow-up test session of 2026-11-18 held to themselves. Needs no adapter.
+"""The fixtures of the tests in `test_cs2c_*.py` held to themselves. Needs no adapter.
 
 - Every generated world of `own2c_strategies.crossed_worlds` holds an older deployment that
   succeeds after a newer one, and every one gives another answer when its successes are taken in
-  the order their deployments were made (planted mistake 20 of the second pass): so the property
+  the order their deployments were made: so the property
   in `tests/test_cs2c_properties.py` can catch that mistake in every example, not by chance.
-- The fake of `own2c_github` answers as the second pass's fake does, keeps every header line, and
+- The fake of `own2c_github` answers as the fake of `own2_github` does, keeps every header line, and
   answers late or never as asked; `Sockets` sees the client's side of a connection only, and
   times a request out where it is told to.
 - The fresh interpreter of `own2c_clock.py` reads the moment it is given, however its clock is
   asked, and opens no connection but to 127.0.0.1.
-
-Written by CS2's follow-up test session of 2026-11-18; Session B changes none.
 """
 
 from __future__ import annotations

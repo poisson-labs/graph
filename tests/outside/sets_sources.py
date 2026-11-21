@@ -1,10 +1,8 @@
 """Two scripted sources for the change sets' acceptance test (CS4.52), written in the test tree.
 
-Each is CS1's `ScriptedSource`, found by its import path the way a product would find an
+Each is the kit's `ScriptedSource`, found by its import path the way a product would find an
 adapter. Neither is a partner's: no Hud, Datadog, Sentry or LaunchDarkly module is involved, and
 none is installed. The names say what each stands for, nothing more.
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations

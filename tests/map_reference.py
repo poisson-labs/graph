@@ -1,21 +1,16 @@
-"""A slow reference for the system map (GR1), written in the test tree from the spec's words.
+"""A slow reference for the system map, written in the test tree.
 
-It is the oracle the generated tests compare `poisson_upstream.map` against, and the first
-mechanical check of the spec's worked examples (§12), which were checked by hand only. It is worked
-out from `Change Attribution — Spec GR1 System Map` as revised on 2026-11-17 with every ruling of
-its §19. It builds no object of `poisson_upstream.map` and imports nothing of it: a map and a walk
-are plain dicts in the shape of the spec's §11 (the JSON documents, keys in the tables' order), and
-every other value is a plain dict, list or tuple, so a test can lay what the module gives beside it.
+It is the oracle the generated tests compare `poisson_upstream.map` against, and a mechanical
+check of the worked examples under `tests/fixtures/map/`. It builds no object of
+`poisson_upstream.map` and imports nothing of it: a map and a walk are plain dicts in the shape of
+the JSON documents (keys in the documents' order), and every other value is a plain dict, list or
+tuple, so a test can lay what the module gives beside it.
 
 Clarity over speed: every set is worked out from scratch by its definition, nothing is cached, and
 a walk of several changes really does walk each alone.
 
-Where the spec was silent the reading taken here was put to Taylor (the vault's
-change-attribution/log/gr1-a/README.md, "Yes/nos for Taylor") and ruled on 2026-11-18: the spec's
-section "Rulings, 2026-11-18 (GR1 Session A, 41)". Those rulings are followed here, ruling 26
-among them: a model or a prompt that nothing joins to the agent is taken as the agent's.
-
-Written by Session A; Session B changes none.
+One rule worth knowing before reading on: a model or a prompt that nothing joins to the agent is
+taken as the agent's.
 """
 
 from __future__ import annotations
@@ -45,7 +40,7 @@ COUNTS = ("other_environment", "unnamed", "unnamed_remote", "no_destination", "m
           "release_unpinned", "new_nodes", "hashed_names", "unlisted_rows")
 SPAN_COUNTS = COUNTS[:6]
 
-#: §4.1: the change kinds a node kind is expected to carry, and its primary one.
+#: The change kinds a node kind is expected to carry, and its primary one.
 EXPECTED = {
     "agent": ("code_deploy", "prompt", "tool_schema", "config"), "service": ("code_deploy", "config", "flag"),
     "job": ("code_deploy", "config"), "channel": ("config",), "shared": ("code_deploy", "config"),
@@ -55,7 +50,7 @@ EXPECTED = {
 PRIMARY = {"agent": "code_deploy", "service": "code_deploy", "job": "code_deploy", "channel": None, "shared": "code_deploy",
            "memory": "memory", "index": "index", "model": "model", "prompt": "prompt", "tool": None, "scenario": None}
 
-#: §5.1: relation, the kinds the dependent may be, the kinds the dependency may be.
+#: Relation, the kinds the dependent may be, the kinds the dependency may be.
 ALLOWED = (
     ("served_by", ("tool",), ("agent", "service", "memory", "index")),
     ("served_by", ("prompt", "index", "memory", "model"), ("service",)),
@@ -67,7 +62,7 @@ ALLOWED = (
     ("uses", ("agent", "service", "job", "shared"), ("shared",)),
 )
 
-#: §7.2: where each key is required (R), optional (o) or refused (-), by kind in `TABLE_KINDS`' order.
+#: Where each key is required (R), optional (o) or refused (-), by kind in `TABLE_KINDS`' order.
 KEYS = {
     "kind": "RRRRRRRRR", "cited": "RRRRRRRRR", "tools": "oo---oooo", "repo": "Roo-Roooo",
     "version_from": "RRR-oRRRR", "paths": "ooo-o----", "deploys": "ooo------", "files": "ooo-ooooo",
@@ -89,7 +84,7 @@ HASH = re.compile(r"sha256:[0-9a-f]{64}\Z")
 
 
 class Refused(Exception):
-    """What the spec says is refused with `InvalidMap`. `table` and `key` are what the refusal names."""
+    """What the module refuses with `InvalidMap`. `table` and `key` are what the refusal names."""
 
     def __init__(self, why: str, *, table: str | None = None, key: str | None = None) -> None:
         super().__init__(why)
@@ -100,12 +95,12 @@ class Refused(Exception):
 
 
 def is_identifier(value: object) -> bool:
-    """CS1 §4.3: 1 to 200 characters of printable ASCII, no space."""
+    """The change record's identifier rule: 1 to 200 characters of printable ASCII, no space."""
     return isinstance(value, str) and 1 <= len(value) <= 200 and all("\x21" <= ch <= "\x7e" for ch in value)
 
 
 def is_plain(value: object) -> bool:
-    """B.2's name rule."""
+    """The name rule for a table, a repo and a unit: lowercase letters, digits, `.`, `_`, `-`; at most 64."""
     return isinstance(value, str) and PLAIN.match(value) is not None
 
 
@@ -114,7 +109,7 @@ def hashed(text: str) -> str:
 
 
 def name_of(text: str) -> str:
-    """§4.3: a name that is not a CS1 identifier is hashed, never refused."""
+    """A name that is not an identifier is hashed, never refused."""
     return text if is_identifier(text) else hashed(text)
 
 
@@ -131,12 +126,12 @@ def time_of(text: str | None) -> datetime | None:
 
 
 def text_of(doc: Mapping[str, Any]) -> str:
-    """§11: one line, Python's default separators, ASCII only."""
+    """One line, Python's default separators, ASCII only."""
     return json.dumps(doc, ensure_ascii=True, allow_nan=False)
 
 
 def id_of_text(text: str) -> str:
-    """§11.1: the first 16 hex characters of the SHA-256 of the text with the id's 16 characters removed."""
+    """The first 16 hex characters of the SHA-256 of the text with the id's 16 characters removed."""
     head = text.index('"id": "') + len('"id": "')
     return hashlib.sha256((text[:head] + text[head + 16:]).encode("utf-8")).hexdigest()[:16]
 
@@ -148,7 +143,7 @@ def seal(doc: dict[str, Any]) -> dict[str, Any]:
     return doc
 
 
-# --- reading a declaration (§7.5) ----------------------------------------------------------------
+# --- reading a declaration -----------------------------------------------------------------------
 
 
 def bad_path(path: object) -> bool:
@@ -167,7 +162,7 @@ def citation(text: object, table: str, key: str) -> tuple[str, str, int]:
 
 
 def covers(declared: Sequence[str], path: str) -> bool:
-    """§8.1: a declared path equals it or is a directory above it; no `paths` covers everything."""
+    """A declared path equals it or is a directory above it; no `paths` covers everything."""
     return not declared or any(path == p or path.startswith(p.rstrip("/") + "/") for p in declared)
 
 
@@ -199,7 +194,7 @@ def _setup_read(body: Mapping[str, Any], table: str, key: str, *, wanted: bool) 
 
 
 def a_node(kind: str, name: str, **fields: Any) -> dict[str, Any]:
-    """A node as §11.1 writes it, in the table's key order."""
+    """A node as the map document writes it, in its key order."""
     made = {"id": f"{kind}:{name}", "kind": kind, "name": name, "names": [], "code": False, "core": False, "role": None,
             "repo": None, "paths": [], "form": None, "unit": None, "versions": [], "origins": ["declared"]}
     made.update(fields)
@@ -225,7 +220,7 @@ def allowed(relation: str, dependent_kind: str, dependency_kind: str) -> bool:
 
 
 def default_how(kind: str, change_kind: str) -> str | None:
-    """§4.1's table, for the kinds whose `how` does not depend on the edges."""
+    """How a version is run, for the kinds whose `how` does not depend on the edges."""
     if kind == "agent":
         return "tree"
     if kind in ("service", "job"):
@@ -358,7 +353,7 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
     if not agents:
         if agent_name in held:
             raise Refused("a name or an alias equals the agent's", table=sorted(held[agent_name])[0], key="names")
-        nodes[""] = a_node("agent", agent_name)  # §4.1: exactly one agent per map, table or no table
+        nodes[""] = a_node("agent", agent_name)  # exactly one agent per map, table or no table
 
     # the edges
     made: dict[tuple[str, str, str], dict[str, Any]] = {}
@@ -448,7 +443,7 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
             for version in made_node["versions"]:
                 if version["how"] is None:
                     version["how"] = how
-    # ruling 26 (2026-11-18): a model or a prompt whose own walk reaches no tool, no agent and no core node is taken
+    # A model or a prompt whose own walk reaches no tool, no agent and no core node is taken
     # as the agent's. It is core whatever its `core` key says, so a change to it reaches every scenario.
     walked = [e for e in made.values() if not (e["relation"] == "uses" and e["released"])]
     joined = {n["id"] for n in nodes.values() if n["kind"] == "agent" or n["core"]}
@@ -473,7 +468,7 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
 
 
 def finish(doc: dict[str, Any]) -> dict[str, Any]:
-    """Sorted as §11.1 says, the derived counts worked out, and the id written."""
+    """Sorted as the map document is, the derived counts worked out, and the id written."""
     doc["nodes"] = sorted(doc["nodes"], key=lambda n: n["id"])
     doc["edges"] = sorted(doc["edges"], key=lambda e: (e["dependent"], e["dependency"], e["relation"]))
     for e in doc["edges"]:
@@ -491,7 +486,7 @@ def _unit_of(n: Mapping[str, Any]) -> str:
 
 
 def _units(m: Mapping[str, Any], node_id: str, agent_unit: str) -> list[str]:
-    """§4.1: the units a prompt or a shared node runs in."""
+    """The units a prompt or a shared node runs in."""
     by_id = {n["id"]: n for n in m["nodes"]}
     if by_id[node_id]["kind"] == "prompt":
         readers = [e["dependent"] for e in m["edges"] if e["dependency"] == node_id and e["relation"] == "reads"]
@@ -506,7 +501,7 @@ def _units(m: Mapping[str, Any], node_id: str, agent_unit: str) -> list[str]:
     return sorted({_unit_of(by_id[u]) for u in users if by_id[u]["kind"] != "shared"})
 
 
-# --- merging (§5.2), spans (§5.4), the layer (§6), staleness (§5.8) -------------------------------
+# --- merging, spans, the layer, staleness --------------------------------------------------------
 
 
 def _combine(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
@@ -549,12 +544,12 @@ def merge(m: Mapping[str, Any], *, edges: Iterable[Mapping[str, Any]], nodes: It
                 target["origins"].append(copy.deepcopy(dict(stated)))
     doc["nodes"], doc["edges"] = list(by_id.values()), list(by_identity.values())
     for e in doc["edges"]:
-        e["stale"] = False  # §5.8: new evidence has arrived
+        e["stale"] = False  # new evidence has arrived
     return finish(doc)
 
 
 def span_name(span: Mapping[str, Any]) -> str | None:
-    """§5.4: a span's service name, or `None` when it has no usable one."""
+    """A span's service name, or `None` when it has no usable one."""
     service = span.get("service")
     if not service or service.startswith("unknown_service"):
         return None
@@ -562,7 +557,7 @@ def span_name(span: Mapping[str, Any]) -> str | None:
 
 
 def span_side(span: Mapping[str, Any]) -> str | None:
-    """§5.4's table. `None` for a span that is no message span; `""` for a message span with no side."""
+    """Which side of a message a span is on. `None` for a span that is no message span; `""` for a message span with no side."""
     operation, kind = span.get("operation"), span.get("span_kind")
     if operation is None and span.get("destination") is None and kind not in ("PRODUCER", "CONSUMER"):
         return None
@@ -675,7 +670,7 @@ def edges_from_spans(m: Mapping[str, Any], *, spans: Iterable[Mapping[str, Any]]
             named_by_caller=all(c for _, c, _ in seen), through_unnamed=all(u for _, _, u in seen))]))
     used = {end for e in stated for end in (e["dependent"], e["dependency"])}
     named = [new_nodes[i] if i in new_nodes else {**by_id[i], "origins": [origin]} for i in sorted(used)]
-    doc = merge(m, edges=stated, nodes=named)  # ruling 31: a node an edge of this batch names gains the batch's origin
+    doc = merge(m, edges=stated, nodes=named)  # a node an edge of this batch names gains the batch's origin
     doc["counts"].update(counts)  # this call's, not running totals
     return seal(doc)
 
@@ -733,7 +728,7 @@ def mark_stale(m: Mapping[str, Any], *, touched: Mapping[str, Iterable[tuple[str
     return finish(doc)
 
 
-# --- the front doors (§8.1) ----------------------------------------------------------------------
+# --- the front doors -----------------------------------------------------------------------------
 
 
 def item(name: str, change_kind: str | None = None, *, environment: str | None = None, keys: Iterable[str] = (),
@@ -743,7 +738,7 @@ def item(name: str, change_kind: str | None = None, *, environment: str | None =
 
 
 def changed_from_changes(changes: Iterable[Any]) -> list[dict[str, Any]]:
-    """One item per CS1 change or CS4 candidate (the objects themselves, which are built)."""
+    """One item per change or change-set candidate (the package's own objects)."""
     out = []
     for c in changes:
         if hasattr(c, "steps"):
@@ -761,7 +756,7 @@ def changed_from_paths(m: Mapping[str, Any], *, touches: Iterable[Mapping[str, A
     unmatched: set[str] = set()
     for touch in touches:
         here = [n for n in m["nodes"] if n["repo"] == touch["repo"]]
-        if touch["whole"]:  # ruling 36: the node's code, and a version read by git or by setup; none read elsewhere
+        if touch["whole"]:  # the node's code, and a version read by git or by setup; none read elsewhere
             found.update((n["name"], v["change_kind"]) for n in here for v in n["versions"] if v["source"] in ("git", "setup") or (
                 v["change_kind"] == PRIMARY[n["kind"]] and n["kind"] in ("agent", "service", "job", "shared")))
             continue
@@ -797,7 +792,7 @@ def sort_items(items: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     return [dict(i) for i in sorted(items, key=order)]
 
 
-# --- the walk (§8) -------------------------------------------------------------------------------
+# --- the walk ------------------------------------------------------------------------------------
 
 
 def nearest(m: Mapping[str, Any], *, name: str) -> list[str]:
@@ -846,7 +841,7 @@ def _components(nodes: set[str], edges: Iterable[Mapping[str, Any]]) -> list[lis
 
 
 class _Walked:
-    """What the walk from one set of changed nodes is, by the definitions of §8.3."""
+    """What the walk from one set of changed nodes is, by the definitions of the walk."""
 
     def __init__(self, m: Mapping[str, Any], starts: Iterable[str]) -> None:
         self.m = m
@@ -871,7 +866,7 @@ class _Walked:
         return n["kind"] in ("tool", "agent") or n["core"]
 
     def core(self) -> list[dict[str, Any]]:
-        """§8.4's four rows."""
+        """The core rows: a changed agent or core node, a core node downstream, and the agent by `uses`."""
         rows = set()
         for c in self.starts:
             if self.by_id[c]["kind"] == "agent" or self.by_id[c]["core"]:
@@ -884,7 +879,7 @@ class _Walked:
         return [{"node": n, "harness": self.by_id[n]["role"] == "harness", "how": how} for n, how in sorted(rows)]
 
     def status(self) -> str:
-        """§8.3 step 7, for the walk from one node alone."""
+        """The status of the walk from one node alone."""
         if any(self.special(n) for n in self.down):
             return "connected"
         if self.dead_ends:
@@ -904,7 +899,7 @@ class _Walked:
 
     def judge(self, row: Mapping[str, Any] | None, *, min_runs: int, core_changed_at: datetime | None,
               unmatched_in_a_mapped_repo: bool) -> tuple[str, str | None, int]:
-        """§8.5's table, in its order: the outcome, the reason, and how many runs reached the set."""
+        """The outcome rules, in their order: the outcome, the reason, and how many runs reached the set."""
         runs = row["runs"] if row else 0
         if self.core():
             return "reached", "core", runs
@@ -933,7 +928,7 @@ class _Walked:
 
 
 def row_stale(row: Mapping[str, Any] | None, core_changed_at: datetime | None) -> bool:
-    """§6.3: its first run is from before the last change to the agent or a core node."""
+    """A stale row: its first run is from before the last change to the agent or a core node."""
     return bool(row) and core_changed_at is not None and row["since"] is not None and time_of(row["since"]) < core_changed_at
 
 
@@ -981,7 +976,7 @@ def walk(m: Mapping[str, Any], *, door: str, changed: Iterable[Mapping[str, Any]
         return "undeclared" if change_kind in EXPECTED[n["kind"]] else "unexpected"
 
     def folded(node_id: str, change_kind: str | None) -> list[str]:
-        """§8.3 step 8, per entry: the changed shared nodes it uses, where an item on each shares an event."""
+        """Per entry: the changed shared nodes it uses, where an item on each shares an event."""
         uses = [e for e in whole.followed if e["relation"] == "uses"]
         shared, frontier = set(), [node_id]
         while frontier:
@@ -1052,7 +1047,7 @@ def walk(m: Mapping[str, Any], *, door: str, changed: Iterable[Mapping[str, Any]
     return seal(doc)
 
 
-# --- for ORC1, PIN1 and CS2's registry (§9, §10) -------------------------------------------------
+# --- the lists other parts of the product read ---------------------------------------------------
 
 
 def versioned(m: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -1113,7 +1108,7 @@ def watched_paths(m: Mapping[str, Any]) -> list[dict[str, Any]]:
     return sorted(out, key=lambda w: w["name"])
 
 
-# --- what may leave the customer's side (§11.3) --------------------------------------------------
+# --- what may leave the customer's side ----------------------------------------------------------
 
 
 def check_pair(m: Mapping[str, Any], w: Mapping[str, Any]) -> None:
@@ -1149,7 +1144,7 @@ def public_map(m: Mapping[str, Any]) -> dict[str, Any]:
         n["name"], n["names"] = keep(n["name"]), sorted({keep(name) for name in n["names"]})
         n["id"] = f"{n['kind']}:{n['name']}"
         if n["unit"] is not None and (n["unit"] in held or not is_plain(n["unit"])):
-            n["unit"] = keep(n["unit"])  # rulings 24 and 29: a unit that is no node's name is kept when it is plain
+            n["unit"] = keep(n["unit"])  # a unit that is no node's name is kept when it is plain
         del n["repo"], n["paths"]
         for v in n["versions"]:
             del v["files"], v["key"]
@@ -1217,7 +1212,7 @@ def public_walk(w: Mapping[str, Any], *, m: Mapping[str, Any]) -> dict[str, Any]
 
 
 def receipt(w: Mapping[str, Any], *, m: Mapping[str, Any]) -> dict[str, Any]:
-    """§11.3: ids, change keys and counts. No name of any kind."""
+    """Ids, change keys and counts. No name of any kind."""
     check_pair(m, w)
     by_node = {c["node"]: c["status"] for c in w["changed"]}
     return seal({

@@ -1,4 +1,4 @@
-# The lab: the session's own declaration, small enough to walk by hand, with a case for every rule of the walk (GR1 spec §8).
+# The lab: a declaration small enough to walk by hand, with a case for every rule of the walk.
 [system]
 name = "lab"
 id = "lab"

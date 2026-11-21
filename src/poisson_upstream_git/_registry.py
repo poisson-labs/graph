@@ -1,12 +1,12 @@
-"""The registry of repos every source of our own adapter is given (CS2 §4.1).
+"""The registry of repos every source of our own adapter is given.
 
 The product writes one list, `repos`, and gives it to each source. Every source checks the whole
-list when it is built, whether or not it reads a key (ruling 3 of 2026-11-13); the checks of a
-declared entry that only the setup source needs (§9.4) are in `poisson_upstream_setup`.
+list when it is built, whether or not it reads a key; the checks of a
+declared entry that only the setup source needs are in `poisson_upstream_setup`.
 
 A refusal is a `ValueError` with one line that names the repo by its registered name and never
 by its path. It never shows a path, a ref's name or a value that is not an identifier: any of
-them could hold something that must not leave (§4.6).
+them could hold something that must not leave.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ _REF_FORBIDDEN = frozenset(" ~^:?*[\\\x7f")
 
 
 def is_identifier(value: object) -> bool:
-    """CS1 §4.3: 1 to 200 characters of printable ASCII, no space, no line break."""
+    """An identifier: 1 to 200 characters of printable ASCII, no space, no line break."""
     return (
         isinstance(value, str)
         and 1 <= len(value) <= IDENTIFIER_MAX
@@ -78,7 +78,7 @@ class Service:
     service: str
     paths: tuple[str, ...]  # each without a trailing slash; empty means the whole repo
     deploys: str
-    #: As given, and not checked here: only the GitHub source reads it, and checks it (S13).
+    #: As given, and not checked here: only the GitHub source reads it, and checks it.
     github_environments: Any = None
 
 
@@ -93,8 +93,8 @@ class Repo:
     services: tuple[Service, ...]
     declared: tuple[
         Mapping[str, Any], ...
-    ]  # checked for §4.1's defects only; §9.4's are the setup source's
-    #: As given, and not checked here: only the GitHub source reads it, and checks it (S13).
+    ]  # checked for the registry's defects only; the setup source checks the rest
+    #: As given, and not checked here: only the GitHub source reads it, and checks it.
     github: Any = None
 
 
@@ -120,7 +120,7 @@ def _unlisted(where: str, given: Mapping[Any, Any], listed: frozenset[str]) -> s
 
 
 def read_registry(repos: object) -> tuple[Repo, ...]:
-    """Check the whole list (§4.1) and return it as frozen values. Nothing given is changed."""
+    """Check the whole list and return it as frozen values. Nothing given is changed."""
     given = _list(repos)
     if given is None:
         raise Refusal("repos must be a list of registered repos")

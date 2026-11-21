@@ -1,17 +1,15 @@
-"""Hand-written histories for the branch source and the setup source (CS2 §4, §5, §9), each a real
+"""Hand-written histories for the branch source and the setup source, each a real
 repository built where the test says, with what the source must report written out by hand.
 
 Each case is held twice: by the adapter's tests (`test_cs2_branch.py`, `test_cs2_setup.py`), and
 by the slow reference (`test_cs2_reference.py`), which needs no adapter. Every expected value is
-written here from the spec, with `hashlib` and `hmac` directly, and never taken from the reference.
+written here by hand, with `hashlib` and `hmac` directly, and never taken from the reference.
 
 Times: the ref of every case is created twenty minutes before the suite's zero and moves at whole
 minutes after it; every case is polled over `own_helpers.SINCE` to `UNTIL`, which holds them all,
 the creation included. Because each log begins with the entry that created its ref, the log is
-whole and a poll may start at any time (ruling 18 of 2026-11-13). The two real clones of
+whole and a poll may start at any time. The two real clones of
 `shallow_pair` keep no such entry and are polled from their first fetch (`own_helpers.FETCHED_SINCE`).
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -105,7 +103,7 @@ def force(root: Path) -> Case:
 
 def same_second(root: Path) -> Case:
     """A to B, back to A and to B again, all three inside one second: the third is the second
-    entry of the log with those two tips and that time, so its ordinal is 1 (§4.4)."""
+    entry of the log with those two tips and that time, so its ordinal is 1."""
     r = og.Repo(root / "pricing-service")
     a, b = r.commits([Spec({"app.py": "a\n"}), Spec({"app.py": "b\n"}, parent=0)])
     r.move(a, CREATED); r.move(b, at(1)); r.move(a, at(1)); r.move(b, at(1))
@@ -258,7 +256,7 @@ def earlier_gone(root: Path) -> Case:
 
 def middle_gone(root: Path) -> Case:
     """A commit in the middle of the log can no longer be read: it is the later tip of one movement
-    and the earlier tip of the next, and both are reported for every service with paths (§5.3)."""
+    and the earlier tip of the next, and both are reported for every service with paths."""
     r, (c0, c1, c2, c3) = _gone_history(root)
     r.drop(c1)
     n = "mono"
@@ -276,11 +274,12 @@ def middle_gone(root: Path) -> Case:
 
 
 def middle_missing(root: Path) -> Case:
-    """A log with two entries gone from its middle, as entries that expired by themselves (ruling
-    16 of 2026-11-13). The ref went c0, c1, c2, c1, c3, c2, c0; the entries that took it to c2 are
-    gone. Where §5.2's rule would give a `before` equal to `after` (the movement c2 to c1, after
-    pricing was last seen at c1), `before` is the movement's own earlier tip. Where it would not
-    (the movement c2 to c0, after pricing was last seen at c3), the rule stands as written."""
+    """A log with two entries gone from its middle, as entries that expired by themselves. The
+    ref went c0, c1, c2, c1, c3, c2, c0; the entries that took it to c2 are gone. Where the rule
+    for `before` (the service's own previous version) would give a `before` equal to `after` (the
+    movement c2 to c1, after pricing was last seen at c1), `before` is the movement's own earlier
+    tip. Where it would not (the movement c2 to c0, after pricing was last seen at c3), the rule
+    stands as written."""
     r = og.Repo(root / "mono")
     c0, c1, c2, c3 = r.commits([
         Spec(code()), Spec(code(pricing=1), parent=0), Spec(code(pricing=2), parent=1), Spec(code(pricing=3), parent=1),
@@ -320,7 +319,7 @@ DECLARED = [
 
 
 def tools(a: bytes, b: bytes, digest: Callable[[bytes], bytes] = lambda d: hashlib.sha256(d).digest()) -> bytes:
-    """§9.2's bytes for two files: each path, a zero byte and that file's 32-byte digest, in the
+    """The bytes hashed for a node of two files: each path, a zero byte and that file's 32-byte digest, in the
     paths' sorted order."""
     return b"tools/a.json\x00" + digest(a) + b"tools/b.json\x00" + digest(b)
 
@@ -407,7 +406,7 @@ def declared_keyed(root: Path) -> Case:
 
 def declared_earlier_gone(root: Path) -> Case:
     """The commit the ref started at can no longer be read: the first movement reports every
-    declared node, moved or not, with no `before` and only its later side to pin (§9.3)."""
+    declared node, moved or not, with no `before` and only its later side to pin."""
     r, (c0, c1, c2, c3, c4, c5) = _declared_history(root)
     r.drop(c0)
     n = "support-agent"
@@ -429,7 +428,7 @@ def declared_earlier_gone(root: Path) -> Case:
 
 
 def declared_later_gone(root: Path) -> Case:
-    """The later tip of the first movement can no longer be read (ruling 15 of 2026-11-13):
+    """The later tip of the first movement can no longer be read:
     nothing is reported at that movement, and the next one, whose earlier tip is that same commit,
     reports every declared node, moved or not, with no `before` and only its later side to pin."""
     r, (c0, c1, c2, c3, c4, c5) = _declared_history(root)
@@ -454,7 +453,7 @@ def declared_later_gone(root: Path) -> Case:
 
 
 def declared_last_gone(root: Path) -> Case:
-    """The tip the ref is at now can no longer be read (ruling 15): nothing is reported at the
+    """The tip the ref is at now can no longer be read: nothing is reported at the
     last movement, and no later movement has come to report it."""
     r, (c0, c1, c2, c3, c4, c5) = _declared_history(root)
     r.drop(c5)

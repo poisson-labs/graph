@@ -1,4 +1,4 @@
-# Walk K of §12.5: the platform's declaration with `writes = ["orders"]` removed from ledger-worker.
+# Walk K: the platform's declaration with `writes = ["orders"]` removed from ledger-worker.
 [system]
 name = "support-flow"
 id = "support-flow"
@@ -45,7 +45,7 @@ version_from = "pipeline"
 deploys = "recorded"
 cited = ["platform:services/rates/routes.py:9"]   # serves no tool of the agent's: called by tools-svc
 
-[depends.rates.versions.config]        # new: a second version on the same node (PIN1 §17 point 3)
+[depends.rates.versions.config]        # new: a second version on the same node
 from = "setup"
 files = ["services/rates/config/rounding.toml"]
 read = "hash"
@@ -89,7 +89,7 @@ dependent = ["orders-service:uv.lock:311"]   # the line that pins; orders has no
 kind = "memory"
 repo = "platform"
 version_from = "setup"
-files = ["config/session-store.toml"]  # new beside version_from = "setup" (CS2 §9.1)
+files = ["config/session-store.toml"]  # new beside version_from = "setup"
 read = "hash"
 cited = ["platform:services/flow/memory.py:14"]
 

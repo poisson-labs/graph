@@ -1,16 +1,14 @@
-"""Generated histories (hypothesis) for the second pass: the GitHub source and the detector held to
+"""Generated histories (hypothesis): the GitHub source and the detector held to
 the slow reference, and CS2.33, CS2.34, CS2.41 and CS2.42 over them.
 
 Every GitHub example builds real clones and serves a fake GitHub on this machine, so those
-properties run 25 examples, as the first pass's do where a history is made by moving a ref
-(ruling 14 of 2026-11-13). The detector is a pure function and needs nothing built, so its
+properties run 25 examples, as the git sources' do where a history is made by moving a ref.
+The detector is a pure function and needs nothing built, so its
 properties run 200. They are derandomised like the rest.
 
-Moved on 2026-11-18 (ruling F3 of CS2's follow-up Session A): the GitHub source is shown the
+The GitHub source is shown the
 generated deployments at dates counted from the day the suite runs, through `own2c_moved`, and
-what it returns is moved back before it is compared. No expectation changed.
-
-Written by the second pass's Session A; Session B changes none.
+what it returns is moved back before it is compared.
 """
 
 from __future__ import annotations

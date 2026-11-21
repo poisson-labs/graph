@@ -1,4 +1,4 @@
-# Another system's setup file, sitting in a dependency's repo at the same path (finding A3).
+# Another system's setup file, sitting in a dependency's repo at the same path.
 # It is valid, and it must never be read: a pull request in that repo is walked on the home
 # checkout's own setup file.
 [system]

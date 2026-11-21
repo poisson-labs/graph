@@ -1,9 +1,7 @@
-"""The pull-request ask, from local git only. DWN1.19, 20, 42, and the spec's §12 rows 14 and 19.
+"""The pull-request ask, from local git only. DWN1.19, 20, 42, and worked examples 14 and 19.
 
 The changed paths are checked against a brute-force oracle over the parents the builder wrote
 down as it made each commit: no git is asked what a merge base is.
-
-Written by Session A; Session B changes none.
 """
 
 from __future__ import annotations

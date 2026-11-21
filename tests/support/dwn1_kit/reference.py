@@ -1,12 +1,12 @@
-"""What an answer must be, worked out from the spec's words (DWN1 §4 to §9).
+"""What an answer must be, worked out a second time from plain values.
 
-DWN1 adds no rule to the walk, so the map and the walk here are GR1's own, called directly
-(`from_setup`, `run_reach`, `layer`, `changed_from_node`, `changed_from_paths`, `walk`,
-`receipt`): that is what DWN1.1 asks to be compared with. Everything DWN1 adds is worked out
-here a second time, from plain values: which repo the home checkout is, what `granted` is, the
-run layer's bytes, the time a row is stale against, `asked`, `layer`, every count of §9.4 (from
-the walk's and the map's JSON, not from their objects), `declared`, and the envelope's text and
-id.
+The downstream package adds no rule to the walk, so the map and the walk here are the system
+map's own, called directly (`from_setup`, `run_reach`, `layer`, `changed_from_node`,
+`changed_from_paths`, `walk`, `receipt`): that is what DWN1.1 asks to be compared with.
+Everything the package adds is worked out here a second time, from plain values: which repo the
+home checkout is, what `granted` is, the run layer's bytes, the time a row is stale against,
+`asked`, `layer`, every count (from the walk's and the map's JSON, not from their objects),
+`declared`, and the envelope's text and id.
 
 It imports nothing of the package under test. What git would say (the changed paths, the commits)
 is not worked out here: a test gives it, from `repos.py`'s oracles.
@@ -43,14 +43,14 @@ REASONS8 = ["no_runs", "too_few_runs", "stale", "not_observed", "undeclared_tool
 STATUSES4 = ["connected", "dead_end", "pending_only", "no_path"]
 
 
-# --- text and ids (GR1 §11's byte rules, by this file's own hand) --------------------------------
+# --- text and ids (the system map's byte rules, by this file's own hand) -------------------------
 
 def dumps(value: Any) -> str:
     return json.dumps(value, ensure_ascii=True, allow_nan=False)
 
 
 def own_id(blank: str) -> str:
-    """GR1 §11.1: the first 16 hexadecimal characters of the SHA-256 of the text whose id is empty."""
+    """The first 16 hexadecimal characters of the SHA-256 of the text whose id is empty."""
     return hashlib.sha256(blank.encode("utf-8")).hexdigest()[:16]
 
 
@@ -80,7 +80,7 @@ def moment(text: str | None) -> datetime | None:
     return None if text is None else datetime.fromisoformat(text.replace("Z", "+00:00"))
 
 
-# --- the setup file (§6) and which repo the home checkout is (§5.1) ------------------------------
+# --- the setup file and which repo the home checkout is ------------------------------------------
 
 def setup_parts(text: str) -> tuple[str, dict[str, Any], list[str]]:
     parsed = tomllib.loads(text)
@@ -92,7 +92,7 @@ def declared_repos(depends: Mapping[str, Any]) -> list[str]:
 
 
 def agent_repo(depends: Mapping[str, Any]) -> str | None:
-    """§5.1 rule 3 (DR1): the agent table's repo, when every `repo` in every table is that name."""
+    """The agent table's repo, when every `repo` in every table is that name."""
     agents = [t["repo"] for t in depends.values() if t.get("kind") == "agent" and "repo" in t]
     if len(agents) != 1:
         return None
@@ -100,7 +100,7 @@ def agent_repo(depends: Mapping[str, Any]) -> str | None:
 
 
 def home_of(depends: Mapping[str, Any], *, repos_name: str | None, home: str | None) -> tuple[str | None, str | None]:
-    """§5.1's four rules in their order: the name, and how it was found."""
+    """The rules for the home checkout's name, in their order: the name, and how it was found."""
     if repos_name is not None:
         return repos_name, "repos"
     if home is not None:
@@ -110,20 +110,20 @@ def home_of(depends: Mapping[str, Any], *, repos_name: str | None, home: str | N
 
 
 def setup_map(text: str, *, home: str | None, environment: str = ENV, as_of: datetime = AS_OF) -> Any:
-    """§6: `from_setup` of the file's three things, `granted` being every repo the declaration
-    names and the home checkout's name (DR9)."""
+    """`from_setup` of the file's three things, `granted` being every repo the declaration
+    names and the home checkout's name."""
     system, depends, scenarios = setup_parts(text)
     granted = sorted(set(declared_repos(depends)) | ({home} if home is not None else set()))
     return G().from_setup(system=system, environment=environment, depends=depends, scenarios=scenarios,
                           granted=granted, as_of=as_of)
 
 
-# --- the run layer (§8) --------------------------------------------------------------------------
+# --- the run layer -------------------------------------------------------------------------------
 
 def layer_text(*, system: str, environment: str = ENV, core_changed_at: datetime | None = None,
                runs: Iterable[Mapping[str, Any]] = (), observes: Any = ("tool",), raw: bool = False) -> str:
     """A run layer's bytes. `runs` are plain `{scenario, at, tools, count}`; equal entries are
-    merged and all are sorted, as the writer must (§8.2). `raw` writes the entries as given, for
+    merged and all are sorted, as the writer must. `raw` writes the entries as given, for
     a file the reader must refuse."""
     if raw:
         entries = [dict(r) for r in runs]
@@ -140,7 +140,7 @@ def layer_text(*, system: str, environment: str = ENV, core_changed_at: datetime
 
 
 def with_layer(m: Any, layer: Mapping[str, Any]) -> Any:
-    """§6: one `run_reach` per run counted, and `layer` over all of them, observing tools only."""
+    """One `run_reach` per run counted, and `layer` over all of them, observing tools only."""
     reaches = []
     for run in layer["runs"]:
         reach = G().run_reach(m, scenario=run["scenario"], at=moment(run["at"]), tools=run["tools"])
@@ -149,7 +149,7 @@ def with_layer(m: Any, layer: Mapping[str, Any]) -> Any:
 
 
 def stale_time(file_time: datetime | None, given: datetime | None) -> tuple[datetime | None, str | None]:
-    """§8.4's table: the time the walk uses, and where it came from."""
+    """The time the walk uses, and where it came from."""
     if file_time is None and given is None:
         return None, None
     if given is None:
@@ -159,7 +159,7 @@ def stale_time(file_time: datetime | None, given: datetime | None) -> tuple[date
     return file_time, "file"
 
 
-# --- the counts (§9.4), from the walk's and the map's own JSON -----------------------------------
+# --- the counts, from the walk's and the map's own JSON ------------------------------------------
 
 def counts(walk: Mapping[str, Any], m: Mapping[str, Any], *, files: Mapping[str, int] | None,
            repo_entries: list[dict[str, Any]]) -> dict[str, Any]:
@@ -197,7 +197,7 @@ def counts(walk: Mapping[str, Any], m: Mapping[str, Any], *, files: Mapping[str,
     }
 
 
-# --- the envelope (§9) ---------------------------------------------------------------------------
+# --- the envelope --------------------------------------------------------------------------------
 
 def envelope(
     *, ask: str, setup: str | None = None, map_text: str | None = None,

@@ -1,11 +1,9 @@
 """The public surface of `poisson_upstream_downstream`, held as a fixture (DWN1.33), what loads
 with it (DWN1.34), and what it never names (DWN1.36).
 
-`tests/support/dwn1_kit/surface.json` is the spec's §10: the 28 public names, the constants with
+`tests/support/dwn1_kit/surface.json` holds the public surface: the 28 public names, the constants with
 their values, each object's fields, each function's parameters, the errors with their reason
-words, and the keys of §9's documents in their order.
-
-Written by Session A; Session B changes none.
+words, and the keys of the envelope's documents in their order.
 """
 
 from __future__ import annotations
@@ -25,8 +23,9 @@ from tests.support.dwn1_kit import build as b
 from tests.support.dwn1_kit.build import D
 from tests.test_cs1_imports import NETWORK_MODULES
 
-# `subprocess`, which §2 lets this package use, loads `select` and `selectors` itself. CS2's frozen
-# network test leaves the two out for the same reason (tests/test_cs2_network.py), and so does this.
+# `subprocess`, which this package may use, loads `select` and `selectors` itself. The built-in
+# sources' network test leaves the two out for the same reason (tests/test_cs2_network.py), and so
+# does this.
 NETWORK = tuple(name for name in NETWORK_MODULES if name not in ("select", "selectors"))
 
 F = b.SURFACE

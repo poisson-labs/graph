@@ -1,18 +1,18 @@
-"""How git is run, and what the git and setup sources read from a clone (CS2 §4.2 to §4.5).
+"""How git is run, and what the git and setup sources read from a clone.
 
 Every call to `git` is a list of arguments with no shell, with prompts turned off
-(`GIT_TERMINAL_PROMPT=0`, ruling 9 of 2026-11-13), and with `--end-of-options` or `--` before any
+(`GIT_TERMINAL_PROMPT=0`), and with `--end-of-options` or `--` before any
 ref, id, path or remote's name. Commit ids read from a log are handed to git on its standard
 input only after they are checked to be full ids. Nothing git prints on its error stream is
 kept: it is read and dropped, never copied into an exception, a log line or a record.
 
 A watched ref's log is read from git's log file, or, in a clone whose refs git keeps in a
-reftable (ruling B4 of 2026-11-14), from the reftable's own tables, as git's documentation of the
+reftable, from the reftable's own tables, as git's documentation of the
 format describes them: no git command prints a log entry's earlier commit, which the source needs.
 
 A failure is a `Failed` with one plain line of this module's own. It never holds a path, a URL,
 a ref's name, a line of git's output or any content, and it is raised with nothing chained
-beneath it (ruling 10 of 2026-11-13).
+beneath it.
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ T = TypeVar("T")
 def guarded(call: Callable[[], T]) -> T:
     """Run one of a source's calls so that what it raises is a fresh `Failed` with nothing
     chained beneath it: an exception from deeper down (a decoder's, the operating system's) can
-    hold a path or a file's content, and a traceback would show it (ruling 10 of 2026-11-13)."""
+    hold a path or a file's content, and a traceback would show it."""
     try:
         return call()
     except Rejected:
@@ -80,7 +80,7 @@ def guarded(call: Callable[[], T]) -> T:
 
 
 def is_full_id(value: object) -> bool:
-    """§3: 40 or 64 lowercase hexadecimal characters."""
+    """Whether the value is a full commit id: 40 or 64 lowercase hexadecimal characters."""
     return isinstance(value, str) and FULL_ID.match(value) is not None
 
 
@@ -131,14 +131,14 @@ def run(
 
 
 def check_git(env: Mapping[str, str]) -> None:
-    """§5.5: the `git` program is there and is 2.24 or later."""
+    """Check that the `git` program is there and is 2.24 or later."""
     out = run(["version"], env=env, failure="the git program could not be run")
     found = _VERSION.match(out)
     if found is None or (int(found.group(1)), int(found.group(2))) < MIN_GIT:
         raise Failed("the git program is older than 2.24, or did not say its version")
 
 
-# --- a movement (§4.3, §4.4) -------------------------------------------------------------------
+# --- a movement --------------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -160,8 +160,9 @@ class Movement:
 
 
 def movement_id(name: str, ref: str, old: str, new: str, when: datetime, ordinal: int) -> str:
-    """§4.4: `mv-` and 16 hexadecimal characters of the SHA-256 of the repo's name, the ref,
-    the two tips, the time in whole seconds and the ordinal, each followed by a zero byte."""
+    """A movement's id: `mv-` and 16 hexadecimal characters of the SHA-256 of the repo's name,
+    the ref, the two tips, the time in whole seconds and the ordinal, each followed by a zero
+    byte."""
     digest = hashlib.sha256()
     for part in (name, ref, old, new, str(int(when.timestamp())), str(ordinal)):
         digest.update(part.encode("utf-8") + b"\x00")
@@ -192,7 +193,7 @@ def movements(name: str, ref: str, entries: Iterable[Entry]) -> list[Movement]:
 
 
 def reaches(entries: Sequence[Entry], since: datetime) -> bool:
-    """Rulings 17, 18 and 21 of 2026-11-13: a log answers a poll that starts at `since` when it
+    """A log answers a poll that starts at `since` when it
     holds an entry, and either its oldest entry created the ref (or reads exactly as if it did),
     or the poll does not start before that entry."""
     if not entries:
@@ -202,7 +203,7 @@ def reaches(entries: Sequence[Entry], since: datetime) -> bool:
 
 
 def whole(entries: Sequence[Entry]) -> bool:
-    """Ruling S31 of 2026-11-16: only a log's oldest entry may have no earlier commit. Read entry
+    """Only a log's oldest entry may have no earlier commit. Read entry
     by entry, every other such entry would be a creation that reports nothing, and the poll
     would vouch for its interval: the false "nothing changed". It holds for the files format and
     a reftable alike, whatever the poll's interval."""
@@ -226,7 +227,7 @@ class Clone:
         return run(args, env=self.env, cwd=self.repo.path, data=data, failure=failure)
 
     def fetch(self, remote: str) -> None:
-        """§4.2: fetch the remote the repo names. A fetch that fails, for any reason, fails the
+        """Fetch the remote the repo names. A fetch that fails, for any reason, fails the
         poll. The remote's name comes after `--end-of-options`; the clone's hooks are not run."""
         self.git(
             "-c",
@@ -375,7 +376,7 @@ class Clone:
         return found
 
     def resolve_short(self, short: str) -> str | None:
-        """§6.5, CS2.18, ruling 5: the one commit a short id names in this clone, or None when it
+        """The one commit a short id names in this clone, or None when it
         names none or several. The answer must begin with the short id: it is never a branch or
         a tag that happens to be named like one."""
         if not HEX.match(short) or len(short) < SHORTEST:
@@ -419,7 +420,7 @@ def parse_log(raw: bytes) -> list[Entry]:
     return entries
 
 
-# --- a reftable's logs (ruling B4 of 2026-11-14) -------------------------------------------------
+# --- a reftable's logs -------------------------------------------------------------------------
 
 #: How often the stack is read again when a table it named was removed while it was being read:
 #: git compacts a stack by writing a new table and then removing the old ones.
@@ -619,7 +620,7 @@ def _block_logs(
 
 
 def watched_logs(clone: Clone, since: datetime) -> dict[str, list[Entry]]:
-    """§4.2, §4.3, rulings 17 and 18: fetch when the repo names a remote, then read the log of
+    """Fetch when the repo names a remote, then read the log of
     each watched ref. A ref that is not there, a log that is not there or holds no entry, and a
     log that does not reach back to `since` each fail the poll."""
     if clone.repo.fetch is not None:

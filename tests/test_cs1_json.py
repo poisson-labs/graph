@@ -1,7 +1,4 @@
-"""The JSON form and the public form (spec section 8: CS1.39 and CS1.42 to CS1.45).
-
-Frozen by Session A; Session B changes none.
-"""
+"""The JSON form and the public form (CS1.39 and CS1.42 to CS1.45)."""
 
 from __future__ import annotations
 
@@ -23,9 +20,8 @@ EVIDENCE_KEYS = ["word", "detail"]
 
 
 def spec_example() -> Any:
-    """The change the spec's section 8.1 prints, with whole identifiers where it prints "…", and
-    with the event ids of the corrected example (Amendment, 2026-11-12): a sighting's id names the
-    push or the deployment, never the commit."""
+    """The example change these tests share: one deploy seen by two sources. A sighting's id
+    names the push or the deployment, never the commit."""
     return h.change(
         before="4c1d", after="9f3c", pinnable=h.BOTH,
         sightings=(
@@ -277,7 +273,7 @@ def test_cs1_43_a_key_left_behind_when_a_key_field_was_edited_is_refused(field: 
 
 
 def broken(doc: dict[str, Any], what: str) -> dict[str, Any]:
-    """The spec's example with one thing section 7.1 refuses."""
+    """The example with one thing the record refuses."""
     sightings = doc["sightings"]
     if what == "an-identifier-with-a-space":
         doc["service"] = "pricing service"

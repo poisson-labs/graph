@@ -1,5 +1,4 @@
-# The Amendment's example table (Project 1 spec, B.2), as C2's frozen tests write it
-# (demo-stack tests/test_c2_depends.py, PRICING). A fixture: it must load unchanged (GR1 spec §7.2).
+# The example table of the earlier five-key form of a declaration. A fixture: it must load unchanged.
 [system]
 name = "cs-agents"
 id = "cs-agents"

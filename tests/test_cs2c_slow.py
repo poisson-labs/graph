@@ -1,19 +1,12 @@
-"""Ruling F1 of 2026-11-18 (the CS2 spec's "Rulings, 2026-11-18 (CS2 follow-up Session A, six)"):
-a deployment that took longer than `lookback_s` to succeed is never taken as `before`, as ruling 3
-of 2026-11-18 says word for word. "Took" is from when the deployment was made (its `created_at`)
-to its `success` status; a deployment that took exactly `lookback_s` is within it.
+"""A deployment that took longer than `lookback_s` to succeed is never taken as `before`. "Took" is
+from when the deployment was made (its `created_at`) to its `success` status; a deployment that
+took exactly `lookback_s` is within it.
 
-Not built yet: the cases where the second pass's build takes a slow deployment as `before` fail on
-it, and so does the property. The cases where the build and the ruling agree pass.
-
-What the rulings leave as they were, and these tests do not touch: a slow deployment's success
-inside the interval (ruling F2: a deploy slower than `lookback_s` is outside what CS2.42
-promises; set `lookback_s` to the slowest deploy).
+What these tests do not touch: a slow deployment's success inside the interval (a deploy slower
+than `lookback_s` is outside what CS2.42 promises; set `lookback_s` to the slowest deploy).
 
 The in-process tests show the GitHub source dates on the day before the suite runs
-(`own2c_github.moved`), so they hold whatever date they run on once ruling L5 is built.
-
-Written by CS2's follow-up test session of 2026-11-18; Session B changes none.
+(`own2c_github.moved`), so they hold whatever date they run on.
 """
 
 from __future__ import annotations
@@ -59,9 +52,9 @@ MINUTE = 60
 
 #: Each case: `lookback_s`; the deployments before the interval as (commit, made, first status,
 #: success), in seconds after the suite's zero; the interval and the success inside it (`c3`), in
-#: seconds; the commit `before` must be, or None; and whether the second pass's build agrees.
+#: seconds; the commit `before` must be, or None; and `main_agrees`, which no test reads.
 F1_CASES: dict[str, dict[str, Any]] = {
-    # The cases shown on main's build on 2026-11-18, where it takes the slow deployment.
+    # Cases where a source that ignores how long a deployment took takes the slow one.
     "a-lone-slow-deployment": {
         "lookback_s": 10 * MINUTE, "before": [(2, 20 * MINUTE, 20 * MINUTE, 60 * MINUTE)],
         "interval": (100 * MINUTE, 200 * MINUTE), "inside": (150 * MINUTE, 152 * MINUTE), "expected": None, "main_agrees": False,

@@ -1,13 +1,10 @@
 """A test-only change source, written outside the adapter and found by import path: the trace
-source as it will be once Trace keeps the facts it reads (CS2 §10.1), standing in for it until
-then (§10.2).
+source as it will be once Trace keeps the facts it reads, standing in for it until then.
 
 Its `poll` is the adapter's own `detect` over a list of observations, and its `pin` is the
-adapter's own `TraceSource.pin`. Nothing of the rules is written here, so CS1's kit run over it
+adapter's own `TraceSource.pin`. Nothing of the rules is written here, so the kit run over it
 checks the adapter's rules (CS2.1), while every poll of the adapter's `TraceSource` itself is an
 instrument error (CS2.35).
-
-Written by the second pass's Session A; Session B changes none.
 """
 
 from __future__ import annotations

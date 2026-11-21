@@ -1,18 +1,17 @@
-"""The rulings of 2026-11-18 on GR1 (the spec's section "Rulings, 2026-11-18 (GR1 Session A, 41)").
+"""Edge cases of the system map, each with a hand-written expectation.
 
-Ruling 26, ruled no: a model or a prompt node that nothing joins to the agent is taken as the
-agent's. It is core, so a change to it reaches every scenario, and a setup file in today's form
-(no agent table) never walks a model or a prompt change to `no_path`. "Joined" is read here as:
-the node's own walk reaches a tool, the agent or a core node. Where it reaches none of them the
-node is core, whatever its `core` key says.
+A model or a prompt node that nothing joins to the agent is taken as the agent's. It is core, so a
+change to it reaches every scenario, and a setup file with no agent table never walks a model or a
+prompt change to `no_path`. "Joined" is read here as: the node's own walk reaches a tool, the agent
+or a core node. Where it reaches none of them the node is core, whatever its `core` key says.
 
-Rulings 28 to 41, ruled yes: the cases no test was frozen on until they were ruled. Each test's
-name carries its ruling's number.
+The rest are smaller cases: a node's unit, in the full and the public form; `deploys` on a further
+version; a node named by a second origin; spans the main rules do not place; `publishes` and
+`writes`; a whole-repo touch; ties in the order; two models under one request name; the id
+`to_json` writes; a node watched whole; and four refusals.
 
-Every expectation here is written by hand. `bad/_good.toml` is the declaration the cases are one
-edit away from; `b2/*.toml` are C2's own tables, in today's form.
-
-Written by Session A; Session B changes none.
+`bad/_good.toml` is the declaration the cases are one edit away from; `b2/*.toml` are
+declarations with no agent table.
 """
 
 from __future__ import annotations
@@ -56,7 +55,7 @@ def node(m: Any, node_id: str) -> dict[str, Any]:
 
 
 def today(name: str, edit: Any = None, *, layer: bool = True) -> Any:
-    """One of C2's own files, in today's form, with three scenarios and (unless told not to) their runs."""
+    """One of the `b2/` declarations (no agent table), with three scenarios and (unless told not to) their runs."""
     mod = M()
     decl = copy.deepcopy(mh.read(f"b2/{name}"))
     if edit is not None:
@@ -98,7 +97,7 @@ def sealed(document: dict[str, Any]) -> str:
     return text.replace('"id": "' + "0" * 16 + '"', f'"id": "{mh.own_id(text)}"', 1)
 
 
-# --- ruling 26: a model or a prompt that nothing joins to the agent is the agent's ------------------------------
+# --- a model or a prompt that nothing joins to the agent is the agent's -----------------------------------------
 
 
 TODAY = [("several.toml", "agent-model", "model"), ("several.toml", "triage_prompt", "prompt"), ("local-stack.toml", "refund-model", "model")]
@@ -166,7 +165,7 @@ def test_ruling_26_a_node_whose_walk_reaches_a_tool_the_agent_or_a_core_node_is_
 def test_ruling_26_a_model_the_agent_calls_keeps_what_its_core_key_says() -> None:
     def edit(d: dict[str, Any]) -> None:
         d["llm"]["core"] = False
-    assert node(built(edit), "model:llm")["core"] is False           # the agent calls it: it is joined, and GR1.78 stands
+    assert node(built(edit), "model:llm")["core"] is False           # the agent calls it: it is joined (GR1.78)
     assert node(built(), "model:llm")["core"] is True
 
 
@@ -204,7 +203,7 @@ def test_ruling_26_from_setup_gives_what_the_reference_gives_for_today_s_files_a
     mh.same(mh.doc(M().from_setup(**mh.args_of(decl))), ref.from_setup(**mh.args_of(decl)))
 
 
-# --- ruling 28: a node's unit ---------------------------------------------------------------------------------
+# --- a node's unit ----------------------------------------------------------------------------------------------
 
 
 def test_ruling_28_a_channel_a_shared_node_a_tool_and_a_scenario_carry_no_unit_and_a_table_s_default_is_its_name() -> None:
@@ -237,7 +236,7 @@ def test_ruling_28_a_node_with_no_table_has_no_unit() -> None:
     assert node(m, "tool:ghost_tool")["unit"] is None               # a tool the runs called and no table serves
 
 
-# --- ruling 29 (with 24): a unit in the public form -----------------------------------------------------------
+# --- a unit in the public form ----------------------------------------------------------------------------------
 
 
 def unit_of_api(unit: str) -> Any:
@@ -275,7 +274,7 @@ def test_ruling_29_a_unit_that_is_not_plain_is_hashed_in_the_public_form() -> No
     assert {n["id"]: n["unit"] for n in public["nodes"]}["service:api"] == ref.hashed("Pool_A")
 
 
-# --- ruling 30: deploys on a further version ------------------------------------------------------------------
+# --- deploys on a further version -------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("deploys", [None, "branch", "recorded"])
@@ -288,7 +287,7 @@ def test_ruling_30_a_further_version_carries_no_deploys_whatever_the_table_says(
     assert versions == {"code_deploy": deploys or "branch", "config": None, "flag": None}
 
 
-# --- ruling 31: a node named by a second origin gains it --------------------------------------------------------
+# --- a node named by a second origin gains it -------------------------------------------------------------------
 
 
 TRACE = [mh.span("s1", "api"), mh.span("s2", "billing", parent="s1")]
@@ -337,7 +336,7 @@ def test_ruling_31_edges_from_spans_gives_what_the_reference_gives_origins_and_a
         m = got
 
 
-# --- rulings 32, 33 and 34: three spans the rules did not place ---------------------------------------------------
+# --- three spans the main rules do not place --------------------------------------------------------------------
 
 
 def counts_after(spans: list[dict[str, Any]]) -> dict[str, int]:
@@ -369,7 +368,7 @@ def test_ruling_34_a_span_of_another_environment_is_as_if_it_were_not_in_the_bat
     assert counts_after(bridge) == {"other_environment": 1}                                 # not counted as nameless, and no bridge
 
 
-# --- ruling 35: publishes and writes ------------------------------------------------------------------------------
+# --- publishes and writes ---------------------------------------------------------------------------------------
 
 
 def test_ruling_35_publishes_names_channels_only_and_writes_never_names_a_channel() -> None:
@@ -392,7 +391,7 @@ def test_ruling_35_writes_to_a_service_a_memory_and_an_index_and_publishes_to_a_
     assert edges == [["channel:events", "fed_by"], ["index:docs", "fed_by"], ["memory:notes", "fed_by"], ["service:api", "fed_by"]]
 
 
-# --- ruling 36: a whole-repo touch --------------------------------------------------------------------------------
+# --- a whole-repo touch -----------------------------------------------------------------------------------------
 
 
 def test_ruling_36_a_whole_repo_touch_gives_a_node_only_at_the_versions_read_from_the_repo_s_files() -> None:
@@ -415,7 +414,7 @@ def test_ruling_36_a_whole_repo_touch_gives_a_node_only_at_the_versions_read_fro
     assert ["model:llm", "model"] in every and ["agent:shop", "tool_schema"] in every and ["service:api", "flag"] in every
 
 
-# --- ruling 37: ties in the order -----------------------------------------------------------------------------------
+# --- ties in the order ------------------------------------------------------------------------------------------
 
 
 def test_ruling_37_items_and_unplaced_entries_that_tie_as_far_as_the_kind_are_ordered_by_the_rest_of_the_record() -> None:
@@ -441,7 +440,7 @@ def test_ruling_37_items_and_unplaced_entries_that_tie_as_far_as_the_kind_are_or
     assert len(texts) == 1
 
 
-# --- ruling 38: two models under one request name -------------------------------------------------------------------
+# --- two models under one request name --------------------------------------------------------------------------
 
 
 def test_ruling_38_two_models_that_share_a_request_name_measured_once_give_two_entries_under_that_name() -> None:
@@ -457,7 +456,7 @@ def test_ruling_38_two_models_that_share_a_request_name_measured_once_give_two_e
                                                ("worker", "code_deploy"), ("lib", "code_deploy"), ("notes", "memory"), ("docs", "index"))) == ()
 
 
-# --- ruling 39: the id to_json writes for an object read with unknown keys ------------------------------------------
+# --- the id to_json writes for an object read with unknown keys -------------------------------------------------
 
 
 @pytest.mark.parametrize("which", ["map", "walk"])
@@ -479,7 +478,7 @@ def test_ruling_39_to_json_writes_the_id_of_the_bytes_it_writes_and_the_object_k
     assert mod.from_json(written).id == x.id
 
 
-# --- ruling 40: watched whole through a shared node with no paths --------------------------------------------------
+# --- watched whole through a shared node with no paths ----------------------------------------------------------
 
 
 def test_ruling_40_a_node_with_paths_that_uses_a_same_repo_shared_node_with_none_is_watched_whole() -> None:
@@ -497,7 +496,7 @@ def test_ruling_40_a_node_with_paths_that_uses_a_same_repo_shared_node_with_none
     assert watched["shop"] == [["agent"], False]                    # the shared node is in another repo: it adds nothing here
 
 
-# --- ruling 41: four refusals §7.5 does not name -----------------------------------------------------------------
+# --- four further refusals --------------------------------------------------------------------------------------
 
 
 def test_ruling_41_an_unknown_key_inside_a_cites_or_a_versions_entry_is_refused() -> None:

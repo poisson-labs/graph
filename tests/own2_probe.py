@@ -1,4 +1,4 @@
-"""Run in a fresh interpreter by the frozen tests of the second pass of our own adapter (CS2.7,
+"""Run in a fresh interpreter by the tests of the GitHub and trace sources (CS2.7,
 CS2.40, CS2.43), started with `-I`: import one module of the adapter, load a source by its import
 path, poll it, run `detect`, and print one line of JSON saying what was seen.
 
@@ -12,8 +12,6 @@ The job: `module` (imported first), `spec` and `settings` (a source to load; `ob
 settings, as plain values, are made into `Observation`s), `polls` (each `[since, until]`), `pins`
 (ask for a pin of every side a returned change offers), and `detect` (`observations` and the
 detector's settings).
-
-Written by the second pass's Session A; Session B changes none.
 """
 
 from __future__ import annotations

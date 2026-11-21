@@ -1,12 +1,10 @@
 """The node ask and the files ask, the map they are walked on, and which repo a checkout is.
 
-DWN1.1, 3, 6, 7, 11 to 16, 21, 37, 38, 45, 47 to 50, and the spec's §12 rows that need no git.
+DWN1.1, 3, 6, 7, 11 to 16, 21, 37, 38, 45, 47 to 50, and the worked examples that need no git.
 
 Every expected answer is the reference's (`tests/support/dwn1_kit/reference.py`): GR1's own
 `from_setup`, `walk` and `receipt`, called directly, with what DWN1 adds worked out a second time.
 Most tests compare the whole envelope byte for byte, and then say what the case is about.
-
-Written by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -793,7 +791,7 @@ def test_dwn1_48_with_the_current_folder_changed_between_two_calls_the_answers_a
     assert first == second == third
 
 
-# --- the spec's §12, the rows that need no git --------------------------------------------------
+# --- the worked examples that need no git -------------------------------------------------------
 
 CASES = b.read("asks/spec-12.json")
 

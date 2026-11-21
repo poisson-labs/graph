@@ -1,4 +1,4 @@
-"""The GitHub source, `poisson_upstream_git:GitHubSource` (CS2 §8).
+"""The GitHub source, `poisson_upstream_git:GitHubSource`.
 
 For each registered repo with a `github` key (`owner/name`), it reads the repo's deployments and
 their statuses from GitHub's REST API, with the token in the environment variable `token_env`
@@ -6,32 +6,32 @@ names, read at the moment of each poll and never kept (CS2.11).
 
 **The event** is one deployment status whose state is `success`, at that status's time,
 `exact`. In each GitHub environment the successes are taken in the order of their time, and of
-GitHub's status id where two share a second (ruling S7). Each one's `before` is the commit of the
+GitHub's status id where two share a second. Each one's `before` is the commit of the
 success just before it in that environment, or `None` when there is none. A success whose commit
 equals the one just before it changed nothing and reports nothing (CS1.5). Each service of the
 repo whose `github_environments` has the deployment's environment as a key gets one change, under
 the environment that key maps to; a GitHub environment no service lists reports nothing.
 
 **What is read.** Every page of the repo's deployments, by the `Link` header GitHub gives, since
-nothing here relies on the order GitHub lists them in (ruling 6 of 2026-11-17). The statuses,
+nothing here relies on the order GitHub lists them in. The statuses,
 every page, of each deployment created back to `since` less `lookback_s` (how long a deploy may
 take), and then of older deployments, newest made first, until the success just before the
 interval's first one in each environment is found, or no older deployment could have one. Only a
 success that came within `lookback_s` of its deployment's making, counted from the deployment's
-`created_at` and exactly `lookback_s` included, is ever taken as `before` (ruling F1); a slower
-deploy is outside what this source promises (ruling F2). Every request names the REST API version
-2022-11-28 (ruling L2) and has a 30-second timeout (ruling 4 of 2026-11-18).
+`created_at` and exactly `lookback_s` included, is ever taken as `before`; a slower
+deploy is outside what this source promises. Every request names the REST API version
+2022-11-28 and has a 30-second timeout.
 
 **Refusals**, each an instrument error for the whole poll, with nothing from any list kept
 (CS2.24): a poll whose interval starts more than 90 days before this machine's clock, since GitHub
-keeps statuses no longer (ruling L5), and then nothing is asked; the token's variable unset or
-empty (S12), and then nothing is asked; no network; any
-answer that is not a 2xx, a redirect (never followed, S9) and a rate limit included; a 2xx that is
-not a list (S10); a page that could not be read; a `sha` that is not one commit (S8). A clone the
-source cannot find or read offers nothing to pin, and the poll still succeeds (S11).
+keeps statuses no longer, and then nothing is asked; the token's variable unset or
+empty, and then nothing is asked; no network; any
+answer that is not a 2xx, a redirect (never followed) and a rate limit included; a 2xx that is
+not a list; a page that could not be read; a `sha` that is not one commit. A clone the
+source cannot find or read offers nothing to pin, and the poll still succeeds.
 
 Nothing GitHub answers, no URL, no token and no header is put in an exception, a log line or a
-change (§4.6, CS2.39): a failure is one plain line of this module's own. The network library is
+change (CS2.39): a failure is one plain line of this module's own. The network library is
 imported when a poll asks GitHub something, never when the module is imported (CS2.7).
 """
 
@@ -66,10 +66,10 @@ UNKNOWN_SCOPE = Scope(fraction=1.0, random=None)
 PER_PAGE = 100  # GitHub's largest page
 TIMEOUT_S = 30
 USER_AGENT = "poisson-upstream"
-API_VERSION = "2022-11-28"  # the REST API version this source was written against (ruling L2)
-KEPT = timedelta(days=90)  # how long GitHub keeps a deployment's statuses (ruling L5)
+API_VERSION = "2022-11-28"  # the REST API version this source was written against
+KEPT = timedelta(days=90)  # how long GitHub keeps a deployment's statuses
 
-#: `owner/name`: GitHub's own characters, one slash, no `.` or `..` part (ruling S13).
+#: `owner/name`: GitHub's own characters, one slash, no `.` or `..` part.
 _OWNER = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\Z")
 _NAME = re.compile(r"[A-Za-z0-9._-]+\Z")
 _LINK = re.compile(r'<([^>]*)>\s*;\s*rel="?([^";]*)"?')
@@ -94,7 +94,7 @@ def _is_local(host: str) -> bool:
 
 @dataclass(frozen=True)
 class Api:
-    """Where GitHub's REST API is: `https`, or plain `http` to this machine only (ruling S15)."""
+    """Where GitHub's REST API is: `https`, or plain `http` to this machine only."""
 
     scheme: str
     host: str
@@ -112,7 +112,7 @@ def _origin(scheme: str, host: str, port: int | None) -> tuple[str, str, int]:
 
 
 def read_api(api: object) -> Api:
-    """S14: an `http` or `https` URL. A refusal does not repeat it: its path may hold anything."""
+    """An `http` or `https` URL. A refusal does not repeat it: its path may hold anything."""
     if not isinstance(api, str):
         raise TypeError("api is not a URL")
     try:
@@ -145,7 +145,7 @@ class Watched:
 
 
 def _watched(repo: Repo) -> Watched | None:
-    """S13: the repo's `github` and its services' `github_environments`, checked. A refusal
+    """The repo's `github` and its services' `github_environments`, checked. A refusal
     names the repo by its registered name and shows neither the slug nor an environment's name."""
     if repo.github is None:
         if any(service.github_environments is not None for service in repo.services):
@@ -178,7 +178,7 @@ def _check_environments(repo: Repo) -> tuple[tuple[str, str, str], ...]:
 
 
 def _read_lookback(lookback_s: object) -> float:
-    """S14: a finite number of seconds, 0 or more, and not a bool."""
+    """A finite number of seconds, 0 or more, and not a bool."""
     if isinstance(lookback_s, bool) or not isinstance(lookback_s, (int, float)):
         raise TypeError("lookback_s is not a number of seconds")
     if not math.isfinite(lookback_s) or lookback_s < 0:
@@ -187,7 +187,7 @@ def _read_lookback(lookback_s: object) -> float:
 
 
 def _read_token_env(token_env: object) -> str:
-    """S14: a non-empty name."""
+    """A non-empty name."""
     if not isinstance(token_env, str):
         raise TypeError("token_env is not the name of an environment variable")
     if token_env == "" or "=" in token_env or "\x00" in token_env:
@@ -332,7 +332,7 @@ class Asker:
 
     def whole_list(self, path: str, what: str) -> list[object]:
         """Every page of a list. Any page that is not a 2xx answer holding a JSON list fails the
-        whole list (CS2.24); a redirect is never followed (S9)."""
+        whole list (CS2.24); a redirect is never followed."""
         items: list[object] = []
         asked: set[str] = set()
         at: str | None = f"{self.api.path}{path}?{urlencode({'per_page': PER_PAGE})}"
@@ -365,7 +365,7 @@ class GitHubSource:
         lookback_s: float,
         api: str = "https://api.github.com",
     ) -> None:
-        self._repos = read_registry(repos)  # every defect of §4.1, as every source (ruling 3)
+        self._repos = read_registry(repos)  # checked whole, as by every source
         self._watched = tuple(w for w in (_watched(repo) for repo in self._repos) if w is not None)
         self._token_env = _read_token_env(token_env)
         self._lookback = timedelta(seconds=_read_lookback(lookback_s))
@@ -378,12 +378,12 @@ class GitHubSource:
         return guarded(lambda: self._poll(since, until))
 
     def pin(self, *, change: Change, side: str) -> Pin | None:
-        """§5.4, as for the branch and pipeline sources: the side's commit, when the clone of the
+        """As for the branch and pipeline sources: the side's commit, when the clone of the
         repo that registers the service holds it at the moment of asking."""
         return guarded(lambda: commit_pin(self._repos, change, side))
 
     def _poll(self, since: datetime, until: datetime) -> list[Change]:
-        # L5: GitHub keeps statuses for 90 days, so an interval that starts further back than that
+        # GitHub keeps statuses for 90 days, so an interval that starts further back than that
         # from this machine's clock cannot be answered whole. Refused before anything is asked.
         if since < datetime.now(UTC) - KEPT:
             raise Failed("the poll starts more than 90 days back, beyond what GitHub keeps")
@@ -444,7 +444,7 @@ class GitHubSource:
                     older_read[d.id] = successes_of(d)
                 for s in older_read[d.id]:
                     if not self._quick(s):
-                        continue  # F1: slower than lookback_s, never `before`
+                        continue  # slower than lookback_s, never `before`
                     if s.order < first and (best is None or s.order > best.order):
                         best = s
             previous = None if best is None else self._full(best.deployment.sha, clone, resolved)
@@ -460,7 +460,7 @@ class GitHubSource:
                 {sha for _, before, after in events for sha in (before, after) if sha}
             )
         except Failed:
-            readable = set()  # a clone that cannot be read offers nothing to pin (S11)
+            readable = set()  # a clone that cannot be read offers nothing to pin
         found: list[Change] = []
         for s, before, after in events:
             pinnable = frozenset(
@@ -492,13 +492,13 @@ class GitHubSource:
         return found
 
     def _quick(self, s: Success) -> bool:
-        """F1 and ruling 1 of 2026-11-18 (Session A's last four): a success that came within
-        `lookback_s` of its deployment's making, exactly `lookback_s` included."""
+        """Whether a success came within `lookback_s` of its deployment's making, exactly
+        `lookback_s` included."""
         return s.at - s.deployment.created_at <= self._lookback
 
     @staticmethod
     def _full(sha: str, clone: Clone, resolved: dict[str, str]) -> str:
-        """S8: a full id as it stands, even one the clone does not hold; a short id to the one
+        """A full id as it stands, even one the clone does not hold; a short id to the one
         commit of the clone it names. Anything else, capitals included, fails the poll, and
         nothing that is not lowercase hexadecimal ever reaches git (CS2.40)."""
         if is_full_id(sha):

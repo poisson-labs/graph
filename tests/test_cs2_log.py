@@ -1,20 +1,17 @@
-"""A log that is not whole, and how far back a poll may reach: rulings 16, 17 and 18 of 2026-11-13
-(the spec's "Rulings, 2026-11-13 (CS2 Session A first pass)"), for the branch source and the setup
+"""A log that is not whole, and how far back a poll may reach, for the branch source and the setup
 source, which read the same log.
 
-- 16: where a log with an entry missing from its middle would give a service a `before` equal to
+- Where a log with an entry missing from its middle would give a service a `before` equal to
   its `after`, `before` is the movement's own earlier tip.
-- 17: a log that is there and holds no entry is an instrument error, like a ref with no log.
-- 18: a poll whose `since` is earlier than the oldest entry of a watched ref's log is an instrument
+- A log that is there and holds no entry is an instrument error, like a ref with no log.
+- A poll whose `since` is earlier than the oldest entry of a watched ref's log is an instrument
   error and vouches for nothing; unless that oldest entry is the one that created the ref, in
   which case the log is whole and the poll goes ahead.
 
 Every log here is made not whole by git itself: `git reflog delete` for one entry, `git reflog
 expire` for the older ones or for all (`own_git.Repo.forget`, `expire`, `empty`). An expiry made
-with git's `--rewrite` option leaves an oldest entry that reads as a creation; by ruling 21 such a
-log is read as whole, and one test holds that.
-
-Frozen by Session A; Session B changes none.
+with git's `--rewrite` option leaves an oldest entry that reads as a creation; such a log is read
+as whole, and one test holds that.
 """
 
 from __future__ import annotations
@@ -70,7 +67,7 @@ def times(changes: Any) -> list[datetime]:
     return sorted({c.effective_at for c in changes})
 
 
-# --- ruling 17: a log that holds no entry ----------------------------------------------------------------
+# --- a log that holds no entry ----------------------------------------------------------------
 
 
 @BOTH
@@ -105,7 +102,7 @@ def test_cs2_ruling_17_one_repo_whose_log_holds_no_entry_fails_the_whole_poll(wh
     oh.assert_failed(oh.intake(loaded))
 
 
-# --- ruling 18: how far back a poll may reach -----------------------------------------------------------
+# --- how far back a poll may reach -----------------------------------------------------------
 
 
 def expired(root: Path, name: str = "pricing-service") -> tuple[og.Repo, list[str], dict[str, Any]]:
@@ -224,7 +221,7 @@ def test_cs2_ruling_18_one_watched_ref_of_two_whose_log_does_not_reach_back_fail
 def test_cs2_rulings_17_and_18_the_failure_shows_no_path_and_nothing_the_log_holds(
     broken: str, which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
-    # CS2.39 for the two new failures: a marker in the clone's path and in what the log says of a movement.
+    # CS2.39 for these two failures: a marker in the clone's path and in what the log says of a movement.
     marker = "MARK7LOG7Q"
     r, ids, registered = moved(tmp_path / f"clones-{marker}")
     r.move(ids[2], at(5), message=f"fetch origin: {marker}")
@@ -241,7 +238,7 @@ def test_cs2_rulings_17_and_18_the_failure_shows_no_path_and_nothing_the_log_hol
 
 @BOTH
 def test_cs2_ruling_21_a_log_trimmed_with_git_s_rewrite_option_is_read_as_whole(which: str, tmp_path: Path) -> None:
-    # Ruling 21 of 2026-11-13. `git reflog expire --rewrite` leaves an oldest entry with no earlier
+    # `git reflog expire --rewrite` leaves an oldest entry with no earlier
     # commit, which reads exactly as the entry that created the ref: the clone cannot tell, so the
     # log is read as whole, a poll may start before that entry, and the entry reports nothing.
     r, ids, registered = moved(tmp_path)
@@ -256,7 +253,7 @@ def test_cs2_ruling_21_a_log_trimmed_with_git_s_rewrite_option_is_read_as_whole(
 
 
 def test_the_reference_says_how_far_back_each_log_reaches(tmp_path: Path) -> None:
-    # Needs no adapter: the rule of rulings 17 and 18 as the reference holds it, on the logs git makes.
+    # Needs no adapter: how far back a log reaches as the reference holds it, on the logs git makes.
     whole, _, _ = moved(tmp_path, "alpha")
     short, _, _ = expired(tmp_path, "beta")
     none, _, _ = moved(tmp_path, "gamma")
@@ -266,7 +263,7 @@ def test_the_reference_says_how_far_back_each_log_reaches(tmp_path: Path) -> Non
     assert not any(ref.reaches(none.entries(), since) for since in (oh.SINCE, at(3), at(100)))
 
 
-# --- ruling 16: an entry missing from the middle of a log ----------------------------------------------
+# --- an entry missing from the middle of a log ----------------------------------------------
 
 
 def test_cs2_ruling_16_where_the_rule_would_give_a_before_equal_to_after_before_is_the_movement_s_own_earlier_tip(tmp_path: Path) -> None:

@@ -1,17 +1,13 @@
 """The working-tree ask, on real git repositories built in temporary folders.
 
-DWN1.17, 18, 39, 43, 44, 53 (the ask's half), 55 and 56, and the spec's §12 rows 8, 9, 13, 17
+DWN1.17, 18, 39, 43, 44, 53 (the ask's half), 55 and 56, and worked examples 8, 9, 13, 17
 and 20. What git is given and what it leaves behind is `test_dwn1_git_calls.py`'s.
 
 The changed paths are checked against an oracle that runs no git: the builder writes down every
 commit's files as it makes the commit, and the test compares them with the directory.
 
-Every repository here is built so that no index entry is "racily clean" (see `repos.py`): that
-is the state in which the spec's own command for tracked changes runs nothing. The other state
-was held back by Session A and is frozen since 2026-11-20 at the end of `test_dwn1_git_calls.py`,
-with rows G5 and G5a; see the session's log.
-
-Written by Session A; Session B changes none.
+Every repository here is built so that no index entry is "racily clean" (see `repos.py`). The
+other state is tested at the end of `test_dwn1_git_calls.py`, with rows G5 and G5a.
 """
 
 from __future__ import annotations
@@ -481,7 +477,7 @@ def test_dwn1_55_no_ask_opens_a_file_of_a_checkout_but_the_setup_file(world: r.W
 
 def test_dwn1_55_with_every_file_of_a_checkout_unreadable_every_answer_is_the_same(world: r.World) -> None:
     """Making a file unreadable moves its change time and its mode, which git's default settings
-    read as a change (DR3 lets it list such a file). So the tracked files are made unreadable in
+    read as a change (such a file may be listed). So the tracked files are made unreadable in
     a checkout told to trust neither; the untracked and ignored ones need no such setting."""
     if os.geteuid() == 0:
         pytest.skip("the superuser reads any file")

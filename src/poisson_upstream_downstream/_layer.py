@@ -1,11 +1,11 @@
-"""The run layer, `poisson.run_layer/1` (DWN1 §8): its bytes, its reader and its writer.
+"""The run layer, `poisson.run_layer/1`: its bytes, its reader and its writer.
 
-One file of recorded runs, each reduced to GR1's three values: the scenario, the time and the
-names of the tools the run called. It holds no content. Its `observes` is always `["tool"]`
-(DR6): the writer writes nothing else and the reader takes nothing else.
+One file of recorded runs, each reduced to three values: the scenario, the time and the names
+of the tools the run called. It holds no content. Its `observes` is always `["tool"]`:
+the writer writes nothing else and the reader takes nothing else.
 
 The writer checks every value before it touches the disk, merges entries equal in scenario, time
-and tools, keeps its folder out of git with an ignore file holding `*` (DR8), takes only a
+and tools, keeps its folder out of git with an ignore file holding `*`, takes only a
 folder that is the layer's own, and writes through a temporary file and one rename.
 """
 
@@ -139,7 +139,7 @@ def is_layer_text(document: object) -> bool:
 
 
 def parse_layer(text: str, document: Any = None) -> RunLayer:
-    """A run layer from its text. Raises `LayerError` (`damaged`, `too_many_runs`) and CS1's
+    """A run layer from its text. Raises `LayerError` (`damaged`, `too_many_runs`) and the core's
     `NewerFormat`. The id is checked on the text as it was read, so an unknown key is ignored
     and every key of the format must be there."""
     if document is None:
@@ -224,7 +224,7 @@ def _read_file(path: str) -> RunLayer:
 
 def read_layer(path: str | os.PathLike[str]) -> RunLayer:
     """Read a run layer from an absolute path. Raises `LayerError` with `not_found`, `damaged`
-    or `too_many_runs`, and CS1's `NewerFormat` for a newer major. Whether the layer is this
+    or `too_many_runs`, and the core's `NewerFormat` for a newer major. Whether the layer is this
     system's and this environment's is `downstream`'s to check: this reader is given no setup."""
     return _read_file(need_absolute(path, "path"))
 

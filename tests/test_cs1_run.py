@@ -1,8 +1,7 @@
-"""Calling a source through the four `run_*` functions (spec section 7.3, CS1.21 to CS1.30).
+"""Calling a source through the four `run_*` functions (CS1.21 to CS1.30).
 
 Every source here is `tests.outside.sources:Fake`, loaded by its import path, which writes down
 each call it receives: "never calls the source" is read from that list.
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -399,7 +398,7 @@ def test_cs1_26_a_poll_that_worked_covers_exactly_its_interval(found: int) -> No
 
 
 def test_cs1_26_a_poll_that_returned_a_refused_record_still_covers_its_interval() -> None:
-    # Ruled 2026-11-12: the call worked, and the refusal is listed beside what was kept, so the
+    # The call worked, and the refusal is listed beside what was kept, so the
     # layer above can see both that the interval was heard and that one record in it was not taken.
     kept = h.change(after="g1", id="good1", when=h.at(-5))
     unwanted = h.change(source="hud", id="bad")

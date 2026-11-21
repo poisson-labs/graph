@@ -1,4 +1,4 @@
-# One repo, and it is the agent's own: §5.1's rule 3 names the home checkout "solo" (DR1).
+# One repo, and it is the agent's own: with nothing else given, the home checkout is named "solo".
 # Both nodes declare paths, so a changed path outside them is an unmatched path and is listed in
 # the walk's input by name: that is how the tests read back exactly which paths an ask found.
 [system]

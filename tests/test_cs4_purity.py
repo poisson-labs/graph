@@ -4,14 +4,12 @@ CS4.15 runs in a fresh interpreter in which `datetime` is the standard library's
 implementation (the C one, `_datetime`, is kept out before anything imports it), because a method
 of the C type cannot be patched: there `datetime.datetime.now`, `utcnow` and `today` and
 `datetime.date.today` are made to raise, as are `time.time` and its kin, `os.environ`,
-`os.getenv`, `socket.socket` and `open`. Every function of §6 is run on the same inputs before and
+`os.getenv`, `socket.socket` and `open`. Every public function is run on the same inputs before and
 after, and the answers must be the same. The same rule is also read from the module's source.
 
 CS4.16 runs `import poisson_upstream.sets` and `import poisson_upstream` each in a fresh
-interpreter started with `-I`. The list of network modules is CS1's suite's own
-(`tests/test_cs1_imports.py`, ruled 2026-11-12).
-
-Frozen by Session A; Session B changes none.
+interpreter started with `-I`. The list of network modules is the one
+`tests/test_cs1_imports.py` holds.
 """
 
 from __future__ import annotations

@@ -1,15 +1,13 @@
-"""The GitHub source (CS2 §8), against a fake of GitHub's API on this machine (`tests/own2_github.py`):
+"""The GitHub source, against a fake of GitHub's API on this machine (`tests/own2_github.py`):
 what it reports, where the time and the earlier state come from, what it offers to pin, and every
 refusal. CS2.3, CS2.5, CS2.18, CS2.20, CS2.21, CS2.23, CS2.24 and CS2.25 for this source.
 
 Every test lets a connection reach 127.0.0.1 and nothing else, and looks no name up
 (`own2_github.only_this_machine`).
 
-Moved on 2026-11-18 (ruling F3 of CS2's follow-up Session A): the GitHub source is shown these
+The GitHub source is shown these
 cases at dates counted from the day the suite runs, through `own2c_moved` (its fake, its polls),
-and what it returns is moved back before it is compared. No expectation changed.
-
-Written by the second pass's Session A; Session B changes none.
+and what it returns is moved back before it is compared.
 """
 
 from __future__ import annotations

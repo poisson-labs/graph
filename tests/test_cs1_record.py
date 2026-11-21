@@ -1,6 +1,6 @@
-"""The record: `Change`, `Sighting`, `Scope`, `Evidence`, `Pin` (spec section 7.1, CS1.1 to CS1.14).
+"""The record: `Change`, `Sighting`, `Scope`, `Evidence`, `Pin` (CS1.1 to CS1.14).
 
-Each test's name carries the invariant it holds. Frozen by Session A; Session B changes none.
+Each test's name carries the invariant it holds.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import poisson_upstream as pu
 from tests import helpers as h
 from tests import strategies as gen
 
-# --- one of each object, built the way the spec says a source builds it -----------------------
+# --- one of each object: by position, which is refused, and by keyword ------------------------
 
 POSITIONAL = {
     "Scope": lambda: pu.Scope(0.5, True),

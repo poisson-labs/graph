@@ -1,17 +1,15 @@
-"""One change from many reports: `join` (spec section 7.4, CS1.32 to CS1.38).
+"""One change from many reports: `join` (CS1.32 to CS1.38).
 
-CS1.36 as the spec writes it cannot hold together with CS1.35 once two sources disagree: a
-joined change does not carry its disagreement, so joining it again forgets it, and a third
-report can then fill in the very `before` the first two disagreed on. That was raised as a spec
-defect and ruled on 2026-11-12: the two properties are claimed only where no source disagrees,
-and the product always joins from the sources' own reports. The tests here hold:
+Joining again and joining in steps (CS1.36) cannot hold together with CS1.35 once two sources
+disagree: a joined change does not carry its disagreement, so joining it again forgets it, and a
+third report can then fill in the very `before` the first two disagreed on. So those two
+properties are claimed only where no source disagrees, and the product always joins from the
+sources' own reports. The tests here hold:
 
 - shuffling the reports never changes the result, disagreements included;
 - joining a join's changes again never changes the changes, disagreements included;
 - joining again gives the whole result back, and joining in two steps gives what one step
   gives, wherever the reports do not disagree.
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -85,7 +83,7 @@ def test_cs1_32_the_kept_copy_keeps_its_own_evidence() -> None:
         assert result.sightings[0].evidence == pu.Evidence(word="Monitoring", detail={})
 
 
-# Ruled 2026-11-12: two copies of one sighting that tie on precision and time are told apart by
+# Two copies of one sighting that tie on precision and time are told apart by
 # their evidence. A copy with evidence is kept over one without; between two with evidence, the
 # one whose evidence sorts first as JSON text (the word, then the detail with its keys sorted).
 
@@ -405,7 +403,7 @@ def test_cs1_36_the_generated_reports_include_the_three_cases_the_spec_names() -
 @given(reports=gen.reports(), seed=st.integers(0, 10**6))
 @example(reports=None, seed=1)
 def test_cs1_36_the_order_reports_arrive_in_never_matters(reports: Any, seed: int) -> None:
-    if reports is None:  # the three cases the spec says must be among the generated changes
+    if reports is None:  # the three cases that must be among the generated changes
         reports = [
             *[c for pair in gen.differing_in_one_key_field() for c in pair],
             *gen.tying_on_time(),
@@ -595,7 +593,7 @@ def test_cs1_38_join_leaves_what_it_was_given_as_it_was() -> None:
     assert reports == copies
 
 
-# --- CS1.49 (Amendment, 2026-11-12): a sighting's id names the event, never the version --------
+# --- CS1.49: a sighting's id names the event, never the version --------------------------------
 #
 # Version B is deployed, rolled back to A, and deployed again. The key leaves out time, so both
 # deploys of B are one change; what keeps them apart is that each event has its own id.
@@ -679,7 +677,7 @@ def test_cs1_49_the_same_event_id_twice_is_one_sighting_as_before() -> None:
 
 
 def test_cs1_49_an_id_that_is_the_version_loses_the_second_deploy() -> None:
-    # What the ruling exists to prevent, held as a test so the rule of CS1.32 is not loosened to
+    # What an id per event prevents, held as a test so the rule of CS1.32 is not loosened to
     # hide it: a source that uses the version as its id reports two deploys of B as one event,
     # the earlier time is kept, and the service then reads as left on A while B is live.
     joined = pu.join(redeployed((B, A, B)))

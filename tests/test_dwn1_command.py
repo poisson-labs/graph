@@ -2,8 +2,6 @@
 
 The command is run two ways: `run(argv)` in this process, and the console script's dispatcher in
 a fresh interpreter. Both must print the same one line.
-
-Written by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -285,7 +283,7 @@ DEPLOY_REFUSALS = [
 
 @pytest.mark.parametrize("args,words", DEPLOY_REFUSALS, ids=[" ".join(a[0][1:]) or "nothing" for a in DEPLOY_REFUSALS])
 def test_dwn1_35_deploy_keeps_its_exit_code_and_its_words_for_a_wrong_argument_and_never_loads_this_package(args: list[str], words: str, tmp_path: Path) -> None:
-    """The words are CS2's own, as `main` gives them on `main` (47c71f5), read from its code."""
+    """The words are the deploy command's own."""
     done = dispatch(*args, cwd=tmp_path)
     assert done.returncode == 2 and done.stdout == b""
     err = done.stderr.decode()

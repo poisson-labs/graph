@@ -202,7 +202,7 @@ def public_walk(w: Walk, *, m: SystemMap) -> Walk:
             for n in w.not_on_map
         ),
         cycles=tuple(ids(cycle) for cycle in w.cycles),
-        # the walk's counts are the full walk's: §11.3 lists every difference, and counts is not one
+        # the walk's counts are the full walk's: the public form leaves them as they are
         counts=w.counts,
     )
 

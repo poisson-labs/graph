@@ -1,4 +1,4 @@
-"""The marker test (the plan's rule 3: no content leaves the customer's side).
+"""The marker test: no content leaves the customer's side.
 
 A marked prompt, payload, path and key are planted in everything a careless adapter could hand
 the core: a pushed request's body and headers, the adapter's own settings, the words of the
@@ -11,11 +11,9 @@ Two things are allowed to hold a marker, and are checked to be the only two: `Ev
 on the customer's side (findings are kept verbatim, and dropped by `public`), and the exception
 object the adapter itself raised, which is the adapter's and not the module's.
 
-One reading is frozen here, raised as a yes/no and ruled yes on 2026-11-12: an instrument error's
-one line never repeats the words of the adapter's exception, nor shows the value the adapter
-returned, because either can hold a path, a key or a payload.
-
-Frozen by Session A; Session B changes none.
+One rule is held here: an instrument error's one line never repeats the words of the adapter's
+exception, nor shows the value the adapter returned, because either can hold a path, a key or a
+payload.
 """
 
 from __future__ import annotations
