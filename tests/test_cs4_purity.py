@@ -130,13 +130,11 @@ def test_cs4_15_no_function_reads_a_clock_the_environment_a_file_or_a_socket() -
 
 
 def set_files() -> list[Path]:
-    """The files `poisson_upstream.sets` is made of: the module (or package) itself, and any
-    private module of the package that is not CS1's."""
-    sets = S()
+    """The files `poisson_upstream.sets` is made of: the module itself, and any private module
+    of the package that is not CS1's."""
     root = Path(pu.__file__).parent
-    own = Path(sets.__file__)
-    files = sorted(own.parent.rglob("*.py")) if own.name == "__init__.py" and own.parent != root else [own]
-    files += [p for p in sorted(root.glob("_*.py")) if p.name not in CS1_FILES and p not in files]
+    files = [Path(S().__file__)]
+    files += [p for p in sorted(root.glob("_*.py")) if p.name not in CS1_FILES]
     return files
 
 
@@ -199,14 +197,12 @@ def test_cs4_16_import_of_the_module_loads_only_the_standard_library_and_the_pac
 
 def test_cs4_16_import_of_the_module_loads_no_network_module_and_not_the_kit() -> None:
     seen = fresh("poisson_upstream.sets")
-    assert seen["has_build"] is True
     assert [n for n in seen["new"] if n in NETWORK_MODULES] == []
     assert "poisson_upstream.testing" not in seen["new"]
     assert [n for n in seen["new"] if n.startswith("poisson_upstream_")] == []
 
 
 def test_cs4_16_import_of_the_package_alone_does_not_load_the_module() -> None:
-    assert fresh("poisson_upstream.sets")["has_build"] is True
     seen = fresh("poisson_upstream")
     assert "poisson_upstream.sets" not in seen["new"]
     assert seen["has_build"] is False

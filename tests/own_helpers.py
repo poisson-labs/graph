@@ -17,6 +17,7 @@ import importlib
 import json
 import logging
 import os
+import socket
 import subprocess
 import sys
 import threading
@@ -42,10 +43,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PROBE = Path(__file__).resolve().parent / "own_probe.py"
 SURFACE = json.loads((h.FIXTURES / "own_surface.json").read_text())
 
-T0 = h.T0
 at = h.at
 BOTH = ref.BOTH
-NONE: frozenset[str] = frozenset()
 #: The interval the hand-written cases are polled over: every movement of every case is inside it.
 SINCE, UNTIL = at(-30), at(600)
 #: Where a poll of a real clone starts: the time of the first entry in its log of the remote
@@ -344,8 +343,6 @@ def assert_no_marker(markers: Iterable[str], *texts: str) -> None:
 
 def no_sockets(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Patch every socket call to raise, and return the list each attempt is added to."""
-    import socket
-
     attempts: list[str] = []
 
     def refuse(*args: Any, **kwargs: Any) -> Any:
@@ -462,8 +459,6 @@ class Listener:
 
 def closed_port_url() -> str:
     """A URL on this machine that nothing listens on."""
-    import socket
-
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]

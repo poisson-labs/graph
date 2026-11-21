@@ -52,10 +52,7 @@ def test_reference_gives_the_demo_s_map_byte_for_byte() -> None:
 
 
 def test_reference_gives_the_demo_s_change_set_walk_byte_for_byte() -> None:
-    printed = mh.read("demo/spec-12-3.json")
-    case = {"door": "changes", "items": printed["input"]["items"], "change_set": printed["input"]["change_set"],
-            "min_runs": printed["min_runs"], "core_changed_at": printed["core_changed_at"]}
-    assert ref.text_of(mh.ref_walk(mh.ref_map("demo"), case)) == (mh.FIX / "demo/walk-change-set.json").read_text()
+    assert ref.text_of(demo_walk(mh.ref_map("demo"))) == (mh.FIX / "demo/walk-change-set.json").read_text()
 
 
 # --- the walks and tables written out by hand ----------------------------------------------------------
@@ -252,4 +249,6 @@ def test_reference_public_forms_are_idempotent_and_hold_no_dropped_key(world: di
 def test_reference_ends_on_maps_of_up_to_forty_tables_with_cycles(world: dict[str, Any]) -> None:
     m = gen.ref_built(world)
     w = gen.ref_walk(m, world)
-    assert len(w["downstream"]) <= len(m["nodes"])
+    down = mh.closure(m, {c["node"] for c in w["changed"]})
+    assert sorted(d["node"] for d in w["downstream"]) == sorted(down)      # every node of the closure, each once
+    assert w["cycles"] == mh.components(m, down)

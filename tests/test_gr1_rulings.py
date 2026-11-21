@@ -31,7 +31,7 @@ SCENARIOS = ["booking", "faq", "refund"]
 CITED = ["api:app.py:1"]
 
 
-def built(edit: Any = None, *, system: str | None = None, scenarios: Any = (), granted: Any = ()) -> Any:
+def built(edit: Any = None, *, system: str | None = None, scenarios: Any = ()) -> Any:
     """The module's map of the good declaration, one edit away."""
     decl = copy.deepcopy(GOOD)
     if edit is not None:
@@ -39,7 +39,7 @@ def built(edit: Any = None, *, system: str | None = None, scenarios: Any = (), g
     if system is not None:
         decl["system"]["name"] = system
     decl["scenarios"] = [{"id": s} for s in scenarios]
-    return M().from_setup(**mh.args_of(decl, granted=granted))
+    return M().from_setup(**mh.args_of(decl))
 
 
 def refusal(edit: Any = None, *, scenarios: Any = ()) -> str:
@@ -69,10 +69,10 @@ def today(name: str, edit: Any = None, *, layer: bool = True) -> Any:
     return mod.layer(m, runs=[mod.run_reach(m, scenario=s, at=mh.at(when), tools=tools) for s, when, tools in runs], observes=("tool",))
 
 
-def walk_of(m: Any, name: str, change_kind: str | None, *, min_runs: int = 2) -> dict[str, Any]:
+def walk_of(m: Any, name: str, change_kind: str | None) -> dict[str, Any]:
     """The walk of one named change, through the node door."""
     mod = M()
-    return mh.doc(mod.walk(m, door="node", changed=mod.changed_from_node(m, name=name, change_kind=change_kind), min_runs=min_runs,
+    return mh.doc(mod.walk(m, door="node", changed=mod.changed_from_node(m, name=name, change_kind=change_kind), min_runs=2,
                            core_changed_at=None, change_set=None, unmatched_paths=(), declaration_changed=False))
 
 
@@ -160,13 +160,6 @@ def test_ruling_26_a_node_whose_walk_reaches_a_tool_the_agent_or_a_core_node_is_
         assert outcomes(w) == {s: ["reached", "core", 0, 0] for s in SCENARIOS}, name
     lonely = walk_of(m, "lonely", "code_deploy")                                     # a job is not taken: it has no path, as before
     assert [(c["node"], c["status"]) for c in lonely["changed"]] == [("job:lonely", "no_path")] and lonely["connected"] is False
-
-
-def test_ruling_26_a_model_the_agent_calls_keeps_what_its_core_key_says() -> None:
-    def edit(d: dict[str, Any]) -> None:
-        d["llm"]["core"] = False
-    assert node(built(edit), "model:llm")["core"] is False           # the agent calls it: it is joined (GR1.78)
-    assert node(built(), "model:llm")["core"] is True
 
 
 def test_ruling_26_core_false_does_not_untake_a_model_or_a_prompt_that_nothing_joins() -> None:

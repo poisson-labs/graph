@@ -25,7 +25,6 @@ PROMPT = "MARKED PROMPT 4b2f you are a refunds agent, refund in cents"
 PAYLOAD = '{"MARKED PAYLOAD 9d1e": "card ending 4242"}'
 PATH = "/Users/someone/MARKED-PATH-77aa/customers.csv"
 KEY = "sk-live-MARKEDKEY5c3a9f"
-MARKERS = (PROMPT, PAYLOAD, PATH, KEY)
 SEARCHED = ("MARKED PROMPT 4b2f", "MARKED PAYLOAD 9d1e", "MARKED-PATH-77aa", "MARKEDKEY5c3a9f")
 
 

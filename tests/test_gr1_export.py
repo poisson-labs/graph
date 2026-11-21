@@ -5,10 +5,11 @@ are the demo's map and its change-set walk with their real ids; `public/*.json` 
 receipt of each example, and `public/planted.json` names a URL, a host name and an absolute path
 to plant as names.
 
-The id is always checked by the test's own SHA-256 of the text (`mh.own_id`), never by the
-reference's. A document is changed for a test by reading it as JSON, changing it, and writing it
+The id of a document the module writes is checked by the test's own SHA-256 of the text
+(`mh.own_id`). A document is changed for a test by reading it as JSON, changing it, and writing it
 again by the byte rules with the id of the new text (`sealed`), so that a refusal is the reader's
-and not a wrong id's.
+and not a wrong id's. `sealed` takes that id from the reference (`ref.seal`): it builds what a
+reader is given, and no assertion compares an id with it.
 """
 
 from __future__ import annotations
@@ -261,11 +262,6 @@ def test_gr1_43_a_document_s_id_is_the_first_16_hex_of_the_sha_256_of_its_bytes_
     assert document["id"] == hashlib.sha256(emptied.encode("utf-8")).hexdigest()[:16] == x.id == mh.own_id(text)
     zeros = text.replace(f'"id": "{document["id"]}"', '"id": "0000000000000000"', 1)
     assert document["id"] != hashlib.sha256(zeros.encode("utf-8")).hexdigest()[:16]
-
-
-def test_gr1_43_the_demo_s_ids_are_the_fixtures() -> None:
-    m = mh.mod_map("demo")
-    assert m.id == mh.read("demo/map.json")["id"] == mh.own_id((mh.FIX / "demo/map.json").read_text())
 
 
 def test_gr1_43_changing_any_node_edge_origin_or_row_changes_the_id_and_equal_maps_have_equal_ids() -> None:

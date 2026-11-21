@@ -199,7 +199,6 @@ def test_cs2_29_the_same_files_at_two_tips_give_the_same_version_and_no_change(t
 
 
 def test_cs2_29_one_byte_changed_in_one_file_changes_the_version(tmp_path: Path) -> None:
-    assert len(P0) == len(P1) and sum(a != b for a, b in zip(P0, P1)) == 1
     declared = [decl("support-tools", "tool_schema", ["tools/a.json", "tools/b.json"])]
     a, b, b2 = cases.TOOL_A, b"0123456789", b"0123456780"
     got = versions(tmp_path, {"tools/a.json": a, "tools/b.json": b}, {"tools/a.json": a, "tools/b.json": b2}, declared=declared)

@@ -67,10 +67,10 @@ def details() -> st.SearchStrategy[dict[str, Any]]:
     return st.dictionaries(st.text(max_size=6), json_values(), max_size=3)
 
 
-def marked_details(marker: str = PROMPT_MARKER) -> st.SearchStrategy[dict[str, Any]]:
+def marked_details() -> st.SearchStrategy[dict[str, Any]]:
     """A detail mapping with the marker at every leaf, and sometimes as a key, at any depth."""
-    leaf = st.just(marker) | st.text(max_size=6).map(lambda s: f"{s}{marker}{s}")
-    keys = st.text(max_size=6) | st.just(marker) | st.text(max_size=3).map(lambda s: f"{s} {marker}")
+    leaf = st.just(PROMPT_MARKER) | st.text(max_size=6).map(lambda s: f"{s}{PROMPT_MARKER}{s}")
+    keys = st.text(max_size=6) | st.just(PROMPT_MARKER) | st.text(max_size=3).map(lambda s: f"{s} {PROMPT_MARKER}")
     tree = st.recursive(
         leaf,
         lambda inner: st.lists(inner, min_size=1, max_size=3) | st.dictionaries(keys, inner, min_size=1, max_size=3),
@@ -79,11 +79,11 @@ def marked_details(marker: str = PROMPT_MARKER) -> st.SearchStrategy[dict[str, A
     return st.dictionaries(keys, tree, min_size=1, max_size=3)
 
 
-def evidences(detail: st.SearchStrategy[dict[str, Any]] | None = None) -> st.SearchStrategy[Any]:
+def evidences() -> st.SearchStrategy[Any]:
     return st.builds(
         lambda word, d: pu.Evidence(word=word, detail=d),
         identifiers(12),
-        details() if detail is None else detail,
+        details(),
     )
 
 

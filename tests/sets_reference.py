@@ -21,15 +21,14 @@ Three of the rules, as they are worked out here:
 - an unsettled tie cuts its changes' runs at its instant, and an anchor inside an unsettled tie
   leaves the node with no anchor.
 
-Intakes and the order of `BeforePoint.measured` do not reach here. `Unspecified` is kept for any
-input the rules are later found not to settle; nothing raises it now.
+Intakes and the order of `BeforePoint.measured` do not reach here.
 """
 
 from __future__ import annotations
 
 import itertools
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -39,10 +38,6 @@ PRECISE = ("exact", "minute")
 RANK = {"exact": 0, "minute": 1, "approximate": 2}
 
 Node = tuple[str, str]
-
-
-class Unspecified(Exception):
-    """The rules do not settle this input, so no test asserts on it."""
 
 
 # --- small pieces ---------------------------------------------------------------------------
@@ -74,12 +69,6 @@ class RStep:
     precision: str
     late: bool = False
     tied: int | None = None  # the index of an unsettled tie this step is part of
-    lo: datetime | None = None  # an approximate step's uncertainty
-    hi: datetime | None = None
-
-    @property
-    def approximate(self) -> bool:
-        return self.precision == "approximate"
 
 
 # --- the precise steps of one node, in order, ties included -----------------------------------
@@ -88,7 +77,6 @@ class RStep:
 @dataclass
 class Precise:
     steps: list[RStep]
-    unsettled: list[tuple[datetime, frozenset[str]]] = field(default_factory=list)
 
 
 def precise_steps(changes: list[Any]) -> Precise:
@@ -103,7 +91,7 @@ def precise_steps(changes: list[Any]) -> Precise:
                 at_instant.setdefault(change.key, (change, []))[1].append(s)
 
     entries: list[tuple[Any, list[Any], int | None]] = []
-    unsettled: list[tuple[datetime, frozenset[str]]] = []
+    unsettled = 0
     for instant in sorted(by_instant):
         group = by_instant[instant]
         members = sorted(group.values(), key=lambda pair: pair[0].key)
@@ -117,9 +105,8 @@ def precise_steps(changes: list[Any]) -> Precise:
         if len(orders) == 1:
             entries.extend((c, ss, None) for c, ss in orders[0])
         else:
-            index = len(unsettled)
-            unsettled.append((instant, frozenset(c.key for c, _ in members)))
-            entries.extend((c, ss, index) for c, ss in members)
+            entries.extend((c, ss, unsettled) for c, ss in members)
+            unsettled += 1
 
     # An unsettled tie cuts its changes' runs at its instant, so a run never
     # continues into or out of one.
@@ -134,7 +121,7 @@ def precise_steps(changes: list[Any]) -> Precise:
     for change, sightings, tie in runs:
         first = min(sightings, key=sighting_order)
         steps.append(RStep(change=change, at=first.effective_at, precision=first.precision, tied=tie))
-    return Precise(steps=steps, unsettled=unsettled)
+    return Precise(steps=steps)
 
 
 # --- the anchor, for precise steps and for approximate changes --------------------------------
@@ -228,8 +215,7 @@ def work_out_node(
             crosses_before = hi > before_at  # otherwise wholly at or before it
             if links_on:
                 if anchor is None or lo > anchor.hi:
-                    late_approximate.append(RStep(change=change, at=t, precision="approximate",
-                                                  late=True, lo=lo, hi=hi))
+                    late_approximate.append(RStep(change=change, at=t, precision="approximate", late=True))
                 elif hi >= anchor.lo:
                     held.append((change, "order_unknown"))
                 elif crosses_before:
@@ -265,7 +251,7 @@ def work_out_node(
             gap = first + linking[0]
             by_time = False
         placed.setdefault(gap, []).append(
-            (t, by_time, RStep(change=change, at=t, precision="approximate", lo=lo, hi=hi))
+            (t, by_time, RStep(change=change, at=t, precision="approximate"))
         )
 
     chain: list[RStep] = list(late_approximate)

@@ -50,7 +50,6 @@ def test_dwn1_33_the_public_names_are_exactly_the_spec_s() -> None:
 
 
 def test_dwn1_33_no_name_is_added_to_the_core_s_top_level_or_to_the_map_s() -> None:
-    assert D() is not None
     import poisson_upstream.map as sysmap
 
     own = set(F["names"]) - {"to_json", "from_json"}
@@ -77,7 +76,7 @@ def test_dwn1_33_every_object_has_exactly_the_spec_s_fields_and_is_frozen_and_ke
     assert all(p.kind is inspect.Parameter.KEYWORD_ONLY for p in params)
     assert all(p.default is inspect.Parameter.empty for p in params), "no field has a default"
     for derived in F["derived"].get(name, []):
-        assert isinstance(inspect.getattr_static(cls, derived), property) or derived not in public
+        assert isinstance(inspect.getattr_static(cls, derived), property)
 
 
 @pytest.mark.parametrize("name", ["AskNode", "AskFiles", "AskWorkingTree", "AskPullRequest", "LayerRun"])
@@ -120,6 +119,9 @@ def test_dwn1_33_every_error_is_the_spec_s_and_carries_a_reason(name: str) -> No
     for base in F["exceptions"][name]["bases"]:
         assert issubclass(cls, pu.ChangeError if base == "ChangeError" else getattr(D(), base))
     assert not issubclass(cls, ValueError), "a refusal of DWN1's own is told apart from a wrong argument"
+    for reason in F["exceptions"][name]["reasons"] or ["a_reason"]:
+        error = cls(reason, "one plain line")
+        assert error.reason == reason and str(error) == "one plain line"
 
 
 def test_dwn1_34_importing_the_core_or_the_map_alone_does_not_load_this_package() -> None:

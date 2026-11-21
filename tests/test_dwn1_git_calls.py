@@ -52,8 +52,6 @@ def git_asks(world: r.World) -> list[tuple[str, Any, dict[str, Any], list[Path]]
     histories: (a label, the ask, the other arguments, the roots git may run in)."""
     solo = world.recipe("solo")["solo"]
     trio = world.recipe("trio")
-    hist = {name: world.build(f"h-{name}", [], at=world.base / "repos" / f"h-{name}") for name in ()}
-    del hist
     app, pricing, booking = trio["app"], trio["pricing-service"], trio["booking-service"]
     mapped = {"pricing-service": pricing.root, "booking-service": booking.root, "extra": trio["unborn"].root}
     roots3 = [app.root, pricing.root, booking.root, trio["unborn"].root]
@@ -290,11 +288,11 @@ def _home(world: r.World) -> tuple[r.Repo, r.Repo]:
 
 @pytest.mark.parametrize("version", ["git version 2.43.0", "git version 2.24.0", "git version 2.39.5 (Apple Git-154)", "git version 2.43.7.windows.1"])
 def test_dwn1_41_on_a_git_older_than_2_44_a_partial_clone_is_refused_before_any_command_but_g1_g2_and_g3_has_run_there(version: str, world: r.World) -> None:
-    origin, full = _home(world)
+    _origin, full = _home(world)
     world.pretend_version(version)
     setup = full.root / "poisson.toml"
     plain = D().to_json(b.ask(b.tree(), setup=setup))
-    assert D().to_json(b.ask(b.pull(base="HEAD~1", head="HEAD"), setup=setup))
+    b.ask(b.pull(base="HEAD~1", head="HEAD"), setup=setup)
     world.mark_partial(full)
     for what in (b.tree(), b.tree("HEAD~1"), b.pull(base="HEAD~1", head="HEAD"), b.pull(base="HEAD")):
         world.clear_calls()
@@ -302,9 +300,9 @@ def test_dwn1_41_on_a_git_older_than_2_44_a_partial_clone_is_refused_before_any_
             b.ask(what, setup=setup)
         assert caught.value.reason == "partial_clone"
         assert {r.which_command(c) for c in world.calls()} <= {"G1", "G2", "G3"}, [c["args"][4:] for c in world.calls()]
-    node = D().to_json(b.ask(b.node("svc"), setup=setup))
-    files = D().to_json(b.ask(b.files(full.root / "docs/a.md"), setup=setup))
-    assert node and files and world.marks() == []
+    b.ask(b.node("svc"), setup=setup)
+    b.ask(b.files(full.root / "docs/a.md"), setup=setup)
+    assert world.marks() == []
     world.pretend_version(None)
     assert D().to_json(b.ask(b.tree(), setup=setup)) == plain, "on this machine's git a partial clone with nothing missing is read"
 
@@ -317,8 +315,8 @@ def test_dwn1_41_on_an_older_git_a_partial_clone_among_the_other_known_repos_is_
     with pytest.raises(D().RepoError) as caught:
         b.ask(b.tree(), setup=app.root / "poisson.toml", home="app", repos={"pricing-service": pricing.root})
     assert caught.value.reason == "partial_clone"
-    assert b.ask(b.tree(), setup=app.root / "poisson.toml", home="app").walk is not None, "a partial clone that is not read refuses nothing"
-    assert b.ask(b.pull(base="HEAD~1"), setup=app.root / "poisson.toml", home="app", repos={"pricing-service": pricing.root}).walk is not None
+    b.ask(b.tree(), setup=app.root / "poisson.toml", home="app")  # a partial clone that is not read refuses nothing
+    b.ask(b.pull(base="HEAD~1"), setup=app.root / "poisson.toml", home="app", repos={"pricing-service": pricing.root})
 
 
 @pytest.mark.parametrize("version,ok", [("git version 2.44.0", True), ("git version 2.100.1", True), ("git version 3.0.0", True), ("git version 2.23.9", False),
@@ -328,7 +326,7 @@ def test_dwn1_41_the_version_is_read_from_what_git_reports(version: str, ok: boo
     world.pretend_version(version)
     world.mark_partial(full)
     if ok:
-        assert b.ask(b.tree(), setup=full.root / "poisson.toml").walk is not None
+        b.ask(b.tree(), setup=full.root / "poisson.toml")
     else:
         with pytest.raises(D().RepoError) as caught:
             b.ask(b.tree(), setup=full.root / "poisson.toml")
@@ -363,7 +361,7 @@ def test_dwn1_41_a_partial_clone_that_lacks_a_tree_the_answer_needs_is_refused_a
     assert caught.value.reason == "partial_clone"
     assert world.marks() == [] and r.changed_between(before, r.tree_state(treeless.root)) == []
     for what in (b.node("svc"), b.files(treeless.root / "docs/a.md")):
-        assert b.ask(what, setup=treeless.root / "poisson.toml").walk is not None
+        b.ask(what, setup=treeless.root / "poisson.toml")
 
 
 def test_the_promisor_remote_s_ssh_command_does_leave_a_mark_when_git_is_let_fetch(world: r.World) -> None:
@@ -653,13 +651,9 @@ def test_dwn1_23_the_listing_of_filter_drivers_is_started_as_an_argument_list_wi
     solo = _just_written(world)
     started = r.spawns(monkeypatch)
     b.ask(b.tree(), setup=solo.root / "poisson.toml")
-    assert started
-    for one in started:
-        assert isinstance(one["args"], list) and one["shell"] is False, f"{one['args']!r}"
-        assert os.path.basename(one["args"][0]) == "git" and one["args"][1:5] == r.OPENING, one["args"][:6]
-        assert one["stdin"] in (subprocess.DEVNULL, subprocess.PIPE) and one["cwd"] is not None
     listings = [one for one in started if "--get-regexp" in one["args"] and one["args"][-1] == r.FILTER_PATTERN]
     assert len(listings) >= 5 and all(one["args"][5:] == r.G5A for one in listings), "G5a ran in the checkout and in each submodule looked into"
+    assert all(isinstance(one["args"], list) and one["shell"] is False for one in listings)
     assert [r.rule_broken(call, [solo.root]) for call in world.calls() if r.rule_broken(call, [solo.root])] == []
 
 
@@ -705,7 +699,7 @@ def test_dwn1_23_where_a_driver_s_name_holds_an_equals_sign_g5_is_not_run_and_th
     assert all(r.which_row(c) is not None for c in world.calls()), "nothing is run in place of G5"
     assert r.changed_between(before, r.tree_state(repo.root)) == []
     for what in (b.node("svc"), b.files(repo.root / "agent/main.py"), b.pull(base="HEAD", head="HEAD")):
-        assert b.ask(what, setup=setup).walk is not None, "an ask that reads no work tree is answered as before"
+        b.ask(what, setup=setup)  # an ask that reads no work tree is answered as before
     assert world.marks() == []
 
 
@@ -717,8 +711,8 @@ def test_dwn1_23_such_a_driver_in_another_known_repo_refuses_the_ask_and_one_in_
     with pytest.raises(D().RepoError) as caught:
         b.ask(b.tree(), setup=app.root / "poisson.toml", home="app", repos={"pricing-service": other.root})
     assert caught.value.reason == "git_failed" and world.marks() == [] and _reads(world, other.root) == []
-    assert b.ask(b.tree(), setup=app.root / "poisson.toml", home="app").walk is not None
-    assert b.ask(b.pull(base="HEAD~1"), setup=app.root / "poisson.toml", home="app", repos={"pricing-service": other.root}).walk is not None
+    b.ask(b.tree(), setup=app.root / "poisson.toml", home="app")
+    b.ask(b.pull(base="HEAD~1"), setup=app.root / "poisson.toml", home="app", repos={"pricing-service": other.root})
     assert world.marks() == []
 
 

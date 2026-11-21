@@ -1,8 +1,8 @@
 """Two scripted sources for the change sets' acceptance test (CS4.52), written in the test tree.
 
 Each is the kit's `ScriptedSource`, found by its import path the way a product would find an
-adapter. Neither is a partner's: no Hud, Datadog, Sentry or LaunchDarkly module is involved, and
-none is installed. The names say what each stands for, nothing more.
+adapter. Neither is a partner's: no Hud, Datadog, Sentry or LaunchDarkly module is involved.
+The names say what each stands for, nothing more.
 """
 
 from __future__ import annotations
@@ -21,10 +21,10 @@ def at(minutes: float) -> datetime:
 
 
 def change(service: str, kind: str, before: str | None, after: str, *, source: str, id: str, minutes: float,
-           precision: str, evidence: pu.Evidence | None = None, pinnable: frozenset[str] = frozenset()) -> pu.Change:
+           precision: str, evidence: pu.Evidence | None = None) -> pu.Change:
     return pu.Change(
         service=service, kind=kind, environment="production", before=before, after=after,
-        scope=pu.Scope(fraction=1.0, random=None), pinnable=pinnable,
+        scope=pu.Scope(fraction=1.0, random=None), pinnable=frozenset(),
         sightings=(pu.Sighting(source=source, id=id, effective_at=at(minutes), precision=precision, evidence=evidence),),
     )
 

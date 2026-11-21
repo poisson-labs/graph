@@ -29,11 +29,7 @@ def test_reference_agrees_with_every_hand_written_case(name: str) -> None:
 
 
 def sets_of(changes: list[Any], measured: dict[Any, str]) -> list[Any]:
-    try:
-        return sh.run_reference(changes, measured, width=gen.WIDTH)
-    except ref.Unspecified:
-        assume(False)
-        raise
+    return sh.run_reference(changes, measured, width=gen.WIDTH)
 
 
 @given(gen.history(), gen.measured_at_start())

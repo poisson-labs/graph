@@ -2,8 +2,8 @@
 object is (GR1.10).
 
 `tests/fixtures/map_surface.json` lists that surface: the 18 constants with their values, the
-26 classes with their fields and derived fields, the 21 functions with their parameters, the two
-exceptions, and the keys of the JSON documents in their order. A name or a field removed or renamed
+26 classes with their fields and derived fields, the 21 functions with their parameters, and the
+keys of the JSON documents in their order. A name or a field removed or renamed
 fails here; one added passes only when the fixture is changed in the same commit.
 """
 

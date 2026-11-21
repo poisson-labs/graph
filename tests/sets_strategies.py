@@ -58,14 +58,14 @@ def _sightings_of(draw: Any, index: int, minute: int, approximate: bool) -> list
 
 
 @st.composite
-def event(draw: Any, index: int, environment: str | None = None) -> list[Any]:
+def event(draw: Any, index: int) -> list[Any]:
     """One thing that moved, as each source that saw it reported it: one CS1 change per report."""
     node = draw(st.sampled_from(NODES))
     after = draw(st.sampled_from(VERSIONS))
     before = draw(st.sampled_from([None, *[v for v in VERSIONS if v != after]]))
     approximate = draw(st.integers(min_value=0, max_value=3)) == 0
     minute = draw(st.sampled_from(GRID))
-    env = environment if environment is not None else draw(st.sampled_from([sh.ENV] * 6 + ["staging"]))
+    env = draw(st.sampled_from([sh.ENV] * 6 + ["staging"]))
     sides = set(draw(st.sets(st.sampled_from(["before", "after"]))))
     if before is None:
         sides.discard("before")
@@ -81,7 +81,7 @@ def event(draw: Any, index: int, environment: str | None = None) -> list[Any]:
 
 
 @st.composite
-def chained(draw: Any, start: int, environment: str = sh.ENV) -> list[Any]:
+def chained(draw: Any, start: int) -> list[Any]:
     """A run of versions one after another on one node, each reported by a different source:
     a supersede chain across sources, sometimes returning to a version it left."""
     node = draw(st.sampled_from(NODES))
@@ -96,7 +96,7 @@ def chained(draw: Any, start: int, environment: str = sh.ENV) -> list[Any]:
         minute += draw(st.sampled_from([0, 5, 5, 10]))
         reports.append(
             sh.h.change(
-                service=node[0], kind=node[1], environment=environment, before=b, after=a,
+                service=node[0], kind=node[1], environment=sh.ENV, before=b, after=a,
                 pinnable=frozenset({"after"}), source=source, id=f"{source}-c{start + i}",
                 when=sh.at(minute), precision="exact",
             )
@@ -105,9 +105,9 @@ def chained(draw: Any, start: int, environment: str = sh.ENV) -> list[Any]:
 
 
 @st.composite
-def history(draw: Any, max_events: int = 9) -> list[Any]:
+def history(draw: Any) -> list[Any]:
     """Every report the caller holds: some single events, sometimes a chain."""
-    count = draw(st.integers(min_value=0, max_value=max_events))
+    count = draw(st.integers(min_value=0, max_value=9))
     reports: list[Any] = []
     for i in range(count):
         reports.extend(draw(event(i)))

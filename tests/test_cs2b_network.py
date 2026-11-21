@@ -166,18 +166,22 @@ def recorded(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
 def test_cs2_40_the_github_source_puts_every_commit_after_end_of_options_with_prompts_turned_off(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
-    case = cases2.off_branch(tmp_path)
+    r, (c0, c1, c2) = cases2.clone_with(tmp_path, 3)
+    short = c1[:12]  # GitHub may name a commit by a short id, which the source asks git to resolve
     log = recorded(monkeypatch, tmp_path)
-    with mv.Fake(case.repos) as fake:
-        loaded = o2.github(case.registry, fake)
-        for change in mv.polled(loaded):
+    ids = Ids()
+    with mv.Fake({cases2.SLUG: [succeeded(ids, short, 1), succeeded(ids, c2, 2)]}) as fake:
+        loaded = o2.github([cases2.registered(r, cases2.PROD)], fake)
+        changes = mv.polled(loaded)
+        for change in changes:
             for side in sorted(change.pinnable):
                 pu.run_pin(loaded, change=change, side=side)
+    assert [(c.before, c.after) for c in changes] == [(None, c1), (c1, c2)]
     calls = og.calls(log)
     assert calls and all(call["prompt"] == "0" for call in calls)
-    # A commit may be named in an argument, after --end-of-options or --, or given to git on its
-    # standard input, which the scripted git does not record.
-    assert assert_names_come_last(calls, list(case.ids.values())) >= 0
+    # A full id is given to git on its standard input, which the scripted git does not record; the
+    # short id is an argument, and must come after --end-of-options or --.
+    assert assert_names_come_last(calls, [short]) > 0
 
 
 @pytest.mark.parametrize("bad", ["--upload-pack=touch", "-x", "--output=/tmp/x"])

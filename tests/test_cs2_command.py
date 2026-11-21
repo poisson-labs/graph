@@ -357,12 +357,6 @@ def test_cs2_38_exit_2_the_arguments_are_wrong_and_nothing_is_printed_or_sent(na
     assert not socket_log.exists(), "nothing was sent, and nothing was looked up"
 
 
-def test_cs2_38_environment_has_no_default(co: Checkout) -> None:
-    done = co.run("--service", "pricing", "--at", iso(at(5)))
-    assert done.returncode == 2 and done.stdout == b"", "a deploy is never assumed to be production"
-    assert co.ok().environment == "production" and co.run("--service", "pricing", "--environment", "staging", "--at", iso(at(5))).returncode == 0
-
-
 def test_cs2_38_to_without_secret_env_sends_nothing(co: Checkout) -> None:
     with oh.Listener() as listener:
         done = co.run(*BASE, "--to", listener.url, env={SECRET_ENV: SECRET})

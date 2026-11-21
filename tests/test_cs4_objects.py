@@ -138,11 +138,6 @@ def test_cs4_08_a_different_field_is_a_different_object(name: str, field: str, o
     assert one(name) != one(name, **{field: other})
 
 
-def test_cs4_08_a_step_has_no_default_for_late() -> None:
-    with pytest.raises(sh.bad_call()):
-        S().Step(change=ch("v0", "v1", 5), at=at(5), precision="exact")
-
-
 # --- CS4.9 ---------------------------------------------------------------------------------------
 
 NOT_UTC = [

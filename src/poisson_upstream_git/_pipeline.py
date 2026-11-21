@@ -53,13 +53,12 @@ from typing import Any
 from poisson_upstream import Change, Pin, Rejected, Sighting, SourceInfo, from_json
 
 from ._branch import commit_pin
-from ._git import SHORTEST, Clone, Failed, guarded, is_full_id
+from ._git import HEX, Clone, Failed, guarded, is_full_id
 from ._registry import Repo, read_registry, repo_of_service
 
 SIGNATURE_HEADER = "Poisson-Signature"
 MAX_BODY = 1024 * 1024
 _SIGNATURE = re.compile(r"v1=[0-9a-f]{64}\Z")
-_SHORT = re.compile(r"[0-9a-f]+\Z")
 REJECTED = "the request failed verification"
 
 
@@ -79,7 +78,7 @@ def _commit_of(value: str | None) -> str | None:
     """A line's commit as written: a full id, a short id of hexadecimal characters, or None.
     Anything else (a tag, a branch's name, `HEAD`, something that begins with a dash) is not a
     commit id, and the line is bad."""
-    if value is None or is_full_id(value) or _SHORT.match(value):
+    if value is None or is_full_id(value) or HEX.match(value):
         return value
     raise _bad_line()
 
@@ -107,7 +106,7 @@ class _Reader:
             )
         key = (repo.name, value)
         if key not in self.resolved:
-            found = self.clone(repo).resolve_short(value) if len(value) >= SHORTEST else None
+            found = self.clone(repo).resolve_short(value)
             if found is None:
                 raise Failed(
                     "a report line names a commit by a short id that is not exactly one commit"

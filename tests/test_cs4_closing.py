@@ -11,7 +11,7 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from hypothesis import assume, given
+from hypothesis import given
 
 import poisson_upstream as pu
 from tests import sets_helpers as sh
@@ -156,12 +156,8 @@ def test_cs4_37_equal_quiet_and_longest_wait_close_by_the_longest_wait() -> None
 @given(gen.history(), gen.measured_at_start())
 def test_cs4_36_and_37_close_time_is_the_reference_s_over_generated_histories(changes: list[Any], measured: dict[Any, str]) -> None:
     before = sh.before_point(measured)
-    try:
-        expected = ref.close_time(changes, environment=sh.ENV, before_at=sh.B0, measured=measured,
-                                  quiet=sh.QUIET, longest_wait=sh.LONGEST)
-    except ref.Unspecified:
-        assume(False)
-        raise
+    expected = ref.close_time(changes, environment=sh.ENV, before_at=sh.B0, measured=measured,
+                              quiet=sh.QUIET, longest_wait=sh.LONGEST)
     made = closing(changes, before=before)
     if expected is None:
         assert made is None

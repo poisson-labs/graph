@@ -1,5 +1,4 @@
 {
- "module": "poisson_upstream_downstream",
  "names": ["ASKS", "DOWNSTREAM_FORMAT", "HOME_FROM", "LAYER_FORMAT", "LAYER_OBSERVES", "LAYER_STATES", "MAX_LAYER_RUNS", "NOT_LOOKED_AT", "Answer", "AskFiles", "AskNode", "AskPullRequest", "AskWorkingTree", "Asked", "DownstreamError", "LayerError", "LayerRun", "LayerUse", "RepoError", "RunLayer", "SetupError", "Tally", "downstream", "from_json", "read_layer", "run", "to_json", "write_layer"],
  "constants": {
   "DOWNSTREAM_FORMAT": "poisson.downstream/1",
@@ -49,20 +48,10 @@
   "counts": ["connected", "core", "changed", "changed_by_kind", "reaches", "scenarios", "statuses", "not_on_map", "pending", "dead_ends", "cycles", "unmatched_paths", "unmatched_no_node", "files", "repos"],
   "counts.scenarios": ["total", "classified", "reached", "not_seen", "unknown", "unknown_by_reason", "with_runs"],
   "counts.files": ["given", "placed", "repo_unknown"],
-  "counts.repos": ["declared", "known", "looked_at", "holds_node"],
-  "run_layer": ["schema", "id", "system", "environment", "observes", "core_changed_at", "runs"],
-  "run_layer.runs": ["scenario", "at", "tools", "count"]
- },
- "words": {
-  "declaration_from": ["file", "head", "map_file"],
-  "base_from": ["given", "default"],
-  "core_changed_at_from": ["file", "given"],
-  "unplaced_reason": ["repo_unknown"],
-  "door": ["node", "paths"]
+  "counts.repos": ["declared", "known", "looked_at", "holds_node"]
  },
  "command": {
   "exits": {"answered": 0, "not_on_map": 1, "arguments": 2, "setup": 3, "git": 4, "layer": 5},
-  "defaults": {"environment": "local", "as_of": "1970-01-01T00:00:00Z", "min_runs": 30, "setup": "poisson.toml", "layer": ".poisson/upstream/layer.json"},
-  "options": ["--kind", "--file", "--path", "--working-tree", "--since", "--pr", "--base", "--head", "--in", "--setup", "--map", "--environment", "--as-of", "--repo", "--here", "--layer", "--no-layer", "--core-changed-at", "--min-runs", "--json"]
+  "defaults": {"environment": "local", "as_of": "1970-01-01T00:00:00Z", "min_runs": 30, "setup": "poisson.toml", "layer": ".poisson/upstream/layer.json"}
  }
 }

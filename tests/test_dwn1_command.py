@@ -21,7 +21,6 @@ from tests.support.dwn1_kit.build import D
 
 EXITS = b.SURFACE["command"]["exits"]
 EPOCH = b.at("1970-01-01T00:00:00Z")
-DEMO = b.text("demo/poisson.toml")
 
 
 def run(capsys: pytest.CaptureFixture[str], *args: Any) -> tuple[int, str, str]:
@@ -59,7 +58,7 @@ def test_dwn1_30_standard_output_is_to_json_of_what_the_function_returns_and_one
         (["booking", "--environment", "staging", "--as-of", "2026-11-12T10:00:00Z"], b.node("booking"), {"environment": "staging", "as_of": b.AS_OF}),
     ]
     for args, what, kw in cases:
-        code, out, err = run(capsys, *args, "--setup", setup, *flags)
+        code, out, _ = run(capsys, *args, "--setup", setup, *flags)
         want = D().to_json(b.ask(what, setup=setup, repos=repos, **{"as_of": EPOCH, **kw}))
         assert code == 0 and out == want + "\n", args
         assert line(out)["schema"] == "poisson.downstream/1"
@@ -96,7 +95,6 @@ def test_dwn1_30_the_command_s_defaults_are_local_the_first_second_of_1970_and_t
 
 
 def test_dwn1_30_a_time_is_taken_with_z_or_an_offset_and_given_to_the_function_in_utc(demo: Any, capsys: pytest.CaptureFixture[str]) -> None:
-    setup, _ = demo
     _, with_z, _ = run(capsys, "pricing", "--here", "cs-agents", "--as-of", "2026-11-12T10:00:00Z", "--core-changed-at", "2026-11-12T12:30:00Z")
     _, offset, _ = run(capsys, "pricing", "--here", "cs-agents", "--as-of", "2026-11-12T12:00:00+02:00", "--core-changed-at", "2026-11-12T07:30:00-05:00")
     assert with_z == offset and line(with_z)["asked"]["as_of"] == "2026-11-12T10:00:00Z" and line(with_z)["layer"]["core_changed_at"] == "2026-11-12T12:30:00Z"
@@ -122,7 +120,7 @@ def test_dwn1_30_with_no_setup_given_the_command_finds_poisson_toml_here_or_the_
 
 
 def test_dwn1_30_the_command_reads_the_run_layer_beside_the_setup_file_when_it_is_there_and_no_layer_reads_none(demo: Any, capsys: pytest.CaptureFixture[str]) -> None:
-    setup, repos = demo
+    setup, _ = demo
     beside = setup.parent / ".poisson" / "upstream" / "layer.json"
     assert line(run(capsys, "booking", "--here", "cs-agents")[1])["layer"]["state"] == "none"
     beside.parent.mkdir(parents=True)
@@ -165,7 +163,6 @@ def test_dwn1_03_a_node_name_that_matches_nothing_exits_1_with_the_envelope_stil
 
 
 def test_dwn1_30_exit_0_covers_no_path_unmatched_paths_unplaced_files_and_nothing_changed(demo: Any, capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
-    setup, repos = demo
     for args in (["--path", "nobody:x.py"], ["--file", tmp_path / "stray.py"], ["--path", "cs-agents:poisson.toml"], ["--file", tmp_path / "a.py", "--file", tmp_path / "b.py"]):
         code, out, _ = run(capsys, *args, "--here", "cs-agents")
         assert code == 0 and line(out)["asked"]["ask"] == "files", args

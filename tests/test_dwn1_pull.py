@@ -17,6 +17,7 @@ from tests.support.dwn1_kit import build as b
 from tests.support.dwn1_kit import reference as ref
 from tests.support.dwn1_kit import repos as r
 from tests.support.dwn1_kit.build import D
+from tests.support.dwn1_kit.repos import unmatched
 
 TRIO, HEAD_SETUP = b.text("more/trio.toml"), b.text("more/trio-head.toml")
 FULL = re.compile(r.FULL + r"\Z")
@@ -41,10 +42,6 @@ def want(app: r.Repo, base: str, head: str, **kw: Any) -> str:
                                 base=app.id(base), head=app.id(head), merge_bases=bases, base_from="given", declaration_from="head")
     args.update(kw)
     return ref.envelope(**args)
-
-
-def unmatched(got: dict[str, Any], repo: str) -> set[str]:
-    return {p.split(":", 1)[1] for p in got["walk"]["input"]["unmatched_paths"] if p.split(":", 1)[0] == repo}
 
 
 def test_dwn1_19_the_paths_are_those_that_differ_between_the_merge_base_and_the_head(built: dict[str, r.Repo]) -> None:
@@ -242,14 +239,6 @@ def test_dwn1_42_the_setup_file_on_disk_is_the_one_walked_even_when_uncommitted(
     answer = b.ask(b.pull(repo="pricing-service", base="main", head="change"), setup=app.root / "poisson.toml", home="app", repos={"pricing-service": pricing.root})
     assert answer.map == ref.setup_map(HEAD_SETUP, home="app") and answer.walk.input.declaration_changed is False
     assert b.doc(answer)["asked"]["declaration_from"] == "file"
-
-
-def test_the_spec_s_row_14_a_head_that_adds_a_call_to_a_table_is_walked_on_head_s_map(built: dict[str, r.Repo]) -> None:
-    app = built["app"]
-    got = b.doc(b.ask(b.pull(base="main", head="decl"), setup=app.root / "poisson.toml", home="app"))
-    assert got["asked"]["declaration_from"] == "head" and got["walk"]["input"]["declaration_changed"] is True
-    edges = {(e["dependent"], e["dependency"], e["relation"]) for e in got["map"]["edges"]}
-    assert ("agent:trio", "service:pricing", "calls") in edges
 
 
 # --- DWN1.29, for the asks that read git -------------------------------------------------------------

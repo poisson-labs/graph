@@ -8,7 +8,6 @@ it and nothing fails at collection.
 
 from __future__ import annotations
 
-import base64
 import importlib
 import json
 import re
@@ -151,10 +150,6 @@ def obs_json(obs: Iterable[ref2.Obs]) -> list[dict[str, Any]]:
     return [{"at": o.at.isoformat(), "environment": o.environment, "service_name": o.service_name,
              "service_version": o.service_version, "request_model": o.request_model, "response_model": o.response_model}
             for o in obs]
-
-
-def b64(body: bytes) -> str:
-    return base64.b64encode(body).decode()
 
 
 def poll_window(since: datetime = oh.SINCE, until: datetime = oh.UNTIL) -> list[str]:

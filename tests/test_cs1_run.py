@@ -451,8 +451,6 @@ def test_cs1_27_a_rejected_push_is_no_change_and_no_error_and_one_line_of_refusa
 def test_cs1_27_nothing_of_the_rejected_request_is_in_the_intake() -> None:
     intake = rejected_intake()
     h.assert_absent([BODY_MARKER, HEADER_MARKER], intake, intake.refused, repr(intake))
-    assert BODY_MARKER not in repr(intake)
-    assert HEADER_MARKER not in repr(intake)
 
 
 def test_cs1_27_nothing_of_the_request_gets_in_through_the_source_s_own_words() -> None:

@@ -22,10 +22,9 @@ from tests.support.dwn1_kit import build as b
 from tests.support.dwn1_kit import reference as ref
 from tests.support.dwn1_kit import repos as r
 from tests.support.dwn1_kit.build import D
+from tests.support.dwn1_kit.repos import SOLO_NODES, covered, unmatched
 
 SOLO, TRIO = b.text("more/solo.toml"), b.text("more/trio.toml")
-SOLO_NODES = {"agent": "agent:solo", "services/svc": "service:svc", "vendor/watched": "shared:vendored"}
-FULL = r.FULL
 
 
 @pytest.fixture
@@ -35,28 +34,15 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> r.World:
     return w
 
 
-def covered(path: str, nodes: dict[str, str] = SOLO_NODES) -> str | None:
-    for folder, node in nodes.items():
-        if path == folder or path.startswith(folder + "/"):
-            return node
-    return None
-
-
-def unmatched(got: dict[str, Any], repo: str) -> set[str]:
-    return {p.split(":", 1)[1] for p in got["walk"]["input"]["unmatched_paths"] if p.split(":", 1)[0] == repo}
-
-
-def between(got: dict[str, Any], repo: r.Repo, name: str, since: str | None = None, nodes: dict[str, str] = SOLO_NODES) -> set[str]:
-    """Hold an answer's paths for one repo between the oracle's two sets, and give them."""
+def between(got: dict[str, Any], repo: r.Repo, name: str, since: str | None = None, nodes: dict[str, str] = SOLO_NODES) -> None:
+    """Hold an answer's paths for one repo between the oracle's two sets."""
     lower, upper = repo.lower(since), repo.upper(since)
     seen = unmatched(got, name)
     assert {p for p in lower if not covered(p, nodes)} <= seen, f"missing: {sorted({p for p in lower if not covered(p, nodes)} - seen)}"
     assert seen <= {p for p in upper if not covered(p, nodes)}, f"not a change: {sorted(seen - upper)}"
     want_nodes = {covered(p, nodes) for p in lower if covered(p, nodes)}
-    may_nodes = {covered(p, nodes) for p in upper if covered(p, nodes)}
     got_nodes = {c["node"] for c in got["walk"]["changed"]}
-    assert want_nodes <= got_nodes or not want_nodes, f"missing nodes {want_nodes - got_nodes}"
-    return seen | {p for p in lower if covered(p, nodes)} | {p for p in upper if covered(p, nodes) and covered(p, nodes) in got_nodes and covered(p, nodes) not in want_nodes and p in may_nodes}
+    assert want_nodes <= got_nodes, f"missing nodes {want_nodes - got_nodes}"
 
 
 # --- DWN1.17 ---------------------------------------------------------------------------------------

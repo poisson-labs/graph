@@ -147,7 +147,6 @@ def test_cs1_42_a_change_is_one_line_of_text() -> None:
 
 def test_cs1_42_equal_changes_give_identical_bytes() -> None:
     assert pu.to_json(spec_example()).encode() == pu.to_json(spec_example()).encode()
-    assert pu.to_json(spec_example()) == pu.to_json(spec_example())
 
 
 def test_cs1_42_the_order_a_detail_mapping_was_built_in_does_not_change_the_bytes() -> None:

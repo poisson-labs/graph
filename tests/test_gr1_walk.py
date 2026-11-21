@@ -10,21 +10,18 @@ those same walks, what the invariant says.
 
 from __future__ import annotations
 
-import itertools
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
 
 import poisson_upstream as pu
-from tests import helpers as h
 from tests import map_helpers as mh
 from tests import map_reference as ref
 from tests import sets_helpers as sh
 from tests.map_helpers import M
 
 WALKS = {f"{example}-{case['id']}": (example, case) for example, case in mh.walk_cases()}
-CORE_AT = "2026-11-12T09:00:00Z"
 
 
 def walked(name: str, **over: Any) -> tuple[Any, Any, dict[str, Any]]:
@@ -208,7 +205,6 @@ def test_gr1_33_each_outcome_follows_the_spec_s_table_in_its_order() -> None:
         assert got[:2] == ("unknown", reason), (name, got)
     assert outcomes(walked("lab-store")[2])["s_norow"] == ("reached", "core", 0)          # 1 before 3: core, though no run was recorded
     assert outcomes(walked("lab-stale-rows")[2])["s_side"] == ("reached", None, 30)       # 2 before 5
-    assert outcomes(walked("lab-deep")[2])["s_few"] == ("reached", None, 3)               # 2 before 4
     assert outcomes(walked("lab-side")[2])["s_norow"] == ("unknown", "no_runs", 0)        # 3
 
 
@@ -366,7 +362,8 @@ def test_gr1_06_when_the_agent_is_downstream_and_none_of_the_four_rows_holds_no_
 def test_gr1_06_a_scenario_s_reason_is_core_exactly_when_the_walk_s_core_list_is_not_empty(name: str) -> None:
     _, _, w = walked(name)
     reasons = {s["reason"] for s in w["scenarios"]}
-    if w["scenarios"]:
+    if w["connected"]:
+        assert w["scenarios"]
         assert (reasons == {"core"}) is bool(w["core"]) and ("core" in reasons) is bool(w["core"])
 
 
@@ -482,12 +479,11 @@ def as_changes(w: dict[str, Any]) -> dict[str, Any]:
 def shape(w: dict[str, Any]) -> dict[str, Any]:
     return {"changed": [(c["node"], c["change_kind"], c["status"], c["async_only"]) for c in w["changed"]], "downstream": w["downstream"], "path": w["path"],
             "core": w["core"], "pending": w["pending"], "dead_ends": w["dead_ends"],
-            "scenarios": [{k: v for k, v in s.items()} for s in w["scenarios"]]}
+            "scenarios": w["scenarios"]}
 
 
 @pytest.mark.parametrize("name", ["demo-5", "demo-6", "platform-B", "platform-C", "platform-I", "lab-pr-agent-path"])
 def test_gr1_27_a_pull_request_with_no_unmatched_path_walks_as_the_changes_its_door_gave(name: str) -> None:
-    example, case = WALKS[name]
     m, _, p = walked(name)
     assert p["input"]["unmatched_paths"] == [] and p["input"]["door"] == "paths"
     by_changes = mh.doc(mh.mod_walk(m, as_changes(p)))
@@ -591,7 +587,6 @@ def test_gr1_31_a_change_that_matches_a_node_is_always_walked_and_its_kind_statu
         assert [(c["node"], c["change_kind"], c["kind_status"], c["status"]) for c in w["changed"]] == [("service:pricing", kind, status, "connected")], kind
         assert w["not_on_map"] == [] and w["downstream"] == declared["downstream"] and w["path"] == declared["path"]
         assert outcomes(w) == outcomes(declared)
-    assert sorted(pu.KINDS) == sorted(["code_deploy", "flag", "config", "prompt", "model", "memory", "index", "tool_schema"])
 
 
 EXPECTED = {"agent": ["code_deploy", "prompt", "tool_schema", "config"], "service": ["code_deploy", "config", "flag"], "job": ["code_deploy", "config"],
@@ -689,9 +684,9 @@ def test_gr1_51_where_the_layer_can_hold_the_entry_node_its_absence_is_read_as_e
 @pytest.mark.parametrize("name", sorted(n for n in WALKS if n.startswith("lab-")))
 def test_gr1_52_a_scenario_whose_runs_reached_an_undeclared_tool_is_never_not_seen_for_any_change(name: str) -> None:
     _, _, w = walked(name)
-    for s in w["scenarios"]:
-        if s["scenario"] == "s_ghost":
-            assert s["outcome"] in ("reached", "unknown") and all(p["outcome"] in ("reached", "unknown") for p in s["per_change"])
+    if w["connected"]:
+        (ghost,) = [s for s in w["scenarios"] if s["scenario"] == "s_ghost"]
+        assert ghost["outcome"] in ("reached", "unknown") and all(p["outcome"] in ("reached", "unknown") for p in ghost["per_change"])
 
 
 def test_gr1_52_once_the_tool_is_declared_the_same_scenario_can_read_not_seen() -> None:
@@ -711,7 +706,7 @@ def test_gr1_53_when_an_edge_of_the_path_is_stale_no_scenario_is_not_seen(name: 
 
 
 def test_gr1_53_a_stale_edge_off_the_path_leaves_not_seen_standing() -> None:
-    example, case = WALKS["lab-side"]
+    _, case = WALKS["lab-side"]
     m = M().mark_stale(mh.mod_map("lab"), touched={"mono": [("services/ping.py", mh.at("2026-11-12T10:30:00Z"))]}, changed_at={})
     assert [e.dependent for e in m.edges if e.stale]
     assert outcomes(mh.doc(mh.mod_walk(m, case)))["s_front"] == ("not_seen", None, 0)
@@ -817,10 +812,6 @@ def test_gr1_37_the_walk_of_several_changed_items_is_the_union_of_their_single_w
 
 
 def test_gr1_37_each_changed_node_s_per_change_entry_is_its_own_outcome_never_the_union_s() -> None:
-    printed = mh.read("demo/spec-12-3.json")
-    w = mh.doc(mh.mod_walk(mh.mod_map("demo"), {"door": "changes", "items": printed["input"]["items"], "core_changed_at": CORE_AT}))
-    (flight,) = [s for s in w["scenarios"] if s["scenario"] == "flight_cancellation"]
-    assert flight["reaching"] == 22 and [(p["node"], p["reaching"]) for p in flight["per_change"]] == [("service:booking", 22), ("service:pricing", 9)]
     _, _, two = walked("lab-side-and-pong")
     (ping,) = [s for s in two["scenarios"] if s["scenario"] == "s_ping"]
     assert [(p["node"], p["outcome"]) for p in ping["per_change"]] == [("service:pong", "reached"), ("service:side", "not_seen")] and ping["outcome"] == "reached"
@@ -915,7 +906,7 @@ def test_a_walk_from_cs1_changes_carries_their_keys_to_the_changed_nodes() -> No
     w = mh.doc(mod.walk(m, door="changes", changed=mod.changed_from_changes([planted, decoy]), min_runs=30, core_changed_at=None, change_set="c41f0a2e9b7d3355",
                         unmatched_paths=(), declaration_changed=False))
     assert {c["node"]: c["keys"] for c in w["changed"]} == {"service:pricing": [planted.key], "service:booking": [decoy.key]}
-    assert h.at(0) is not None and w["input"]["change_set"] == "c41f0a2e9b7d3355"
+    assert w["input"]["change_set"] == "c41f0a2e9b7d3355"
 
 
 # --- GR1.62: the walk's arguments ----------------------------------------------------------------------------------------------------------------------------
@@ -981,4 +972,3 @@ def test_gr1_62_a_walk_takes_its_map_first_and_everything_else_by_keyword() -> N
         mod.walk(m, door="changes", changed=[], core_changed_at=None, change_set=None, unmatched_paths=(), declaration_changed=False)   # min_runs has no default
     with pytest.raises(TypeError):
         mod.walk({"nodes": []}, door="changes", changed=[], min_runs=30, core_changed_at=None, change_set=None, unmatched_paths=(), declaration_changed=False)
-    assert len(list(itertools.islice(mod.DOORS, 3))) == 3

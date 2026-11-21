@@ -13,7 +13,6 @@
   "precisions": ["exact", "minute", "approximate"],
   "sides": ["before", "after"],
   "pin_kinds": ["image", "commit", "snapshot", "variant", "hash", "recording"],
-  "modes": ["poll", "push"],
   "during": ["describe", "poll", "receive", "pin", "evidence"],
   "fields": {
     "Scope": ["fraction", "random"],

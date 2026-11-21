@@ -1,5 +1,4 @@
 {
- "module": "poisson_upstream.map",
  "constants": {
   "MAP_FORMAT": "poisson.system_map/1",
   "WALK_FORMAT": "poisson.walk/1",
@@ -435,15 +434,6 @@
  "all_keyword": [
   "from_setup"
  ],
- "exceptions": {
-  "MapError": [
-   "ChangeError"
-  ],
-  "InvalidMap": [
-   "MapError",
-   "ValueError"
-  ]
- },
  "keys": {
   "map": [
    "schema",

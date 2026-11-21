@@ -130,12 +130,6 @@ def text_of(doc: Mapping[str, Any]) -> str:
     return json.dumps(doc, ensure_ascii=True, allow_nan=False)
 
 
-def id_of_text(text: str) -> str:
-    """The first 16 hex characters of the SHA-256 of the text with the id's 16 characters removed."""
-    head = text.index('"id": "') + len('"id": "')
-    return hashlib.sha256((text[:head] + text[head + 16:]).encode("utf-8")).hexdigest()[:16]
-
-
 def seal(doc: dict[str, Any]) -> dict[str, Any]:
     """The document with its id written over its own bytes."""
     doc["id"] = ""
@@ -359,7 +353,7 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
     made: dict[tuple[str, str, str], dict[str, Any]] = {}
     unpinned = 0
 
-    def state(table: str, key: str, target: str, dependent: str, dependency: str, relation: str, mine: str,
+    def state(table: str, target: str, dependent: str, dependency: str, relation: str, mine: str,
               released: bool | None = None) -> None:
         nonlocal unpinned
         body = depends[table]
@@ -409,7 +403,7 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
         for tool in body.get("tools", []):
             tool_name = name_of(tool)
             tools.setdefault(tool_name, []).append(table)
-            state(table, "tools", tool, f"tool:{tool_name}", id_for(table), "served_by", "dependency")
+            state(table, tool, f"tool:{tool_name}", id_for(table), "served_by", "dependency")
         for key, (relation, is_dependent) in EDGE_KEYS.items():
             for other in body.get(key, []):
                 dependent, dependency = (table, other) if is_dependent else (other, table)
@@ -417,7 +411,7 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
                     raise Refused("publishes names channels only, and writes never names one", table=table, key=key)
                 if not allowed(relation, kinds[dependent], kinds[dependency]):
                     raise Refused("a pair of kinds the relation does not allow", table=table, key=key)
-                state(table, key, other, id_for(dependent), id_for(dependency), relation,
+                state(table, other, id_for(dependent), id_for(dependency), relation,
                       "dependent" if is_dependent else "dependency", released=(key == "uses_release") if relation == "uses" else None)
     ends = {end for identity in made for end in identity[:2]}
     for table, kind in kinds.items():
@@ -434,7 +428,6 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
                     (kind == "prompt" and table in depends[agent_table].get("reads", [])):
                 made_node["core"] = True
         if kind in ("prompt", "shared"):
-            how = "overlay" if kind == "shared" else None
             units = _units({"nodes": list(nodes.values()), "edges": list(made.values())}, made_node["id"], agent_unit)
             if kind == "shared":
                 how = "overlay" if units else "outside"

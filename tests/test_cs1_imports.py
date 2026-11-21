@@ -1,5 +1,5 @@
 """What `import poisson_upstream` brings in (CS1.19 and CS1.48), and what the core depends on.
-Each import check runs in a fresh interpreter, started with `-I` so that no environment variable
+The import checks read one fresh interpreter, started with `-I` so that no environment variable
 and no current directory changes what is found.
 
 `NETWORK_MODULES` is this suite's own list.
@@ -8,6 +8,7 @@ and no current directory changes what is found.
 from __future__ import annotations
 
 import ast
+import functools
 import json
 import subprocess
 import sys
@@ -48,6 +49,7 @@ print(json.dumps({
 """
 
 
+@functools.cache
 def fresh_import() -> dict[str, Any]:
     done = subprocess.run(
         [sys.executable, "-I", "-c", PROBE], capture_output=True, text=True, timeout=120, check=False
@@ -71,7 +73,6 @@ def test_cs1_19_the_package_is_there_to_be_imported() -> None:
 
 def test_cs1_19_import_loads_only_the_standard_library_and_the_package() -> None:
     seen = fresh_import()
-    assert seen["has_change"] is True
     stdlib = set(seen["stdlib"])
     strangers = [
         name for name in seen["new"]
@@ -82,14 +83,12 @@ def test_cs1_19_import_loads_only_the_standard_library_and_the_package() -> None
 
 def test_cs1_19_import_loads_no_network_module() -> None:
     seen = fresh_import()
-    assert seen["has_change"] is True
     loaded = [name for name in seen["new"] if name in NETWORK_MODULES]
     assert loaded == []
 
 
 def test_cs1_19_import_loads_no_source() -> None:
     seen = fresh_import()
-    assert seen["has_change"] is True
     adapters = [
         name for name in seen["all"]
         if top(name).startswith("poisson_upstream_") or top(name) == "tests"
@@ -99,7 +98,6 @@ def test_cs1_19_import_loads_no_source() -> None:
 
 def test_cs1_48_import_does_not_load_the_kit() -> None:
     seen = fresh_import()
-    assert seen["has_change"] is True
     assert "poisson_upstream.testing" not in seen["all"]
     assert "testing" not in seen["public"]
     assert h.kit().ScriptedSource is not None  # and the kit is there when asked for
@@ -122,7 +120,12 @@ def test_cs1_31_the_public_names_in_a_fresh_interpreter_are_exactly_the_spec_s()
 
 def core_files() -> list[Path]:
     root = Path(pu.__file__).parent
-    return sorted(p for p in root.rglob("*.py") if p.name != "testing.py" and "testing" not in p.parts)
+    files = sorted(
+        p for p in root.rglob("*.py")
+        if p.name != "testing.py" and "testing" not in p.relative_to(root).parts
+    )
+    assert files, "no core file was found to read"
+    return files
 
 
 def imported_names(path: Path) -> list[str]:

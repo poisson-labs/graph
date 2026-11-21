@@ -676,7 +676,8 @@ and how it was resolved, the counts a sentence needs, where each node is declare
 map, the walk and the walk's receipt as their own JSON. It holds no sentence: the wording is the
 caller's. Exit codes: 0 answered, 1 a node's name that matches no node (the document is still
 printed), 2 wrong arguments, 3 the setup file or the declaration was refused, 4 git could not
-answer, 5 the run layer was refused. On 2 to 5 standard output is empty.
+answer, 5 the run layer was refused. On 2 to 5 standard output is empty. `--json` is accepted and
+changes nothing: the output is always this one line of JSON.
 
 The same thing as a function, with no defaults and absolute paths only:
 

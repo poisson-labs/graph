@@ -246,9 +246,6 @@ class _Graph:
             self._own[node] = frozenset(self.reach([node]))
         return self._own[node]
 
-    def is_core(self, node: str) -> bool:
-        return self.node[node].core
-
     def is_end(self, node: str) -> bool:
         """A tool, a core node or the agent."""
         held = self.node[node]
@@ -418,13 +415,11 @@ def walk(
     # each changed node's status, from its own downstream set
     status: dict[str, str] = {}
     async_only: dict[str, bool] = {}
-    pending_of: dict[str, dict[str, set[str]]] = {}
     for start, own in single.items():
         waits: dict[str, set[str]] = {}
         for edge in g.released:
             if edge.dependency in own.nodes and edge.dependent not in own.nodes:
                 waits.setdefault(edge.dependent, set()).add(edge.dependency)
-        pending_of[start] = waits
         ends = [n for n in own.nodes if g.is_end(n)]
         if ends:
             status[start] = "connected"

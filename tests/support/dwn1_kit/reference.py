@@ -26,15 +26,7 @@ from .build import AS_OF, ENV, MIN_RUNS, G
 DOWNSTREAM = "poisson.downstream/1"
 LAYER = "poisson.run_layer/1"
 KEYS = ["schema", "id", "asked", "layer", "counts", "declared", "receipt", "walk", "map"]
-ASKED_KEYS = ["ask", "door", "name", "change_kind", "files", "unplaced", "repos", "home", "home_from",
-              "since", "base", "head", "merge_bases", "base_from", "declaration_from", "environment",
-              "min_runs", "as_of"]
 REPO_KEYS = ["repo", "declared", "known", "holds_node", "looked_at", "reason", "compared_from"]
-LAYER_USE_KEYS = ["state", "id", "runs", "scenarios", "since", "last_at", "core_changed_at",
-                  "core_changed_at_known", "core_changed_at_from"]
-COUNT_KEYS = ["connected", "core", "changed", "changed_by_kind", "reaches", "scenarios", "statuses",
-              "not_on_map", "pending", "dead_ends", "cycles", "unmatched_paths", "unmatched_no_node",
-              "files", "repos"]
 LAYER_KEYS = ["schema", "id", "system", "environment", "observes", "core_changed_at", "runs"]
 RUN_KEYS = ["scenario", "at", "tools", "count"]
 KINDS10 = ["agent", "service", "job", "channel", "shared", "memory", "index", "model", "prompt", "tool"]

@@ -135,6 +135,23 @@ def changed_between(before: Mapping[str, Any], after: Mapping[str, Any]) -> list
     return sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
 
 
+#: The folders `more/solo.toml` gives its nodes, each with its node's id.
+SOLO_NODES = {"agent": "agent:solo", "services/svc": "service:svc", "vendor/watched": "shared:vendored"}
+
+
+def covered(path: str, nodes: Mapping[str, str] = SOLO_NODES) -> str | None:
+    """The node whose folder holds a path, or `None` for a path no node's folder holds."""
+    for folder, node in nodes.items():
+        if path == folder or path.startswith(folder + "/"):
+            return node
+    return None
+
+
+def unmatched(got: Mapping[str, Any], repo: str) -> set[str]:
+    """The paths an answer lists as unmatched under one repo's name."""
+    return {p.split(":", 1)[1] for p in got["walk"]["input"]["unmatched_paths"] if p.split(":", 1)[0] == repo}
+
+
 class Repo:
     """One built repository: where it is, its commits by label, and what the oracles need."""
 
@@ -203,13 +220,6 @@ class Repo:
         target.write_bytes(text.encode("utf-8"))
         self.touched.add(path)
 
-    def write_raw(self, hexname: str, text: str = "x\n") -> None:
-        """A file whose name is given as hexadecimal bytes: for a name that is not UTF-8."""
-        target = os.path.join(os.fsencode(self.root), bytes.fromhex(hexname))
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        with open(target, "wb") as handle:
-            handle.write(text.encode("utf-8"))
-
     def setup(self, file: str, path: str = "poisson.toml") -> None:
         """Put one of the fixtures' setup files in the work tree."""
         self.write(path, (FIX / file).read_text())
@@ -249,10 +259,6 @@ class Repo:
         (self.root / new).parent.mkdir(parents=True, exist_ok=True)
         (self.root / old).rename(self.root / new)
         self.touched.update((old, new))
-
-    def link(self, path: str, target: str) -> None:
-        (self.root / path).parent.mkdir(parents=True, exist_ok=True)
-        os.symlink(target, self.root / path)
 
     def ignore(self, pattern: str) -> None:
         with open(self.root / ".gitignore", "a") as handle:
@@ -355,10 +361,6 @@ class Repo:
         sub = self.subs[path]
         sub.write("moved.txt", f"moved {self.count}\n")
         sub.commit("moved")
-        self.sub_changed.add(path)
-
-    def sub_edit(self, path: str, file: str, text: str = "edited inside\n") -> None:
-        self.subs[path].write(file, text)
         self.sub_changed.add(path)
 
     def sub_unreadable(self, path: str) -> None:

@@ -309,7 +309,7 @@ def own_id(text: str) -> str:
 def case_changed_ref(m: Mapping[str, Any], case: Mapping[str, Any]) -> tuple[list[dict[str, Any]], list[str]]:
     """What a case's front door gives, by the reference: the changed items and the unmatched paths."""
     if case["door"] == "paths":
-        return ref.changed_from_paths(m, touches=case["touches"], services=case.get("services", []))
+        return ref.changed_from_paths(m, touches=case["touches"], services=[])
     if case["door"] == "node":
         return ref.changed_from_node(m, name=case["name"], change_kind=case.get("change_kind")), []
     return [ref.item(i["name"], i.get("change_kind"), environment=i.get("environment"), keys=i.get("keys", ()),
@@ -319,7 +319,7 @@ def case_changed_ref(m: Mapping[str, Any], case: Mapping[str, Any]) -> tuple[lis
 def case_changed_mod(m: Any, case: Mapping[str, Any]) -> tuple[tuple[Any, ...], tuple[str, ...]]:
     mod = M()
     if case["door"] == "paths":
-        return mod.changed_from_paths(m, touches=[touch_obj(t) for t in case["touches"]], services=case.get("services", []))
+        return mod.changed_from_paths(m, touches=[touch_obj(t) for t in case["touches"]], services=[])
     if case["door"] == "node":
         return mod.changed_from_node(m, name=case["name"], change_kind=case.get("change_kind")), ()
     return tuple(changed_obj(i) for i in case["items"]), ()

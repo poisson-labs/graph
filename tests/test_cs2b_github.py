@@ -38,7 +38,7 @@ def _hermetic(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv(gh.TOKEN_ENV, gh.TOKEN)
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def local(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return gh.only_this_machine(monkeypatch)
 

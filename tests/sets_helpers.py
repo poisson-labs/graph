@@ -93,10 +93,6 @@ def approx(before: str | None, after: str, minutes: float, **kwargs: Any) -> Any
     return ch(before, after, minutes, precision="approximate", **kwargs)
 
 
-def key(change: Any) -> str:
-    return str(change.key)
-
-
 # --- CS4 objects --------------------------------------------------------------------------------
 
 
@@ -156,8 +152,7 @@ def versions_of(before: Any) -> dict[Node, str]:
 # --- the plain form, shared with the reference ---------------------------------------------------
 
 
-def step_tuple(step: Any) -> tuple[str, datetime, str, bool]:
-    return (step.change.key, step.at, step.precision, step.late)
+step_tuple = ref.step_tuple
 
 
 def summary(change_set: Any) -> dict[str, Any]:
@@ -266,25 +261,24 @@ def expected_id(change_set: Any) -> str:
 
 # --- running one set after another ---------------------------------------------------------------
 
+#: The most sets one history is cut into.
+MOST = 12
 
-def run_sets(
-    changes: list[Any], before: Any, *, environment: str = ENV, quiet: timedelta = QUIET,
-    longest_wait: timedelta = LONGEST, width: timedelta = WIDTH, most: int = 12,
-) -> list[Any]:
+
+def run_sets(changes: list[Any], before: Any, *, width: timedelta) -> list[Any]:
     """Cut a history into sets the way a caller would: ask when the set closes, build it, take
     the next before point from it; every change is given to every call."""
     sets = S()
     out = []
     point = before
-    while len(out) < most:
+    while len(out) < MOST:
         closing = sets.close_time(
-            list(changes), environment=environment, before=point, quiet=quiet,
-            longest_wait=longest_wait,
+            list(changes), environment=ENV, before=point, quiet=QUIET, longest_wait=LONGEST,
         )
         if closing is None:
             break
         made = sets.build(
-            list(changes), environment=environment, before=point, close=closing,
+            list(changes), environment=ENV, before=point, close=closing,
             approximate_within=width, intakes=[], sources=[],
         )
         out.append(made)
@@ -293,22 +287,20 @@ def run_sets(
 
 
 def run_reference(
-    changes: list[Any], measured_at_start: Mapping[Node, str], *, environment: str = ENV,
-    quiet: timedelta = QUIET, longest_wait: timedelta = LONGEST, width: timedelta = WIDTH,
-    most: int = 12, before_at: datetime = B0,
+    changes: list[Any], measured_at_start: Mapping[Node, str], *, width: timedelta,
 ) -> list[tuple[datetime, dict[Node, str], tuple[datetime, str], dict[str, Any]]]:
     """The same, in the reference: (before_at, measured, (close_at, by), result) for each set."""
     out = []
-    point_at, versions = before_at, dict(measured_at_start)
-    while len(out) < most:
+    point_at, versions = B0, dict(measured_at_start)
+    while len(out) < MOST:
         closing = ref.close_time(
-            changes, environment=environment, before_at=point_at, measured=versions,
-            quiet=quiet, longest_wait=longest_wait,
+            changes, environment=ENV, before_at=point_at, measured=versions,
+            quiet=QUIET, longest_wait=LONGEST,
         )
         if closing is None:
             break
         result = ref.build(
-            changes, environment=environment, before_at=point_at, measured=versions,
+            changes, environment=ENV, before_at=point_at, measured=versions,
             close_at=closing[0], width=width,
         )
         out.append((point_at, dict(versions), closing, result))

@@ -167,6 +167,26 @@ def test_cs1_17_a_wrong_describe_answer_is_an_instrument_error_during_describe(a
     assert [name for name, _ in calls] == ["describe"]
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("name", "acme deploys"), ("kinds", frozenset({"rollout"})), ("modes", frozenset()), ("precision", "second"), ("pins", 1), ("judges", None)],
+)
+def test_cs1_17_a_source_info_made_wrong_after_it_was_built_is_refused_at_load(field: str, value: Any) -> None:
+    # A `SourceInfo` is checked when it is built. One changed afterwards, behind its back, is
+    # still a `SourceInfo`, so only the check `load_source` makes on what describe() returned
+    # can refuse it.
+    answer = info()
+    object.__setattr__(answer, field, value)
+    calls: list[Any] = []
+    with pytest.raises(pu.InstrumentError) as refused:
+        h.load("Fake", calls=calls, info=lambda: answer)
+    assert refused.value.during == "describe"
+    assert field in str(refused.value)
+    assert h.one_line(str(refused.value))
+    h.assert_absent(["acme deploys", "rollout", "second"], refused.value, str(refused.value))
+    assert [name for name, _ in calls] == ["describe"]
+
+
 def test_cs1_17_a_describe_that_raises_is_an_instrument_error_during_describe() -> None:
     with pytest.raises(pu.InstrumentError) as refused:
         pu.load_source("tests.outside.sources:DescribeRaises")

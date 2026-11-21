@@ -198,11 +198,6 @@ def test_gr1_63_every_shared_node_with_a_repo_has_an_entry_under_its_own_name_an
 @gen.examples(120)
 @given(gen.declarations(max_tables=16))
 def test_gr1_16_17_63_the_lists_are_what_the_reference_gives_on_generated_declarations(args: dict[str, Any]) -> None:
-    if not ref.is_plain(args["system"]):
-        def renamed(value: Any) -> Any:      # the agent's table under the system's own name, in every list that names it
-            return ["sys" if v == "the-agent" else v for v in value] if isinstance(value, list) else value
-        args = {**args, "system": "sys", "depends": {("sys" if k == "the-agent" else k): {key: renamed(v) for key, v in body.items()}
-                                                     for k, body in args["depends"].items()}}
     mod = M()
     m = mod.from_setup(**args)
     d = mh.doc(m)

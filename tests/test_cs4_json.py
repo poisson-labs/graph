@@ -13,11 +13,10 @@ import re
 from typing import Any
 
 import pytest
-from hypothesis import assume, given
+from hypothesis import given
 
 import poisson_upstream as pu
 from tests import sets_helpers as sh
-from tests import sets_reference as ref
 from tests import sets_strategies as gen
 from tests.sets_helpers import PRICING, SEARCH, S, approx, at, ch
 
@@ -109,20 +108,12 @@ def test_cs4_46_the_id_is_the_spec_s_formula() -> None:
 
 @given(gen.one_set())
 def test_cs4_46_the_id_is_the_formula_for_generated_sets(inputs: dict[str, Any]) -> None:
-    try:
-        sh.reference(inputs["changes"], before=inputs["measured"], close_at=inputs["close_at"], width=gen.WIDTH)
-    except ref.Unspecified:
-        assume(False)
     s = generated(inputs)
     assert s.id == sh.expected_id(s)
 
 
 @given(gen.one_set())
 def test_cs4_46_the_id_ignores_intakes_sources_and_evidence(inputs: dict[str, Any]) -> None:
-    try:
-        sh.reference(inputs["changes"], before=inputs["measured"], close_at=inputs["close_at"], width=gen.WIDTH)
-    except ref.Unspecified:
-        assume(False)
     plain = generated(inputs)
     heard = sh.build(
         inputs["changes"], before=sh.before_point(inputs["measured"]), close=sh.by_measurement(inputs["close_at"]),
@@ -238,10 +229,6 @@ def test_cs4_47_equal_sets_give_the_same_bytes() -> None:
 
 @given(gen.one_set())
 def test_cs4_47_generated_sets_read_back_equal(inputs: dict[str, Any]) -> None:
-    try:
-        sh.reference(inputs["changes"], before=inputs["measured"], close_at=inputs["close_at"], width=gen.WIDTH)
-    except ref.Unspecified:
-        assume(False)
     sets = S()
     s = generated(inputs)
     text = sets.to_json(s)

@@ -206,7 +206,7 @@ def parse_layer(text: str, document: Any = None) -> RunLayer:
     return layer
 
 
-def _read_file(path: str) -> RunLayer:
+def read_file(path: str) -> RunLayer:
     """The layer at an absolute path already checked."""
     try:
         with open(path, "rb") as handle:
@@ -226,11 +226,7 @@ def read_layer(path: str | os.PathLike[str]) -> RunLayer:
     """Read a run layer from an absolute path. Raises `LayerError` with `not_found`, `damaged`
     or `too_many_runs`, and the core's `NewerFormat` for a newer major. Whether the layer is this
     system's and this environment's is `downstream`'s to check: this reader is given no setup."""
-    return _read_file(need_absolute(path, "path"))
-
-
-def read_checked(path: str) -> RunLayer:
-    return _read_file(path)
+    return read_file(need_absolute(path, "path"))
 
 
 # --- the writer ---------------------------------------------------------------------------------

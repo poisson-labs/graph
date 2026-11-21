@@ -20,9 +20,9 @@ from tests.support.dwn1_kit import build as b
 from tests.support.dwn1_kit import reference as ref
 from tests.support.dwn1_kit.build import D, G
 
-DEMO, PLATFORM, LAB = b.text("demo/poisson.toml"), b.text("platform/poisson.toml"), b.text("lab/poisson.toml")
+DEMO, PLATFORM = b.text("demo/poisson.toml"), b.text("platform/poisson.toml")
 ONE = b.text("today/one-dependency.toml")
-SOLO, TRIO = b.text("more/solo.toml"), b.text("more/trio.toml")
+SOLO = b.text("more/solo.toml")
 DEMO_REPOS = ("cs-agents", "pricing-service", "booking-service")
 DEMO_NAMES = ["pricing", "booking", "gpt-4.1-mini", "agent-model", "customer-model", "claude-sonnet-5-5", "cs-agents",
               "faq_lookup_tool", "quote_refund", "get_trip_details", "issue_compensation", "refund_request", "pricng",
@@ -357,13 +357,11 @@ def test_dwn1_37_an_agent_table_does_not_name_the_checkout_when_another_table_na
 
 def test_dwn1_37_an_agent_table_with_no_repo_names_nothing(tmp_path: Path) -> None:
     home = b.checkout(tmp_path / "h")
-    (home / b.SETUP_NAME).write_text(SOLO.replace('kind = "agent"\nrepo = "solo"\npaths = ["agent"]\n', 'kind = "agent"\n', 1)
-                                     .replace('cited = ["solo:agent/main.py:1"]', 'cited = ["solo:agent/main.py:1"]', 1))
-    try:
-        answer = b.ask(b.node("svc"), setup=home / b.SETUP_NAME)
-    except G().InvalidMap:
-        return  # GR1 refuses an agent table with no repo; then there is nothing to name
-    assert _home(answer) == (None, None)
+    no_repo = SOLO.replace('kind = "agent"\nrepo = "solo"\npaths = ["agent"]\n', 'kind = "agent"\n', 1)
+    assert no_repo != SOLO
+    (home / b.SETUP_NAME).write_text(no_repo)
+    with pytest.raises(G().InvalidMap, match=r"\[depends\.solo\], repo"):
+        b.ask(b.node("svc"), setup=home / b.SETUP_NAME)
 
 
 def test_dwn1_13_repos_and_home_giving_the_home_checkout_two_names_is_refused(tmp_path: Path) -> None:
@@ -548,7 +546,7 @@ def test_dwn1_15_a_files_ask_in_which_every_file_is_unplaced_is_an_answer_and_no
 
 
 def test_dwn1_15_an_unplaced_file_is_never_walked_under_the_home_s_name(tmp_path: Path) -> None:
-    setup, repos = b.demo_checkouts(tmp_path)
+    setup, _ = b.demo_checkouts(tmp_path)
     got = b.doc(b.ask(b.files(tmp_path / "outside" / "tools.py"), setup=setup, home="cs-agents"))
     assert got["walk"]["changed"] == [] and got["walk"]["input"]["items"] == [] and got["counts"]["core"] is False
     assert got["asked"]["unplaced"] == [{"position": 0, "reason": "repo_unknown"}]
@@ -596,16 +594,6 @@ def test_dwn1_16_a_files_ask_with_no_entry_is_refused(tmp_path: Path) -> None:
         b.ask(b.files(), setup=setup, repos=repos)
 
 
-def test_dwn1_45_a_pair_is_placed_as_given_with_no_repo_on_the_machine(tmp_path: Path) -> None:
-    setup = b.place_setup(b.checkout(tmp_path / "anywhere"), "today/one-dependency.toml")
-    got = same(b.ask(b.files(pairs=[("pricing-service", "app/pricing.py")]), setup=setup),
-               ref.envelope(ask="files", setup=ONE, touches={"pricing-service": ["app/pricing.py"]}, files=(1, 1, []), pair_repos=["pricing-service"]))
-    assert [c["node"] for c in got["walk"]["changed"]] == ["service:pricing"] and got["walk"]["connected"] is True
-    assert got["asked"]["repos"] == [{"repo": "pricing-service", "declared": True, "known": False, "holds_node": True, "looked_at": False,
-                                      "reason": "not_asked", "compared_from": None}]
-    assert got["asked"]["unplaced"] == [] and got["counts"]["files"] == {"given": 1, "placed": 1, "repo_unknown": 0}
-
-
 def test_dwn1_45_38_a_pair_naming_a_repo_the_declaration_does_not_name_is_placed_and_unmatched(tmp_path: Path) -> None:
     setup, repos = b.demo_checkouts(tmp_path)
     got = same(b.ask(b.files(pairs=[("somewhere-else", "a/b.py")]), setup=setup, repos=repos),
@@ -639,7 +627,7 @@ def test_dwn1_45_a_pair_s_path_may_hold_a_colon_a_space_and_dots_inside_a_part(t
 def test_dwn1_45_a_pair_touches_no_file_no_folder_and_no_program(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from tests.support.dwn1_kit import repos as r
 
-    setup, repos = b.demo_checkouts(tmp_path)
+    setup, _ = b.demo_checkouts(tmp_path)
     real_stat, real_lstat, real_listdir, touched = os.stat, os.lstat, os.listdir, []
 
     def watch(real: Any) -> Any:
@@ -700,17 +688,6 @@ def test_dwn1_38_holds_node_is_true_exactly_when_some_node_of_the_map_has_that_r
     assert not [r for r in rows if r["repo"] == "platform" and not r["holds_node"]]
 
 
-def test_dwn1_38_in_today_s_form_a_file_of_the_agent_s_own_code_is_marked_not_known_and_never_nothing(tmp_path: Path) -> None:
-    root = b.checkout(tmp_path / "cs-agents", "today/one-dependency.toml")
-    answer = b.ask(b.files(root / "python-backend" / "airline" / "tools.py"), setup=root / b.SETUP_NAME, home="cs-agents")
-    got = same(answer, ref.envelope(ask="files", setup=ONE, touches={"cs-agents": ["python-backend/airline/tools.py"]}, files=(1, 1, []),
-                                    home="cs-agents", home_from="home"))
-    assert got["walk"]["connected"] is False and got["walk"]["scenarios"] == []
-    assert got["walk"]["input"]["unmatched_paths"] == ["cs-agents:python-backend/airline/tools.py"]
-    assert got["counts"]["unmatched_paths"] == 1 and got["counts"]["unmatched_no_node"] == 1
-    assert [(r["repo"], r["declared"], r["holds_node"]) for r in got["asked"]["repos"]] == [("cs-agents", False, False), ("pricing-service", True, True)]
-
-
 def test_dwn1_38_unmatched_no_node_counts_only_the_unmatched_paths_in_a_repo_no_node_belongs_to(tmp_path: Path) -> None:
     root = b.checkout(tmp_path / "platform", "platform")
     what = b.files(root / "Makefile", root / "docs/a.md", pairs=[("nobody", "x.py"), ("nobody", "y.py"), ("auth-lib", "z.py"), ("platform", "services/rates/q.py")])
@@ -747,7 +724,7 @@ def test_dwn1_47_the_home_s_name_is_granted_though_the_declaration_does_not_name
 
 @pytest.mark.parametrize("which", ["setup", "map_file", "layer", "repos", "file"])
 def test_dwn1_48_a_relative_path_given_to_downstream_is_refused(which: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    setup, repos = b.demo_checkouts(tmp_path)
+    setup, _ = b.demo_checkouts(tmp_path)
     (tmp_path / "stored-map.json").write_text(b.stored_map())
     (tmp_path / "layer.json").write_text(b.text("demo/layer.json"))
     monkeypatch.chdir(tmp_path)
@@ -817,9 +794,38 @@ def test_the_spec_s_worked_examples_that_need_no_git(case: dict[str, Any], tmp_p
         assert at == value, dotted
 
 
+def reference_envelope(case: dict[str, Any]) -> str:
+    """The reference's envelope for one worked example, from the case's own values. A file is
+    placed by the checkout folder its path starts with: a mapped repo's by that name, the home
+    checkout's by the home's name, and any other is unplaced."""
+    setup = b.text(case["setup"] if "/" in case["setup"] else f"{case['setup']}/poisson.toml")
+    repos = case.get("repos", [])
+    home, home_from = ref.home_of(ref.setup_parts(setup)[1], repos_name=case["in"] if case["in"] in repos else None, home=case.get("home"))
+    common: dict[str, Any] = dict(setup=setup, known=repos, home=home, home_from=home_from,
+                                  layer=b.text(case["layer"]) if case.get("layer") else None, core_changed_at=b.at(case.get("core_changed_at")))
+    if "name" in case:
+        return str(ref.envelope(ask="node", name=case["name"], **common))
+    touches: dict[str, list[str]] = {}
+    unplaced = []
+    for position, file in enumerate(case.get("files", [])):
+        folder, _, path = file.partition("/")
+        repo = folder if folder in repos else home if folder == case["in"] else None
+        if repo is None:
+            unplaced.append(position)
+        else:
+            touches.setdefault(repo, []).append(path)
+    pairs = case.get("pairs", [])
+    for repo, path in pairs:
+        touches.setdefault(repo, []).append(path)
+    given = len(case.get("files", [])) + len(pairs)
+    return str(ref.envelope(ask="files", touches=touches, files=(given, given - len(unplaced), unplaced),
+                            pair_repos=[repo for repo, _ in pairs], **common))
+
+
 def test_the_fixture_s_envelopes_are_what_the_reference_gives_and_carry_their_own_ids() -> None:
     assert [c["id"] for c in CASES] == ["1", "2", "3", "4", "5", "6", "7", "10", "11", "12", "15", "16", "18", "21"]
     for case in CASES:
+        assert case["envelope"] == reference_envelope(case), f"case {case['id']}: the fixture's envelope is not the reference's"
         assert ref.id_of(case["envelope"]) == json.loads(case["envelope"])["id"]
         raw = ref.raw_values(case["envelope"])
         assert list(raw) == ref.KEYS

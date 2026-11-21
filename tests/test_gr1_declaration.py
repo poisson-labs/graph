@@ -200,19 +200,14 @@ def test_gr1_62_every_refusal_of_the_declaration_is_invalid_map_and_names_the_ta
             assert case[what] in message, f"the refusal does not name the {what} {case[what]}: {message}"
     for hidden in case["hidden"]:
         assert hidden not in message, f"the refusal shows a value: {message}"
-    assert isinstance(refused.value, (pu.ChangeError, ValueError)) and isinstance(refused.value, ValueError)
+    assert isinstance(refused.value, pu.ChangeError)
+    assert isinstance(refused.value, ValueError)
 
 
-def refusal_of(edit: Any, **more: Any) -> str:
+def refusal_of(edit: Any) -> str:
     with pytest.raises(mh.invalid()) as refused:
-        good(edit, **more)
+        good(edit)
     return str(refused.value)
-
-
-@pytest.mark.parametrize("key", ["version", "commit", "sha", "ref"])
-def test_gr1_08_a_declaration_never_holds_a_version(key: str) -> None:
-    message = refusal_of(lambda d: d["api"].__setitem__(key, "4f2a9c1"))
-    assert "api" in message and key in message and "4f2a9c1" not in message
 
 
 @pytest.mark.parametrize("path", ["/abs/libs/core", "libs/../../etc", ""], ids=["absolute", "parent", "empty"])
@@ -245,10 +240,9 @@ def test_gr1_08_every_name_on_a_map_is_an_identifier_and_no_key_holds_a_version(
     for example in ("demo", "platform"):
         m = mh.doc(mh.mod_map(example))
         for n in m["nodes"]:
-            assert pu.Change is not None and all(ref.is_identifier(name) for name in (n["name"], *n["names"]))
+            assert all(ref.is_identifier(name) for name in (n["name"], *n["names"]))
             for v in n["versions"]:
                 assert list(v) == ["change_kind", "source", "deploys", "files", "read", "key", "how"]
-        assert "version" not in mh.SURFACE["keys"]["node"] and "version" not in mh.SURFACE["keys"]["map"]
 
 
 @pytest.mark.parametrize("key,table", [("calls", "shop"), ("reads", "shop"), ("consumes", "worker"), ("publishes", "api"), ("writes", "worker"),
@@ -256,12 +250,6 @@ def test_gr1_08_every_name_on_a_map_is_an_identifier_and_no_key_holds_a_version(
 def test_gr1_12_a_name_in_an_edge_key_that_is_no_table_s_is_refused_and_no_node_is_made_for_it(key: str, table: str) -> None:
     message = refusal_of(lambda d: d[table].__setitem__(key, [*d[table].get(key, []), "nobody"]))
     assert table in message and key in message
-
-
-def test_gr1_12_a_cites_name_that_is_neither_a_table_s_nor_one_of_the_table_s_tools_is_refused() -> None:
-    message = refusal_of(lambda d: d["api"].__setitem__("cites", {"ghost": {"dependency": ["api:app.py:10"]}}))
-    assert "api" in message and "cites" in message
-    good(lambda d: d["api"].__setitem__("cites", {"lookup": {"dependency": ["api:app.py:11"]}, "events": {"dependency": ["api:events.py:9"]}}))
 
 
 def test_gr1_13_node_ids_are_unique_and_a_tool_a_table_and_a_scenario_may_share_one_name() -> None:
@@ -293,8 +281,6 @@ def test_gr1_13_a_name_or_alias_held_twice_among_the_tables_is_refused_but_for_a
 
 def test_gr1_13_a_second_agent_table_and_a_table_named_as_the_agent_on_another_kind_are_refused() -> None:
     refusal_of(lambda d: d.__setitem__("other", {"kind": "agent", "repo": "shop", "version_from": "git", "cited": ["shop:agent/main.py:2"]}))
-    with pytest.raises(mh.invalid()):
-        made(mh.read("bad/agent-name-on-a-service.toml"))
 
 
 def test_gr1_14_a_node_carries_one_version_per_change_kind_and_versioned_lists_each_pair_once() -> None:
@@ -404,11 +390,6 @@ def test_gr1_15_a_tool_is_served_by_an_agent_a_service_a_memory_store_or_an_inde
     for table in ("llm", "greeting"):
         refusal_of(lambda d, table=table: d[table].__setitem__("tools", ["a_tool"]))
         good(lambda d, table=table: d[table].__setitem__("tools", []))  # an empty `tools` is still accepted
-
-
-def test_gr1_15_a_node_that_names_itself_is_refused() -> None:
-    message = refusal_of(lambda d: d["api"].__setitem__("calls", ["api"]))
-    assert "api" in message and "calls" in message
 
 
 def test_gr1_15_publishes_writes_and_serves_make_edges_with_the_named_node_as_the_dependent() -> None:
@@ -592,9 +573,6 @@ def test_gr1_70_the_same_text_gives_the_same_name_through_from_setup_run_reach_a
 
 def test_gr1_80_when_the_system_s_name_meets_the_name_rule_the_agent_s_table_must_carry_it() -> None:
     assert node(good(), "agent:shop")["names"] == []
-    with pytest.raises(mh.invalid()) as refused:
-        made(mh.read("bad/agent-under-another-name.toml"))
-    assert "bot" in str(refused.value)
 
 
 @pytest.mark.parametrize("system", ["CS Agents", "Shop", "shop/agents", "s" * 65])

@@ -593,9 +593,5 @@ def an_anchor_inside_an_unsettled_tie_is_no_anchor() -> Case:
     return Case([x, y, after], {}, before={PRICING: "v1"})
 
 
-def all_cases() -> list[tuple[str, Case]]:
-    return [(name, make()) for name, make in CASES.items()]
-
-
 def with_invariant(invariant: str) -> list[str]:
     return [name for name, make in CASES.items() if invariant in make().invariants]

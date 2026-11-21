@@ -52,42 +52,42 @@ MINUTE = 60
 
 #: Each case: `lookback_s`; the deployments before the interval as (commit, made, first status,
 #: success), in seconds after the suite's zero; the interval and the success inside it (`c3`), in
-#: seconds; the commit `before` must be, or None; and `main_agrees`, which no test reads.
+#: seconds; and the commit `before` must be, or None.
 F1_CASES: dict[str, dict[str, Any]] = {
     # Cases where a source that ignores how long a deployment took takes the slow one.
     "a-lone-slow-deployment": {
         "lookback_s": 10 * MINUTE, "before": [(2, 20 * MINUTE, 20 * MINUTE, 60 * MINUTE)],
-        "interval": (100 * MINUTE, 200 * MINUTE), "inside": (150 * MINUTE, 152 * MINUTE), "expected": None, "main_agrees": False,
+        "interval": (100 * MINUTE, 200 * MINUTE), "inside": (150 * MINUTE, 152 * MINUTE), "expected": None,
     },
     "a-slow-deployment-made-after-a-quick-one": {
         "lookback_s": 10 * MINUTE, "before": [(1, 20 * MINUTE, 20 * MINUTE, 25 * MINUTE), (2, 30 * MINUTE, 30 * MINUTE, 60 * MINUTE)],
-        "interval": (100 * MINUTE, 200 * MINUTE), "inside": (150 * MINUTE, 152 * MINUTE), "expected": 1, "main_agrees": False,
+        "interval": (100 * MINUTE, 200 * MINUTE), "inside": (150 * MINUTE, 152 * MINUTE), "expected": 1,
     },
     "one-second-longer-than-lookback": {
         "lookback_s": 100, "before": [(2, 0, 0, 101), (1, 50, 50, 100)],
-        "interval": (5 * MINUTE, 20 * MINUTE), "inside": (10 * MINUTE, 11 * MINUTE), "expected": 1, "main_agrees": False,
+        "interval": (5 * MINUTE, 20 * MINUTE), "inside": (10 * MINUTE, 11 * MINUTE), "expected": 1,
     },
     # A slow deployment that succeeds within `lookback_s` of the interval's start: the lookback is
     # counted from when a deployment was made, not from the poll.
     "slow-and-succeeding-just-before-the-interval": {
         "lookback_s": 10 * MINUTE, "before": [(1, 40 * MINUTE, 40 * MINUTE, 45 * MINUTE), (2, 70 * MINUTE, 70 * MINUTE, 95 * MINUTE)],
-        "interval": (100 * MINUTE, 200 * MINUTE), "inside": (150 * MINUTE, 152 * MINUTE), "expected": 1, "main_agrees": False,
+        "interval": (100 * MINUTE, 200 * MINUTE), "inside": (150 * MINUTE, 152 * MINUTE), "expected": 1,
     },
     # Made long before its first status: how long it took counts from its making.
     "made-long-before-its-first-status": {
         "lookback_s": 10 * MINUTE, "before": [(1, 10 * MINUTE, 10 * MINUTE, 15 * MINUTE), (2, 20 * MINUTE, 58 * MINUTE, 60 * MINUTE)],
-        "interval": (100 * MINUTE, 200 * MINUTE), "inside": (150 * MINUTE, 152 * MINUTE), "expected": 1, "main_agrees": False,
+        "interval": (100 * MINUTE, 200 * MINUTE), "inside": (150 * MINUTE, 152 * MINUTE), "expected": 1,
     },
     # Exactly `lookback_s` is within it, and the later success is taken.
     "exactly-lookback": {
         "lookback_s": 100, "before": [(2, 0, 0, 100), (1, 50, 50, 99)],
-        "interval": (5 * MINUTE, 20 * MINUTE), "inside": (10 * MINUTE, 11 * MINUTE), "expected": 2, "main_agrees": True,
+        "interval": (5 * MINUTE, 20 * MINUTE), "inside": (10 * MINUTE, 11 * MINUTE), "expected": 2,
     },
     # Only slow deployments in the environment, one quick one in another: nothing is `before`.
     "slow-ones-only": {
         "lookback_s": 10 * MINUTE, "before": [(1, 0, 0, 11 * MINUTE), (2, 30 * MINUTE, 30 * MINUTE, 90 * MINUTE)],
         "staging": [(4, 20 * MINUTE, 20 * MINUTE, 21 * MINUTE)],
-        "interval": (100 * MINUTE, 200 * MINUTE), "inside": (150 * MINUTE, 152 * MINUTE), "expected": None, "main_agrees": False,
+        "interval": (100 * MINUTE, 200 * MINUTE), "inside": (150 * MINUTE, 152 * MINUTE), "expected": None,
     },
 }
 
@@ -198,6 +198,10 @@ def test_f1_over_generated_worlds_a_slow_deployment_is_never_before_and_the_rest
             mine = [r for r in ref.inside(expected, since, until) if (r["service"], r["environment"]) == (service, ours)]
             q, x = world.world.deployments[world.q], world.world.deployments[world.x]
             assert mine or x.commit == q.commit
-            assert all(r["before"] == built.pools[world.repo][q.commit] for r in mine[:1])
+            if mine:
+                assert mine[0]["before"] == built.pools[world.repo][q.commit]
+                with_a_change.append(True)
 
+    with_a_change: list[bool] = []
     holds()
+    assert with_a_change, "no generated world had a change in the quick deployment's environment"

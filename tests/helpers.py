@@ -50,11 +50,6 @@ def kit() -> Any:
 # --- what "refused" means for a constructor ------------------------------------------------
 
 
-def invalid() -> tuple[type[BaseException], ...]:
-    """A record built with a wrong value: `InvalidChange`."""
-    return (pu.InvalidChange,)
-
-
 def bad_call() -> tuple[type[BaseException], ...]:
     """A record built with a missing keyword or a positional argument."""
     return (TypeError, pu.InvalidChange)

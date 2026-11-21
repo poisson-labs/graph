@@ -8,6 +8,8 @@ what each case must give is written out by hand in `tests/own_cases.py`.
 
 from __future__ import annotations
 
+import os
+import shutil
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -120,14 +122,6 @@ def test_cs2_13_a_fresh_clone_keeps_no_log_and_is_an_instrument_error(tmp_path: 
     fresh = og.clone(origin, tmp_path / "fresh")
     assert fresh.git("rev-parse", og.WATCHED), "the clone has the ref"
     oh.assert_failed(oh.intake(oh.branch([entry(fresh)])))
-
-
-def test_cs2_13_a_ref_with_no_log_never_gives_a_change_at_the_time_of_the_poll(tmp_path: Path) -> None:
-    case = cases.plain(tmp_path)
-    case.repos[0].log_path().unlink()
-    now = datetime.now(UTC).replace(microsecond=0)
-    got = oh.intake(oh.branch(case.registry), now - timedelta(hours=1), now + timedelta(hours=1))
-    oh.assert_failed(got)
 
 
 # --- CS2.14: force-pushes and rewritten history ----------------------------------------------------
@@ -370,8 +364,6 @@ def test_cs2_23_three_good_repos_report_three_changes(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("broken", ["missing", "not-a-repo", "no-ref", "no-log"])
 def test_cs2_23_one_repo_s_failure_fails_the_whole_poll(broken: str, tmp_path: Path) -> None:
-    import shutil
-
     registry, repos = three_repos(tmp_path)
     if broken == "missing":
         shutil.rmtree(repos[1].path)
@@ -397,8 +389,6 @@ def test_refusal_a_missing_git_program_is_an_instrument_error(tmp_path: Path) ->
 
 
 def test_refusal_a_git_older_than_2_24_is_an_instrument_error(tmp_path: Path) -> None:
-    import os
-
     case = cases.plain(tmp_path / "w")
     log = tmp_path / "git.log"
     path = f"{og.scripted_git(tmp_path / 'bin', log=log, mode='old')}:{os.environ['PATH']}"
@@ -411,8 +401,6 @@ def test_refusal_a_git_older_than_2_24_is_an_instrument_error(tmp_path: Path) ->
 
 def test_the_same_poll_through_a_recording_git_gives_what_the_real_git_gives(tmp_path: Path) -> None:
     # The control for the two tests above: the scripted git, passing every call through, changes nothing.
-    import os
-
     case = cases.plain(tmp_path / "w")
     assert case.branch is not None
     log = tmp_path / "git.log"

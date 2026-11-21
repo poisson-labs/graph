@@ -22,6 +22,7 @@ from typing import Any
 
 import pytest
 
+import poisson_upstream as pu
 from tests import own_cases as cases
 from tests import own_git as og
 from tests import own_helpers as oh
@@ -295,8 +296,6 @@ def test_cs2_ruling_16_a_log_with_an_entry_missing_from_its_middle_is_polled_ove
 
 
 def test_cs2_ruling_16_each_change_is_pinned_at_the_commits_it_names(tmp_path: Path) -> None:
-    import poisson_upstream as pu
-
     case = cases.middle_missing(tmp_path)
     loaded = oh.branch(case.registry)
     (change,) = [c for c in oh.polled(loaded, at(3), at(4)) if c.service == "pricing"]

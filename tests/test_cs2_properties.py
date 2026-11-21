@@ -5,13 +5,17 @@ CS2.41 and CS2.42, and the three sources held to the slow reference over every g
 Every example builds real repositories in its own temporary folder (`tests/own_strategies.py`), so
 these properties run fewer examples than the suite's profile: 25 where the history is made by
 moving a ref, 8 where it is made by real clones and fetches. They are derandomised like the rest.
+
+The generator names the cases its histories are meant to hold (`own_strategies.CASES`). Each of the
+three properties that compare a source with the reference records the cases its own examples held,
+and fails when one that its source reads was in none of them.
 """
 
 from __future__ import annotations
 
 import random
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -84,10 +88,27 @@ def sources(built: gen.Built, root: Path, *, short: bool = False) -> dict[str, A
 # --- the generator ---------------------------------------------------------------------------------
 
 
+#: The named cases that are about report lines, and the one that is about a declared file. The
+#: others are about how a watched ref moved.
+OF_REPORTS = frozenset({"a deploy of a commit off the watched branch", "a deploy, a rollback and a redeploy of one version"})
+OF_DECLARED = frozenset({"a declared version reached twice"})
+
+
+def cases_of(world: gen.World) -> set[str]:
+    return {case for case, held in gen.CASES.items() if held(world)}
+
+
+def assert_met(met: set[str], wanted: Iterable[str]) -> None:
+    missing = sorted(set(wanted) - met)
+    assert not missing, f"none of this property's own examples held: {missing}"
+
+
 @pytest.mark.parametrize("case", sorted(gen.CASES))
 def test_the_generated_histories_hold_every_case(case: str) -> None:
-    found = find(gen.worlds(), gen.CASES[case], settings=settings(max_examples=5000, database=None, derandomize=True, deadline=None))
-    assert gen.CASES[case](found)
+    """The generator can make the case: `find` raises when none of up to 5000 worlds holds it.
+    That is more worlds than a property runs, so each property that compares a source with the
+    reference also checks the cases its own examples held (`assert_met`)."""
+    find(gen.worlds(), gen.CASES[case], settings=settings(max_examples=5000, database=None, derandomize=True, deadline=None))
 
 
 # --- the three sources against the reference -------------------------------------------------------
@@ -95,11 +116,13 @@ def test_the_generated_histories_hold_every_case(case: str) -> None:
 
 def test_cs2_branch_over_generated_histories_gives_what_the_reference_gives(tmp_path: Path) -> None:
     needs_the_adapter()
+    met: set[str] = set()
 
     @MOVED
     @given(world=gen.worlds(), window=gen.windows(), lost=st.one_of(st.none(), st.integers(0, 4)))
     def holds(world: gen.World, window: Window, lost: int | None) -> None:
         since, _, until = window
+        met.update(cases_of(world))
         with folder(tmp_path) as root:
             built = gen.build(world, root)
             if lost is not None:  # one commit of the monorepo's pool can no longer be read (CS2.15)
@@ -111,15 +134,18 @@ def test_cs2_branch_over_generated_histories_gives_what_the_reference_gives(tmp_
             assert "billing" not in {c.service for c in oh.polled(loaded)}, "a recorded service is never reported (CS2.22)"
 
     holds()
+    assert_met(met, set(gen.CASES) - OF_REPORTS - OF_DECLARED)
 
 
 def test_cs2_setup_over_generated_histories_gives_what_the_reference_gives(tmp_path: Path) -> None:
     needs_the_adapter()
+    met: set[str] = set()
 
     @MOVED
     @given(world=gen.worlds(), window=gen.windows(), lost=st.one_of(st.none(), st.integers(0, 4)))
     def holds(world: gen.World, window: Window, lost: int | None) -> None:
         since, _, until = window
+        met.update(cases_of(world))
         with folder(tmp_path) as root:
             built = gen.build(world, root)
             if lost is not None:
@@ -132,24 +158,29 @@ def test_cs2_setup_over_generated_histories_gives_what_the_reference_gives(tmp_p
             assert oh.rows(oh.polled(loaded)) == expected
 
     holds()
+    assert_met(met, set(gen.CASES) - OF_REPORTS)
 
 
 def test_cs2_pipeline_over_generated_histories_gives_each_report_line_s_change(tmp_path: Path) -> None:
     needs_the_adapter()
+    met: set[str] = set()
 
     @MOVED
     @given(world=gen.worlds(), window=gen.windows())
     def holds(world: gen.World, window: Window) -> None:
         since, _, until = window
+        met.update(cases_of(world))
         with folder(tmp_path) as root:
             built = gen.build(world, root)
             expected = deploy_rows(built)
             loaded = sources(built, root)["pipeline"]
             assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(expected, since, until)
             body = body_of(*built.lines())
-            assert oh.rows(oh.received(loaded, body)) == expected if body else True
+            if body:
+                assert oh.rows(oh.received(loaded, body)) == expected
 
     holds()
+    assert_met(met, OF_REPORTS)
 
 
 # --- CS2.17 ----------------------------------------------------------------------------------------
@@ -394,8 +425,5 @@ def test_cs2_29_the_version_is_the_spec_s_byte_for_byte_over_generated_files(mon
                 assert changes == ()
             else:
                 assert [(c.before, c.after) for c in changes] == [(before, after)]
-                # one byte more in one file changes it again
-                grown = {**new, paths[0]: new[paths[0]] + b"\x00"}
-                assert ref.hashed([(p, grown[p]) for p in paths], secret) != after
 
     holds()

@@ -14,6 +14,7 @@ import datetime as dt
 import io
 import os
 import random
+import sys
 import time
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
@@ -211,10 +212,22 @@ def test_cs2_34_detect_reads_no_clock_no_file_and_no_environment_variable(monkey
             return refuse()
 
     obs = o2.observations(case.observations)
+    clocks = ("time", "time_ns", "monotonic", "monotonic_ns", "perf_counter", "perf_counter_ns", "localtime", "gmtime")
+    real_clocks = [getattr(time, name) for name in clocks]
+    own_modules = [module for name, module in sorted(sys.modules.items()) if name == o2.OTEL or name.startswith(o2.OTEL + ".")]
+    assert any(vars(module).get("detect") is not None for module in own_modules)
     with monkeypatch.context() as patched:
-        for name in ("time", "time_ns", "monotonic", "monotonic_ns", "perf_counter", "perf_counter_ns", "localtime", "gmtime"):
+        for name in clocks:
             patched.setattr(time, name, refuse)
         patched.setattr(dt, "datetime", NoClock)
+        # The names the detector's own modules bound when they were imported: a `datetime` or a
+        # clock function taken by `from ... import` is not reached by patching the module it came from.
+        for module in own_modules:
+            for name, value in list(vars(module).items()):
+                if value is datetime:
+                    patched.setattr(module, name, NoClock)
+                elif any(value is clock for clock in real_clocks):
+                    patched.setattr(module, name, refuse)
         patched.setattr(builtins, "open", refuse)
         patched.setattr(io, "open", refuse)
         patched.setattr(os, "open", refuse)
@@ -326,7 +339,8 @@ def test_observation_is_frozen_keyword_only_and_compares_by_value() -> None:
     Obs = o2.OT().Observation
     fields = ("at", "environment", "service_name", "service_version", "request_model", "response_model")
     one = Obs(at=at(0), environment="production", service_name="pricing", service_version="v1", request_model=None, response_model=None)
-    assert tuple(f.name for f in dataclasses.fields(Obs)) == fields if dataclasses.is_dataclass(Obs) else True
+    if dataclasses.is_dataclass(Obs):
+        assert tuple(f.name for f in dataclasses.fields(Obs)) == fields
     assert all(hasattr(one, name) for name in fields)
     same = Obs(at=at(0), environment="production", service_name="pricing", service_version="v1", request_model=None, response_model=None)
     assert one == same and hash(one) == hash(same)

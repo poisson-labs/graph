@@ -73,7 +73,7 @@ def test_cs2_08_the_github_source_is_loaded_by_its_import_path_and_says_what_the
         loaded = pu.load_source("poisson_upstream_git:GitHubSource",
                                 settings={"repos": with_github(tmp_path), "token_env": gh.TOKEN_ENV, "lookback_s": 3600, **settings})
         assert loaded.info == info("github", {"code_deploy"}, "exact")
-        assert loaded.source.describe() == loaded.info == loaded.source.describe()
+        assert loaded.source.describe() == loaded.info
         assert type(loaded.source) is oh.G().GitHubSource
 
 
@@ -81,7 +81,7 @@ def test_cs2_08_the_trace_source_is_loaded_by_its_import_path_and_says_what_the_
     for settings in ({}, {"names": {"pricing-svc": "pricing"}}, {"only": ["pricing", "gpt-4o"]}, {"settle": 1, "environment_when_missing": "production"}):
         loaded = pu.load_source("poisson_upstream_otel:TraceSource", settings={**TRACE_SETTINGS, **settings})
         assert loaded.info == info("otel", {"code_deploy", "model"}, "approximate")
-        assert loaded.source.describe() == loaded.info == loaded.source.describe()
+        assert loaded.source.describe() == loaded.info
         assert type(loaded.source) is o2.OT().TraceSource
 
 

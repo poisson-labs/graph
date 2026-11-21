@@ -33,8 +33,6 @@ import pytest
 
 from tests import own_git as og
 
-NULL = "0" * 40
-
 
 def is_reftable(path: Path) -> bool:
     done = subprocess.run([og.REAL_GIT, "rev-parse", "--show-ref-format"], cwd=path, env=og.environment(),
@@ -149,13 +147,9 @@ def traced(path: Path, ref: str) -> list[og.ref_entry]:
 # --- making the fixtures of own_git in a reftable -------------------------------------------------
 
 
-def _git_dir(repo: og.Repo) -> Path:
-    return repo.dot_git
-
-
 def _entries(self: og.Repo, ref: str = og.WATCHED) -> list[og.ref_entry]:
     if is_reftable(self.path):
-        return entries(_git_dir(self), ref)
+        return entries(self.dot_git, ref)
     return _files_entries(self, ref)
 
 

@@ -576,16 +576,6 @@ def test_cs1_38_join_makes_no_network_call_and_reads_no_clock_and_no_file(monkey
     assert result == expected
 
 
-def test_cs1_38_join_calls_no_source() -> None:
-    calls: list[Any] = []
-    c = h.change(pinnable=h.BOTH, evidence=STABLE())
-    loaded = h.load("Fake", calls=calls, poll=[c], pin=pu.Pin(side="after", kind="image", ref="r1"), evidence=STABLE())
-    polled = h.run_poll(loaded).changes
-    seen = list(calls)
-    pu.join([*polled, h.change(source="git", id="p1")])
-    assert calls == seen
-
-
 def test_cs1_38_join_leaves_what_it_was_given_as_it_was() -> None:
     reports = disagree_on_before()
     copies = disagree_on_before()

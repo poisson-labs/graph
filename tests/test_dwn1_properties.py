@@ -26,6 +26,7 @@ from tests.support.dwn1_kit import build as b
 from tests.support.dwn1_kit import reference as ref
 from tests.support.dwn1_kit import repos as r
 from tests.support.dwn1_kit.build import D
+from tests.support.dwn1_kit.repos import covered
 
 SOLO = b.text("more/solo.toml")
 QUIET = [HealthCheck.too_slow, HealthCheck.filter_too_much, HealthCheck.function_scoped_fixture, HealthCheck.data_too_large]
@@ -84,11 +85,6 @@ def test_dwn1_01_on_generated_declarations_run_layers_and_asks_the_answer_is_gr1
 
 FILES = [f"{folder}/{name}" for folder in ("docs", "docs/deep", "notes", "agent", "services/svc") for name in ("a.md", "b.md", "c.py")]
 EDITS = st.lists(st.tuples(st.sampled_from(["edit", "edit-same-size", "delete", "rename", "new", "ignored", "same", "stage", "stage-then-undo"]), st.integers(0, len(FILES) - 1), st.integers(0, 99)), max_size=10)
-NODES = {"agent": "agent:solo", "services/svc": "service:svc", "vendor/watched": "shared:vendored"}
-
-
-def covered(path: str) -> str | None:
-    return next((node for folder, node in NODES.items() if path == folder or path.startswith(folder + "/")), None)
 
 
 @settings(max_examples=30, deadline=None, suppress_health_check=QUIET)

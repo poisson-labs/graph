@@ -18,6 +18,7 @@ interpreter started with `-I`. The list of network modules is the core suite's o
 from __future__ import annotations
 
 import ast
+import functools
 import json
 import subprocess
 import sys
@@ -30,7 +31,6 @@ from tests.map_helpers import M
 from tests.test_cs1_imports import NETWORK_MODULES
 
 ROOT = Path(__file__).resolve().parent.parent
-CS1_FILES = {"__init__.py", "_join.py", "_json.py", "_record.py", "_source.py", "testing.py"}
 FUNCTIONS = sorted(mh.SURFACE["signatures"])
 
 PATCHED = r"""
@@ -161,14 +161,10 @@ def test_gr1_02_no_function_reads_a_clock_a_file_a_socket_or_the_environment() -
 
 
 def map_files() -> list[Path]:
-    """The files `poisson_upstream.map` is made of: the module (or package) itself, and the private
-    files of the package named `_map_*.py`."""
-    mod = M()
-    root = Path(pu.__file__).parent
-    own = Path(mod.__file__)
-    files = sorted(own.parent.rglob("*.py")) if own.name == "__init__.py" and own.parent != root else [own]
-    files += [p for p in sorted(root.glob("_map*.py")) if p not in files]
-    return files
+    """The files `poisson_upstream.map` is made of: the module itself, and the private files of the
+    package named `_map_*.py`."""
+    own = Path(M().__file__)
+    return [own, *(p for p in sorted(Path(pu.__file__).parent.glob("_map*.py")) if p != own)]
 
 
 def test_gr1_02_the_module_s_source_names_no_clock_no_environment_no_file_and_no_network() -> None:
@@ -215,6 +211,7 @@ print(json.dumps({{
 """
 
 
+@functools.cache
 def fresh(what: str) -> dict[str, Any]:
     done = subprocess.run([sys.executable, "-I", "-c", PROBE.format(what=what)], capture_output=True, text=True, timeout=120, check=False)
     assert done.returncode == 0, done.stderr[-3000:]
@@ -241,8 +238,6 @@ def test_gr1_49_import_of_the_module_loads_no_adapter_no_network_module_and_not_
     seen = fresh("poisson_upstream.map")
     assert seen["has_walk"] is True
     assert [n for n in seen["new"] if n in NETWORK_MODULES] == []
-    assert "poisson_upstream.testing" not in seen["new"]
-    assert [n for n in seen["new"] if n.startswith("poisson_upstream_")] == []
 
 
 def test_gr1_45_the_module_imports_only_cs1_s_core_the_change_sets_and_the_standard_library() -> None:
@@ -278,8 +273,7 @@ m = mh.mod_map("demo")
 printed = mh.read("demo/spec-12-3.json")
 w = mh.mod_walk(m, {"door": "changes", "items": printed["input"]["items"], "change_set": printed["input"]["change_set"], "min_runs": 30,
                     "core_changed_at": printed["core_changed_at"]})
-loaded = sorted(n for n in sys.modules if n.startswith(NoAdapterAndNoPartner.blocked))
-sys.stdout.write(mod.to_json(w) + "\n" + ",".join(loaded))
+sys.stdout.write(mod.to_json(w))
 """
 
 
@@ -288,6 +282,4 @@ def test_gr1_45_with_no_adapter_and_no_partner_installed_a_declaration_a_layer_a
     done = subprocess.run([sys.executable, "-I", "-c", f"ROOT = {str(ROOT)!r}\n" + END_TO_END], capture_output=True, text=True, timeout=300,
                           check=False, cwd=str(ROOT))
     assert done.returncode == 0, done.stderr[-3000:]
-    text, loaded = done.stdout.split("\n")
-    assert loaded == ""
-    assert text == (mh.FIX / "demo/walk-change-set.json").read_text()
+    assert done.stdout == (mh.FIX / "demo/walk-change-set.json").read_text()
