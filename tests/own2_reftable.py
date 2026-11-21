@@ -6,7 +6,7 @@ repository the fixtures of `tests/own_git.py` make, and every clone, is made wit
 `GIT_DEFAULT_REF_FORMAT=reftable`, so the same hand-written histories and generated histories are
 made in both formats with the same commits, the same movements and the same times. `git refs
 migrate` is not used: in git 2.48.1 it writes every migrated log entry with no earlier commit
-(shown by `test_b4_git_s_own_migration_loses_each_entry_s_earlier_commit`), which would make each
+(shown by `test_reftable_git_s_own_migration_keeps_every_entry_and_may_lose_its_earlier_commit`), which would make each
 entry read as the creation of the ref.
 
 How a reftable log is read here, for the reference and for the fixtures' own checks: from the
@@ -15,7 +15,7 @@ technical/reftable.txt` in git's source: the file header, the log blocks compres
 deflate, the records with their shared prefixes, the footer that says where the logs begin, and a
 stack of tables where a newer table's record, or its deletion, hides an older one). This reader is
 held to what git's own trace of the ref store prints for the same logs
-(`test_b4_the_fixture_s_reader_reads_what_git_s_own_trace_shows`). The adapter does not use it.
+(`test_reftable_the_fixture_s_reader_reads_what_git_s_own_trace_shows`). The adapter does not use it.
 """
 
 from __future__ import annotations
@@ -32,8 +32,6 @@ from pathlib import Path
 import pytest
 
 from tests import own_git as og
-
-NULL = "0" * 40
 
 
 def is_reftable(path: Path) -> bool:
@@ -149,13 +147,9 @@ def traced(path: Path, ref: str) -> list[og.ref_entry]:
 # --- making the fixtures of own_git in a reftable -------------------------------------------------
 
 
-def _git_dir(repo: og.Repo) -> Path:
-    return repo.dot_git
-
-
 def _entries(self: og.Repo, ref: str = og.WATCHED) -> list[og.ref_entry]:
     if is_reftable(self.path):
-        return entries(_git_dir(self), ref)
+        return entries(self.dot_git, ref)
     return _files_entries(self, ref)
 
 
@@ -178,6 +172,7 @@ def reftable_git(monkeypatch: pytest.MonkeyPatch, when: datetime | None = None) 
     """While in force, every repository and clone the fixtures make keeps its refs in a reftable.
     `when` fixes the time a clone records for creating its remote branch, which git writes in a
     reftable clone and not in one of the files format."""
+    needs_reftable_git()
     real = og.environment
 
     def environment(at: datetime | None = None) -> dict[str, str]:
@@ -203,6 +198,17 @@ def files_only(monkeypatch: pytest.MonkeyPatch) -> None:
         return env
 
     monkeypatch.setattr(og, "environment", environment)
+
+
+REFTABLE_FROM = (2, 45)
+
+
+def needs_reftable_git() -> None:
+    """Skip the test on a git that cannot make a reftable repository. The sources read a
+    reftable themselves, whatever git is installed; only the fixtures need git to write one."""
+    version = git_version()
+    if version < REFTABLE_FROM:
+        pytest.skip(f"this machine's git ({'.'.join(map(str, version))}) cannot make a reftable repository; that needs git 2.45 or later")
 
 
 def git_version() -> tuple[int, ...]:

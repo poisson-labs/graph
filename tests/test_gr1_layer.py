@@ -58,14 +58,14 @@ def test_gr1_64_run_reach_refuses_a_time_that_is_not_utc() -> None:
 # --- GR1.25, GR1.26, GR1.79: layer ------------------------------------------------------------------------------
 
 
-def test_gr1_25_the_demo_s_run_records_give_the_rows_the_spec_prints() -> None:
+def test_gr1_25_the_demo_s_run_records_give_the_printed_rows() -> None:
     rows = {r["scenario"]: r for r in mh.doc(mh.mod_map("demo"))["scenarios"]}
-    assert rows == {r["scenario"]: r for r in mh.read("demo/spec-12-2.json")["scenarios"]}
+    assert rows == {r["scenario"]: r for r in mh.read("demo/printed-map.json")["scenarios"]}
     assert [(r["nodes"], r["runs"]) for r in rows["flight_cancellation"]["reaches"]] == [
         (["tool:faq_lookup_tool"], 2), (["tool:get_trip_details"], 13), (["tool:get_trip_details", "tool:quote_refund"], 9)]
 
 
-def test_gr1_25_the_platform_s_run_records_give_the_rows_of_the_spec() -> None:
+def test_gr1_25_the_platform_s_run_records_give_the_documented_rows() -> None:
     rows = {r["scenario"]: [(x["nodes"], x["runs"]) for x in r["reaches"]] for r in mh.doc(mh.mod_map("platform"))["scenarios"]}
     assert rows == {"refund": [(["tool:order_status", "tool:refund_quote"], 6), (["tool:refund_quote"], 34)], "order_lookup": [(["tool:order_status"], 36)],
                     "greeting": [([], 32)]}

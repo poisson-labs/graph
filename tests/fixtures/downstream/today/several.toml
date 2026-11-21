@@ -1,4 +1,4 @@
-# A setup file in today's five-key form (copied from tests/fixtures/map/b2/several.toml).
+# A setup file in today's five-key form (copied from tests/fixtures/map/earlier-form/several.toml).
 [system]
 name = "cs-agents"
 id = "cs-agents"

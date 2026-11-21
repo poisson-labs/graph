@@ -31,7 +31,7 @@ NETWORK = tuple(name for name in NETWORK_MODULES if name not in ("select", "sele
 F = b.SURFACE
 
 
-def test_dwn1_33_the_fixture_is_the_spec_s_list() -> None:
+def test_dwn1_33_the_fixture_is_the_documented_list() -> None:
     assert len(F["names"]) == len(set(F["names"])) == 28
     assert len(F["constants"]) == 8 and len(F["fields"]) == 10 and len(F["signatures"]) == 6 and len(F["exceptions"]) == 4
     assert sorted(F["names"]) == sorted([*F["constants"], *F["fields"], *F["signatures"], *F["exceptions"]])
@@ -40,7 +40,7 @@ def test_dwn1_33_the_fixture_is_the_spec_s_list() -> None:
     assert F["keys"]["envelope"][2:] == ["asked", "layer", "counts", "declared", "receipt", "walk", "map"]
 
 
-def test_dwn1_33_the_public_names_are_exactly_the_spec_s() -> None:
+def test_dwn1_33_the_public_names_are_exactly_the_documented_ones() -> None:
     mod = D()
     assert sorted(mod.__all__) == sorted(F["names"]) and len(mod.__all__) == len(set(mod.__all__))
     public = {n: getattr(mod, n) for n in dir(mod) if not n.startswith("_")}
@@ -50,7 +50,6 @@ def test_dwn1_33_the_public_names_are_exactly_the_spec_s() -> None:
 
 
 def test_dwn1_33_no_name_is_added_to_the_core_s_top_level_or_to_the_map_s() -> None:
-    assert D() is not None
     import poisson_upstream.map as sysmap
 
     own = set(F["names"]) - {"to_json", "from_json"}
@@ -59,7 +58,7 @@ def test_dwn1_33_no_name_is_added_to_the_core_s_top_level_or_to_the_map_s() -> N
 
 
 @pytest.mark.parametrize("name", sorted(F["constants"]))
-def test_dwn1_33_every_constant_is_the_spec_s(name: str) -> None:
+def test_dwn1_33_every_constant_is_the_documented_ones(name: str) -> None:
     value, want = getattr(D(), name), F["constants"][name]
     if isinstance(want, list):
         assert isinstance(value, tuple) and list(value) == want
@@ -68,7 +67,7 @@ def test_dwn1_33_every_constant_is_the_spec_s(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", sorted(F["fields"]))
-def test_dwn1_33_every_object_has_exactly_the_spec_s_fields_and_is_frozen_and_keyword_only(name: str) -> None:
+def test_dwn1_33_every_object_has_exactly_the_documented_fields_and_is_frozen_and_keyword_only(name: str) -> None:
     cls = getattr(D(), name)
     assert dataclasses.is_dataclass(cls)
     public = [f.name for f in dataclasses.fields(cls) if not f.name.startswith("_")]
@@ -77,7 +76,7 @@ def test_dwn1_33_every_object_has_exactly_the_spec_s_fields_and_is_frozen_and_ke
     assert all(p.kind is inspect.Parameter.KEYWORD_ONLY for p in params)
     assert all(p.default is inspect.Parameter.empty for p in params), "no field has a default"
     for derived in F["derived"].get(name, []):
-        assert isinstance(inspect.getattr_static(cls, derived), property) or derived not in public
+        assert isinstance(inspect.getattr_static(cls, derived), property)
 
 
 @pytest.mark.parametrize("name", ["AskNode", "AskFiles", "AskWorkingTree", "AskPullRequest", "LayerRun"])
@@ -102,12 +101,12 @@ def test_dwn1_33_an_object_is_frozen_built_with_keywords_and_compares_by_value(n
 
 
 @pytest.mark.parametrize("name", sorted(F["signatures"]))
-def test_dwn1_33_every_function_takes_the_spec_s_arguments_keyword_only_after_the_first_and_with_no_default(name: str) -> None:
+def test_dwn1_33_every_function_takes_the_documented_arguments_keyword_only_after_the_first_and_with_no_default(name: str) -> None:
     params = list(inspect.signature(getattr(D(), name)).parameters.values())
     assert [p.name for p in params] == F["signatures"][name]
     positional = F["positional"][name]
     for index, p in enumerate(params):
-        assert p.default is inspect.Parameter.empty, f"{name}'s {p.name} has a default (§2: none has)"
+        assert p.default is inspect.Parameter.empty, f"{name}'s {p.name} has a default, and none may"
         if index >= positional:
             assert p.kind is inspect.Parameter.KEYWORD_ONLY, f"{name}'s {p.name} is not keyword-only"
         else:
@@ -115,11 +114,14 @@ def test_dwn1_33_every_function_takes_the_spec_s_arguments_keyword_only_after_th
 
 
 @pytest.mark.parametrize("name", sorted(F["exceptions"]))
-def test_dwn1_33_every_error_is_the_spec_s_and_carries_a_reason(name: str) -> None:
+def test_dwn1_33_every_error_is_the_documented_one_and_carries_a_reason(name: str) -> None:
     cls = getattr(D(), name)
     for base in F["exceptions"][name]["bases"]:
         assert issubclass(cls, pu.ChangeError if base == "ChangeError" else getattr(D(), base))
-    assert not issubclass(cls, ValueError), "a refusal of DWN1's own is told apart from a wrong argument"
+    assert not issubclass(cls, ValueError), "a downstream refusal is told apart from a wrong argument"
+    for reason in F["exceptions"][name]["reasons"] or ["a_reason"]:
+        error = cls(reason, "one plain line")
+        assert error.reason == reason and str(error) == "one plain line"
 
 
 def test_dwn1_34_importing_the_core_or_the_map_alone_does_not_load_this_package() -> None:

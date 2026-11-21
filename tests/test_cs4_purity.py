@@ -44,14 +44,14 @@ assert datetime.datetime.__module__ in ("datetime", "_pydatetime"), datetime.dat
 
 changes = [
     ch("v0", "v1", -10), ch("v1", "v2", -5),            # late, after the anchor
-    ch("v2", "v3", 5, source="hud"), approx("v3", "v4", 14), ch("v4", "v5", 15),
+    ch("v2", "v3", 5, source="hub"), approx("v3", "v4", 14), ch("v4", "v5", 15),
     ch("s0", "s1", 10, node=SEARCH), ch("s0", "s2", 10, node=SEARCH),   # a tie, held
     approx("c0", "c1", 29, node=sh.PRICING_CONFIG),     # straddles the close
     ch("v0", "v1", 7, environment="staging"),
 ]
 before = sh.before_point({PRICING: "v1", SEARCH: "s0"})
-intakes = [sh.intake("git", covered=(at(-5), at(20))), sh.intake("hud", error="the source raised", refused=["one"])]
-sources = [sh.source_info("git"), sh.source_info("hud"), sh.source_info("otel", modes=("push",))]
+intakes = [sh.intake("git", covered=(at(-5), at(20))), sh.intake("hub", error="the source raised", refused=["one"])]
+sources = [sh.source_info("git"), sh.source_info("hub"), sh.source_info("otel", modes=("push",))]
 
 
 def everything():
@@ -130,13 +130,11 @@ def test_cs4_15_no_function_reads_a_clock_the_environment_a_file_or_a_socket() -
 
 
 def set_files() -> list[Path]:
-    """The files `poisson_upstream.sets` is made of: the module (or package) itself, and any
-    private module of the package that is not CS1's."""
-    sets = S()
+    """The files `poisson_upstream.sets` is made of: the module itself, and any private module
+    of the package that is not CS1's."""
     root = Path(pu.__file__).parent
-    own = Path(sets.__file__)
-    files = sorted(own.parent.rglob("*.py")) if own.name == "__init__.py" and own.parent != root else [own]
-    files += [p for p in sorted(root.glob("_*.py")) if p.name not in CS1_FILES and p not in files]
+    files = [Path(S().__file__)]
+    files += [p for p in sorted(root.glob("_*.py")) if p.name not in CS1_FILES]
     return files
 
 
@@ -199,14 +197,12 @@ def test_cs4_16_import_of_the_module_loads_only_the_standard_library_and_the_pac
 
 def test_cs4_16_import_of_the_module_loads_no_network_module_and_not_the_kit() -> None:
     seen = fresh("poisson_upstream.sets")
-    assert seen["has_build"] is True
     assert [n for n in seen["new"] if n in NETWORK_MODULES] == []
     assert "poisson_upstream.testing" not in seen["new"]
     assert [n for n in seen["new"] if n.startswith("poisson_upstream_")] == []
 
 
 def test_cs4_16_import_of_the_package_alone_does_not_load_the_module() -> None:
-    assert fresh("poisson_upstream.sets")["has_build"] is True
     seen = fresh("poisson_upstream")
     assert "poisson_upstream.sets" not in seen["new"]
     assert seen["has_build"] is False

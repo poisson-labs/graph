@@ -23,8 +23,8 @@ things about that:
   it: the GitHub source, a registered repo's `fetch` remote, and `deploy --to`. It runs no agent,
   no scenario and no model.
 - It reports that something changed and what that can reach. It never says what a change caused.
-- Python 3.11 to 3.13. The parts that read git need git 2.24 or newer. Developed and tested on
-  macOS. MIT licensed.
+- Python 3.11 to 3.13. The parts that read git need git 2.24 or newer. Tested on macOS and
+  Linux. MIT licensed.
 
 ## A first run
 
@@ -261,6 +261,9 @@ intake = run_poll(loaded, since=datetime(2026, 11, 12, tzinfo=UTC),
                   until=datetime(2026, 11, 13, tzinfo=UTC))
 intake.changes    # the valid changes, in order
 intake.refused    # what the source returned that was not taken, each with a one-line reason
+                  # and an invariant: "not_taken" (a change that did not fit what the source
+                  # declared or the interval asked for) or "not_verified" (a push that failed
+                  # the source's verification)
 intake.error      # set when the call itself failed
 intake.covered    # the interval this intake vouches for, or None
 
@@ -676,7 +679,8 @@ and how it was resolved, the counts a sentence needs, where each node is declare
 map, the walk and the walk's receipt as their own JSON. It holds no sentence: the wording is the
 caller's. Exit codes: 0 answered, 1 a node's name that matches no node (the document is still
 printed), 2 wrong arguments, 3 the setup file or the declaration was refused, 4 git could not
-answer, 5 the run layer was refused. On 2 to 5 standard output is empty.
+answer, 5 the run layer was refused. On 2 to 5 standard output is empty. `--json` is accepted and
+changes nothing: the output is always this one line of JSON.
 
 The same thing as a function, with no defaults and absolute paths only:
 

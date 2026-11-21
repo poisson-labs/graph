@@ -43,7 +43,7 @@
  },
  {
   "id": "2",
-  "about": "node pricing, GR1's 48 runs",
+  "about": "node pricing, the demo's 48 runs",
   "setup": "demo",
   "checkouts": [
    "cs-agents",
@@ -204,7 +204,7 @@
  },
  {
   "id": "6",
-  "about": "two files in the booking-service checkout, GR1's runs (GR1 \u00a712.4 walk 5)",
+  "about": "two files in the booking-service checkout, the demo's runs",
   "setup": "demo",
   "checkouts": [
    "cs-agents",
@@ -283,7 +283,7 @@
  },
  {
   "id": "10",
-  "about": "the platform: a file of the shared code (GR1 \u00a712.5 walk B)",
+  "about": "the platform: a file of the shared code",
   "setup": "platform",
   "checkouts": [
    "platform"

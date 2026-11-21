@@ -90,7 +90,7 @@ def test_gr1_16_when_two_model_nodes_share_a_request_name_one_measured_version_c
 
 
 @pytest.mark.parametrize("example", ["demo", "platform"])
-def test_gr1_17_pin_nodes_gives_the_spec_s_entries(example: str) -> None:
+def test_gr1_17_pin_nodes_gives_the_documented_entries(example: str) -> None:
     got = M().pin_nodes(mh.mod_map(example), measured=measured_of(example))
     assert isinstance(got, tuple) and [mh.plain(p) for p in got] == table(example)["pin_nodes"]
     assert [(p.service, p.kind) for p in got] == sorted((p.service, p.kind) for p in got)
@@ -144,7 +144,7 @@ def test_gr1_17_a_prompt_s_units_are_its_readers_or_the_agent_s() -> None:
     assert ["greeting", "prompt", "tree", ["shop"]] in pins(nobody)                 # read by no node: the agent's unit
 
 
-def test_gr1_17_the_how_and_units_of_each_kind_are_the_spec_s() -> None:
+def test_gr1_17_the_how_and_units_of_each_kind_are_the_documented_ones() -> None:
     def edit(d: dict[str, Any]) -> None:
         d["api"]["versions"] = {"config": {"from": "configs"}, "flag": {"from": "flags"}}
         d["api"]["unit"] = "backend"
@@ -157,7 +157,7 @@ def test_gr1_17_the_how_and_units_of_each_kind_are_the_spec_s() -> None:
 
 
 @pytest.mark.parametrize("example", ["demo", "platform"])
-def test_gr1_63_watched_paths_gives_the_spec_s_entries(example: str) -> None:
+def test_gr1_63_watched_paths_gives_the_documented_entries(example: str) -> None:
     got = M().watched_paths(mh.mod_map(example))
     assert isinstance(got, tuple) and [mh.plain(w) for w in got] == table(example)["watched_paths"]
     assert [w.name for w in got] == sorted(w.name for w in got)
@@ -198,11 +198,6 @@ def test_gr1_63_every_shared_node_with_a_repo_has_an_entry_under_its_own_name_an
 @gen.examples(120)
 @given(gen.declarations(max_tables=16))
 def test_gr1_16_17_63_the_lists_are_what_the_reference_gives_on_generated_declarations(args: dict[str, Any]) -> None:
-    if not ref.is_plain(args["system"]):
-        def renamed(value: Any) -> Any:      # the agent's table under the system's own name, in every list that names it
-            return ["sys" if v == "the-agent" else v for v in value] if isinstance(value, list) else value
-        args = {**args, "system": "sys", "depends": {("sys" if k == "the-agent" else k): {key: renamed(v) for key, v in body.items()}
-                                                     for k, body in args["depends"].items()}}
     mod = M()
     m = mod.from_setup(**args)
     d = mh.doc(m)

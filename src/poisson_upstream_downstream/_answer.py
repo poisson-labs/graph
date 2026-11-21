@@ -26,7 +26,7 @@ from poisson_upstream.map import InvalidMap, PathTouch, SystemMap
 
 from ._envelope import tally
 from ._git import Git, NoAnswer
-from ._layer import read_checked
+from ._layer import read_file
 from ._objects import (
     LAYER_OBSERVES,
     Answer,
@@ -49,7 +49,6 @@ from ._text import (
     need_utc,
 )
 
-Ask = AskNode | AskFiles | AskWorkingTree | AskPullRequest
 _DEFAULT_BASE = "refs/remotes/origin/HEAD"
 
 
@@ -605,7 +604,6 @@ def _read_pull_request(
     found = _Found(
         touches={repo: paths} if paths else {},
         looked={repo: None},
-        not_looked={},
         base=base,
         head=head,
         merge_bases=tuple(bases),
@@ -759,7 +757,7 @@ def downstream(
                     home_from="agent_repo",
                 )
 
-    run_layer = None if given.layer is None else read_checked(given.layer)
+    run_layer = None if given.layer is None else read_file(given.layer)
 
     known = dict(place.roots)
     if place.home is not None and place.home_root is not None:

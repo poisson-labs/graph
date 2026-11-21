@@ -56,7 +56,7 @@ def test_the_trace_reference_gives_what_each_hand_written_case_states(name: str)
     assert (found.unnamed, found.unversioned, found.no_environment) == (case.unnamed, case.unversioned, case.no_environment)
 
 
-def test_the_trace_reference_s_counts_and_nodes_are_what_the_spec_s_words_give() -> None:
+def test_the_trace_reference_s_counts_and_nodes_are_what_the_rules_give() -> None:
     # One observation of each kind, each counted in one count at most.
     obs = [
         ref2.Obs(at=at(0), service_name=None, environment=None),  # nameless first: unnamed
@@ -187,8 +187,8 @@ def test_the_fake_fails_the_request_it_is_told_to_and_no_other(tmp_path: Path) -
 # --- the reftable fixtures -------------------------------------------------------------------------
 
 
-def test_b4_this_machine_s_git_makes_reftable_repositories(tmp_path: Path) -> None:
-    assert rt.git_version() >= (2, 45), "reftable needs git 2.45 or later"
+def test_reftable_this_machine_s_git_makes_reftable_repositories(tmp_path: Path) -> None:
+    rt.needs_reftable_git()
     assert rt.makes_reftable(tmp_path / "probe")
     assert not (tmp_path / "probe" / ".git" / "logs").exists()
 
@@ -197,7 +197,7 @@ def _logs(path: Path, ref_name: str = og.WATCHED) -> list[og.ref_entry]:
     return rt.entries(path / ".git", ref_name)
 
 
-def test_b4_the_fixture_s_reader_reads_what_git_s_own_trace_shows(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_the_fixture_s_reader_reads_what_git_s_own_trace_shows(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     with rt.reftable_git(monkeypatch):
         r = og.Repo(tmp_path / "r")
         ids = r.commits([Spec({"a": f"{n}\n"}, parent=None if n == 0 else n - 1) for n in range(5)])
@@ -217,7 +217,7 @@ def test_b4_the_fixture_s_reader_reads_what_git_s_own_trace_shows(monkeypatch: p
 
 
 @pytest.mark.parametrize("name", sorted(set(cases.CASES) - {"equal_tips"}))
-def test_b4_each_hand_written_case_made_in_a_reftable_holds_the_log_its_files_twin_holds(
+def test_reftable_each_hand_written_case_made_in_a_reftable_holds_the_log_its_files_twin_holds(
     name: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
@@ -236,7 +236,7 @@ def test_b4_each_hand_written_case_made_in_a_reftable_holds_the_log_its_files_tw
         assert [m.entries for m in table.models()] == [m.entries for m in files.models()]
 
 
-def test_b4_an_entry_whose_two_tips_are_equal_cannot_be_made_in_a_reftable(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_an_entry_whose_two_tips_are_equal_cannot_be_made_in_a_reftable(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     # Why `equal_tips` has no reftable twin: git writes no such entry in either format, and a
     # reftable cannot be edited by hand the way a log file can.
     with rt.reftable_git(monkeypatch):
@@ -248,10 +248,10 @@ def test_b4_an_entry_whose_two_tips_are_equal_cannot_be_made_in_a_reftable(monke
         assert [e[2] for e in r.entries()] == [at(0)]
 
 
-def test_b4_git_s_own_migration_loses_each_entry_s_earlier_commit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    # Why the fixtures never make a reftable by migrating a files-format repository: in this
-    # machine's git, `git refs migrate` writes every entry with no earlier commit. Should a later
-    # git keep them, this test fails and says so; the fixtures need no change either way.
+def test_reftable_git_s_own_migration_keeps_every_entry_and_may_lose_its_earlier_commit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # Why the fixtures never make a reftable by migrating a files-format repository: git 2.48's
+    # `git refs migrate` writes every entry with no earlier commit. A later git keeps them; the
+    # fixtures need no change either way.
     rt.files_only(monkeypatch)
     case = cases.plain(tmp_path)
     r = case.repos[0]
@@ -262,10 +262,11 @@ def test_b4_git_s_own_migration_loses_each_entry_s_earlier_commit(monkeypatch: p
         pytest.skip("this machine's git has no `git refs migrate`")
     after = rt.entries(r.dot_git, og.WATCHED)
     assert [(e[1], e[2]) for e in after] == [(e[1], e[2]) for e in before]
-    assert [e[0] for e in after] == [None, None, None], "git 2.48.1 migrates every entry as a creation"
+    earlier = [e[0] for e in after]
+    assert earlier in ([None, None, None], [e[0] for e in before]), "git 2.48 migrates every entry as a creation; a later git keeps each earlier commit"
 
 
-def test_b4_a_reftable_clone_keeps_a_creation_entry_for_its_remote_branch_and_a_files_one_does_not(
+def test_reftable_a_reftable_clone_keeps_a_creation_entry_for_its_remote_branch_and_a_files_one_does_not(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     def made(root: Path) -> tuple[og.Repo, list[str]]:
@@ -286,7 +287,7 @@ def test_b4_a_reftable_clone_keeps_a_creation_entry_for_its_remote_branch_and_a_
         assert table.entries() == [(None, c0, at(0)), (c0, c1, at(1))] == rt.traced(table.path, og.WATCHED)
 
 
-def test_b4_git_s_rewrite_option_keeps_the_oldest_entry_s_earlier_commit_in_a_reftable(
+def test_reftable_git_s_rewrite_option_keeps_the_oldest_entry_s_earlier_commit_in_a_reftable(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     # In the files format `git reflog expire --rewrite` leaves the oldest entry with no earlier
@@ -301,14 +302,16 @@ def test_b4_git_s_rewrite_option_keeps_the_oldest_entry_s_earlier_commit_in_a_re
         assert r.entries() == [(c0, c1, at(1)), (c1, c2, at(2))] == rt.traced(r.path, og.WATCHED)
 
 
-def test_b4_the_fixtures_make_the_files_format_when_told_to_whatever_git_would_choose(
+def test_reftable_the_fixtures_make_the_files_format_when_told_to_whatever_git_would_choose(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
     r = og.Repo(tmp_path / "r")
     assert not rt.is_reftable(r.path)
-    done = subprocess.run([og.REAL_GIT, "rev-parse", "--show-ref-format"], cwd=r.path, env=og.environment(), capture_output=True, check=False)
-    assert done.stdout.decode().strip() == "files"
+    assert not (r.dot_git / "reftable").exists()
+    if rt.git_version() >= (2, 44):  # the first git that can say which format a repository is in
+        done = subprocess.run([og.REAL_GIT, "rev-parse", "--show-ref-format"], cwd=r.path, env=og.environment(), capture_output=True, check=False)
+        assert done.stdout.decode().strip() == "files"
 
 
 # --- the generated histories hold every case ---------------------------------------------------------

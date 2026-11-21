@@ -18,7 +18,7 @@ from tests import own2_github as gh
 from tests import own2_reference as ref2
 from tests import own_git as og
 from tests import own_reference as ref
-from tests.own2_github import Fault, Ids, deployed, succeeded, success_id
+from tests.own2_github import Ids, deployed, succeeded, success_id
 from tests.own2_helpers import gh_row, model_obs, svc_obs
 from tests.own_git import Spec
 from tests.own_helpers import at, entry, svc
@@ -27,7 +27,6 @@ NAME = "pricing-service"
 SLUG = "acme/pricing-service"
 BOTH = ref.BOTH
 AFTER = frozenset({"after"})
-NONE: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -37,7 +36,6 @@ class GHCase:
     ids: dict[str, str]  # the commits by the names the case uses
     rows: list[ref.Row]  # what GitHubSource must report over the whole of `oh.SINCE` to `oh.UNTIL`
     clones: list[og.Repo] = field(default_factory=list)
-    faults: list[Fault] = field(default_factory=list)
     notes: dict[str, Any] = field(default_factory=dict)
 
     def model(self) -> list[ref2.GitHubRepo]:

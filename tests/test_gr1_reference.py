@@ -2,7 +2,7 @@
 
 `tests/map_reference.py` is the oracle the generated tests compare `poisson_upstream.map` against.
 These tests need no part of `poisson_upstream.map`: they check that the reference gives
-the demo's two printed documents (`demo/spec-12-2.json`, `demo/spec-12-3.json`), every walk, table
+the demo's two printed documents (`demo/printed-map.json`, `demo/printed-walk.json`), every walk, table
 and span batch of the two worked examples, and every further case under `tests/fixtures/map/`; and
 that over generated worlds it keeps what brute-force oracles written in `tests/map_helpers.py` say.
 They pass before the module exists. A test the reference fails here is a fault in the test tree,
@@ -23,7 +23,7 @@ from tests import map_strategies as gen
 
 PLATFORM_WALKS = {c["id"]: c for c in mh.read("platform/walks.json")}
 BAD = mh.read("bad/expect.json")
-B2 = mh.read("b2/expect.json")
+EARLIER_FORM = mh.read("earlier-form/expect.json")
 
 
 WALKS = {f"{example}-{case['id']}": (example, case) for example, case in mh.walk_cases()}
@@ -32,15 +32,15 @@ WALKS = {f"{example}-{case['id']}": (example, case) for example, case in mh.walk
 # --- the demo's two printed documents -----------------------------------------------------------------
 
 
-def test_the_fixture_of_the_demo_s_map_is_the_spec_s_document_with_its_real_id() -> None:
-    printed, frozen = mh.read("demo/spec-12-2.json"), mh.read("demo/map.json")
+def test_the_fixture_of_the_demo_s_map_is_the_printed_document_with_its_real_id() -> None:
+    printed, frozen = mh.read("demo/printed-map.json"), mh.read("demo/map.json")
     assert list(frozen) == list(printed)
     assert {**frozen, "id": printed["id"]} == printed
     assert frozen["id"] == mh.own_id((mh.FIX / "demo/map.json").read_text()) != printed["id"]
 
 
-def test_the_fixture_of_the_demo_s_walk_is_the_spec_s_document_with_its_real_ids() -> None:
-    printed, frozen = mh.read("demo/spec-12-3.json"), mh.read("demo/walk-change-set.json")
+def test_the_fixture_of_the_demo_s_walk_is_the_printed_document_with_its_real_ids() -> None:
+    printed, frozen = mh.read("demo/printed-walk.json"), mh.read("demo/walk-change-set.json")
     assert list(frozen) == list(printed)
     assert {**frozen, "id": printed["id"], "map": printed["map"]} == printed
     assert frozen["map"] == mh.read("demo/map.json")["id"]
@@ -52,10 +52,7 @@ def test_reference_gives_the_demo_s_map_byte_for_byte() -> None:
 
 
 def test_reference_gives_the_demo_s_change_set_walk_byte_for_byte() -> None:
-    printed = mh.read("demo/spec-12-3.json")
-    case = {"door": "changes", "items": printed["input"]["items"], "change_set": printed["input"]["change_set"],
-            "min_runs": printed["min_runs"], "core_changed_at": printed["core_changed_at"]}
-    assert ref.text_of(mh.ref_walk(mh.ref_map("demo"), case)) == (mh.FIX / "demo/walk-change-set.json").read_text()
+    assert ref.text_of(demo_walk(mh.ref_map("demo"))) == (mh.FIX / "demo/walk-change-set.json").read_text()
 
 
 # --- the walks and tables written out by hand ----------------------------------------------------------
@@ -135,7 +132,7 @@ def test_every_refusal_fixture_has_its_expectation_and_the_other_way() -> None:
 
 
 @pytest.mark.parametrize("name", sorted(BAD))
-def test_reference_refuses_every_declaration_the_spec_refuses(name: str) -> None:
+def test_reference_refuses_every_declaration_that_must_be_refused(name: str) -> None:
     with pytest.raises(ref.Refused) as refused:
         ref.from_setup(**mh.args_of(mh.read(f"bad/{name}.toml")))
     for what in ("table", "key"):
@@ -143,12 +140,12 @@ def test_reference_refuses_every_declaration_the_spec_refuses(name: str) -> None
             assert getattr(refused.value, what) == BAD[name][what]
 
 
-@pytest.mark.parametrize("name", sorted(B2))
-def test_reference_loads_every_table_c2_s_frozen_fixtures_hold(name: str) -> None:
-    m = ref.from_setup(**mh.args_of(mh.read(f"b2/{name}"), granted=["cs-agents"]))
-    assert sorted(n["id"] for n in m["nodes"]) == B2[name]["nodes"]
-    assert sorted([e["dependent"], e["dependency"], e["relation"]] for e in m["edges"]) == B2[name]["edges"]
-    assert [[v["node"], v["change_kind"], v["source"]] for v in ref.versioned(m)] == B2[name]["versioned"]
+@pytest.mark.parametrize("name", sorted(EARLIER_FORM))
+def test_reference_loads_every_table_the_earlier_form_fixtures_hold(name: str) -> None:
+    m = ref.from_setup(**mh.args_of(mh.read(f"earlier-form/{name}"), granted=["cs-agents"]))
+    assert sorted(n["id"] for n in m["nodes"]) == EARLIER_FORM[name]["nodes"]
+    assert sorted([e["dependent"], e["dependency"], e["relation"]] for e in m["edges"]) == EARLIER_FORM[name]["edges"]
+    assert [[v["node"], v["change_kind"], v["source"]] for v in ref.versioned(m)] == EARLIER_FORM[name]["versioned"]
 
 
 # --- the public forms and the receipts --------------------------------------------------------------------
@@ -159,13 +156,13 @@ def walk_a(m: dict[str, Any]) -> dict[str, Any]:
 
 
 def demo_walk(m: dict[str, Any]) -> dict[str, Any]:
-    printed = mh.read("demo/spec-12-3.json")
+    printed = mh.read("demo/printed-walk.json")
     return mh.ref_walk(m, {"door": "changes", "items": printed["input"]["items"], "change_set": printed["input"]["change_set"],
                            "min_runs": printed["min_runs"], "core_changed_at": printed["core_changed_at"]})
 
 
 @pytest.mark.parametrize("example", ["demo", "platform"])
-def test_reference_gives_the_public_forms_and_the_receipt_frozen_as_fixtures(example: str) -> None:
+def test_reference_gives_the_public_forms_and_the_receipt_held_as_fixtures(example: str) -> None:
     m = mh.ref_map(example)
     w, suffix = (demo_walk(m), "") if example == "demo" else (walk_a(m), "-a")
     assert ref.text_of(ref.public_map(m)) == (mh.FIX / f"public/{example}-map.json").read_text()
@@ -252,4 +249,6 @@ def test_reference_public_forms_are_idempotent_and_hold_no_dropped_key(world: di
 def test_reference_ends_on_maps_of_up_to_forty_tables_with_cycles(world: dict[str, Any]) -> None:
     m = gen.ref_built(world)
     w = gen.ref_walk(m, world)
-    assert len(w["downstream"]) <= len(m["nodes"])
+    down = mh.closure(m, {c["node"] for c in w["changed"]})
+    assert sorted(d["node"] for d in w["downstream"]) == sorted(down)      # every node of the closure, each once
+    assert w["cycles"] == mh.components(m, down)

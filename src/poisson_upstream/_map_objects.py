@@ -119,11 +119,6 @@ def name_of(text: str) -> str:
     return text if is_identifier(text) else hashed(text)
 
 
-def kind_of(node_id: str) -> str:
-    """The node kind an id begins with."""
-    return node_id.split(":", 1)[0]
-
-
 def pair_allowed(relation: str, dependent_kind: str, dependency_kind: str) -> bool:
     return any(
         relation == rel and dependent_kind in dependents and dependency_kind in dependencies

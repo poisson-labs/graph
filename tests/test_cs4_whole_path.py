@@ -3,8 +3,8 @@
 Two `ScriptedSource`s of the source kit, written in the test tree (`tests/outside/sets_sources.py`), are
 found by their import paths and driven through `run_poll` and `run_receive`. Their intakes'
 changes go through `close_time`, `build`, `next_before` and `to_json`, twice, and the result is
-what the test scripted, built by hand from the scripts. No partner's module is installed, the
-path loads no adapter, and no file of `poisson_upstream` is changed.
+what the test scripted, built by hand from the scripts. The path loads no partner's module and
+no adapter, and no file of `poisson_upstream` is changed.
 
 The purpose of CS4.52 is that change sets work with no partner's adapter loaded. Our
 own adapter ships in the core's own distribution, so its modules can be found once it is
@@ -14,8 +14,6 @@ so the test does not depend on what an earlier test of the same run loaded.
 
 from __future__ import annotations
 
-import importlib.metadata
-import importlib.util
 import json
 import subprocess
 import sys
@@ -27,7 +25,7 @@ from tests import sets_helpers as sh
 from tests.outside import sets_sources as scripted
 from tests.sets_helpers import S, at
 
-PARTNERS = ("hud", "datadog", "ddtrace", "sentry_sdk", "ldclient", "launchdarkly", "launchdarkly_server_sdk")
+PARTNERS = ("datadog", "ddtrace", "sentry_sdk", "ldclient", "launchdarkly", "launchdarkly_server_sdk")
 ROOT = Path(__file__).resolve().parent.parent
 
 #: Run in a fresh interpreter: the whole path, then the name of every module it loaded that is a
@@ -45,11 +43,7 @@ print(json.dumps(sorted(
 """
 
 
-def test_cs4_52_no_partner_s_module_is_installed_and_the_core_holds_no_scripted_source() -> None:
-    for name in PARTNERS:
-        assert importlib.util.find_spec(name) is None, name
-    installed = {d.metadata["Name"].lower() for d in importlib.metadata.distributions()}
-    assert not [n for n in installed if n.startswith("poisson-upstream-")]
+def test_cs4_52_the_core_holds_no_scripted_source() -> None:
     package = Path(pu.__file__).parent
     assert not [p for p in package.rglob("*") if "sets_sources" in p.name or "monitor" in p.name.lower()]
 

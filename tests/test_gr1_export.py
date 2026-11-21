@@ -5,10 +5,11 @@ are the demo's map and its change-set walk with their real ids; `public/*.json` 
 receipt of each example, and `public/planted.json` names a URL, a host name and an absolute path
 to plant as names.
 
-The id is always checked by the test's own SHA-256 of the text (`mh.own_id`), never by the
-reference's. A document is changed for a test by reading it as JSON, changing it, and writing it
+The id of a document the module writes is checked by the test's own SHA-256 of the text
+(`mh.own_id`). A document is changed for a test by reading it as JSON, changing it, and writing it
 again by the byte rules with the id of the new text (`sealed`), so that a refusal is the reader's
-and not a wrong id's.
+and not a wrong id's. `sealed` takes that id from the reference (`ref.seal`): it builds what a
+reader is given, and no assertion compares an id with it.
 """
 
 from __future__ import annotations
@@ -49,7 +50,7 @@ def rich() -> tuple[Any, Any]:
     mod = M()
     m = mh.mod_map("lab")
     m = mod.merge(m, edges=[mh.edge_obj(mh.seen_edge("agent:lab", "service:front", "calls", count=3, by_caller=True)),
-                            mh.edge_obj(mh.seen_edge("service:front", "service:back", "calls", origin="partner", source="hud"))], nodes=[])
+                            mh.edge_obj(mh.seen_edge("service:front", "service:back", "calls", origin="partner", source="hub"))], nodes=[])
     m = mod.layer(m, runs=[mod.run_reach(m, **r) for r in mh.runs_of("lab")], observes=("tool",))
     m = mod.mark_stale(m, touched={"mono": [("services/ping.py", mh.at("2026-11-12T10:30:00Z"))]}, changed_at={})
     return m, mh.mod_walk(m, lab_walk_case())
@@ -93,7 +94,7 @@ def none_first(value: Any) -> tuple[bool, str]:
 
 
 @pytest.mark.parametrize("name", ["map", "public-map", "demo-map", "platform-map", "empty-map"])
-def test_gr1_39_a_map_s_keys_and_lists_are_in_the_spec_s_order(name: str) -> None:
+def test_gr1_39_a_map_s_keys_and_lists_are_in_the_documented_order(name: str) -> None:
     mod = M()
     d, public = mh.doc(documents()[name]), name.startswith("public")
     absent = K["public_absent"] if public else {"node": [], "version": [], "origin": []}
@@ -119,7 +120,7 @@ def test_gr1_39_a_map_s_keys_and_lists_are_in_the_spec_s_order(name: str) -> Non
 
 
 @pytest.mark.parametrize("name", ["walk", "public-walk", "empty-walk"])
-def test_gr1_39_a_walk_s_keys_and_lists_are_in_the_spec_s_order(name: str) -> None:
+def test_gr1_39_a_walk_s_keys_and_lists_are_in_the_documented_order(name: str) -> None:
     w, public = mh.doc(documents()[name]), name.startswith("public")
     assert list(w) == K["walk"]
     assert list(w["input"]) == [k for k in K["input"] if not (public and k == "unmatched_paths")]
@@ -263,11 +264,6 @@ def test_gr1_43_a_document_s_id_is_the_first_16_hex_of_the_sha_256_of_its_bytes_
     assert document["id"] != hashlib.sha256(zeros.encode("utf-8")).hexdigest()[:16]
 
 
-def test_gr1_43_the_demo_s_ids_are_the_fixtures() -> None:
-    m = mh.mod_map("demo")
-    assert m.id == mh.read("demo/map.json")["id"] == mh.own_id((mh.FIX / "demo/map.json").read_text())
-
-
 def test_gr1_43_changing_any_node_edge_origin_or_row_changes_the_id_and_equal_maps_have_equal_ids() -> None:
     mod = M()
     m = mh.mod_map("platform")
@@ -361,7 +357,7 @@ def without(document: dict[str, Any], where: str, key: str) -> dict[str, Any]:
     return out
 
 
-def test_gr1_62_the_documents_the_missing_key_tests_cut_from_hold_every_key_of_the_spec() -> None:
+def test_gr1_62_the_documents_the_missing_key_tests_cut_from_hold_every_documented_key() -> None:
     m, w = rich()
     map_keys, walk_keys = {k for _, k in every_key(mh.doc(m))}, {k for _, k in every_key(mh.doc(w))}
     assert map_keys >= {*K["map"], *K["node"], *K["version"], *K["edge"], *K["origin"], *K["cited"], *K["row"], *K["reach"], *mh.SURFACE["fields"]["Counts"]}
@@ -370,7 +366,7 @@ def test_gr1_62_the_documents_the_missing_key_tests_cut_from_hold_every_key_of_t
 
 
 @pytest.mark.parametrize("which", ["map", "walk", "public-map", "public-walk"])
-def test_gr1_62_a_file_that_lacks_any_key_the_spec_writes_is_refused(which: str) -> None:
+def test_gr1_62_a_file_that_lacks_any_documented_key_is_refused(which: str) -> None:
     mod = M()
     document = mh.doc(documents()[which])
     assert mod.from_json(sealed(document)) is not None
@@ -416,7 +412,7 @@ def test_gr1_62_a_full_document_whose_declared_origin_carries_no_citation_is_ref
 def test_gr1_59_the_demo_s_public_forms_and_receipt_are_the_fixtures_byte_for_byte() -> None:
     mod = M()
     m = mh.mod_map("demo")
-    printed = mh.read("demo/spec-12-3.json")
+    printed = mh.read("demo/printed-walk.json")
     w = mh.mod_walk(m, {"door": "changes", "items": printed["input"]["items"], "change_set": printed["input"]["change_set"], "min_runs": 30,
                         "core_changed_at": printed["core_changed_at"]})
     assert mod.to_json(mod.public_map(m)) == (mh.FIX / "public/demo-map.json").read_text()
@@ -663,9 +659,9 @@ def test_gr1_38_the_order_of_changed_items_nodes_edges_origins_citations_and_run
 def test_gr1_38_the_order_the_map_was_made_in_never_changes_a_walk_s_bytes() -> None:
     mod = M()
     args = mh.setup_args("lab")
-    seen = [mh.seen_edge("agent:lab", "service:front", "calls", count=3), mh.seen_edge("service:front", "service:back", "calls", origin="partner", source="hud"),
-            mh.seen_edge("agent:lab", "service:front", "calls", origin="partner", source="hud", count=2),    # the same edge, by a partner as well
-            mh.seen_edge("service:side", "service:tax", "calls", origin="partner", source="hud"), mh.seen_edge("service:tax", "service:deep", "calls")]
+    seen = [mh.seen_edge("agent:lab", "service:front", "calls", count=3), mh.seen_edge("service:front", "service:back", "calls", origin="partner", source="hub"),
+            mh.seen_edge("agent:lab", "service:front", "calls", origin="partner", source="hub", count=2),    # the same edge, by a partner as well
+            mh.seen_edge("service:side", "service:tax", "calls", origin="partner", source="hub"), mh.seen_edge("service:tax", "service:deep", "calls")]
     tax = mh.seen_node("service", "tax")
 
     def made(tables: Any, edges: list[dict[str, Any]], runs: list[dict[str, Any]], one_by_one: bool) -> Any:

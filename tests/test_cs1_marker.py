@@ -19,7 +19,9 @@ payload.
 from __future__ import annotations
 
 import builtins
+import io
 import logging
+import os
 from pathlib import Path
 from typing import Any
 
@@ -191,7 +193,15 @@ def test_marker_nothing_marked_is_in_the_public_form() -> None:
 
 def test_marker_the_adapter_s_key_is_in_nothing_the_core_holds_about_it() -> None:
     loaded = careless()
-    h.assert_absent(MARKERS, loaded.info, repr(loaded.info))
+    assert loaded.source._token == KEY  # the adapter was built with the key and holds it
+    # Everything the core keeps from the load, other than the adapter's own object.
+    kept = [value for value in vars(loaded).values() if value is not loaded.source]
+    assert loaded.info in kept
+    h.assert_absent(MARKERS, kept, repr(loaded), str(loaded), repr(loaded.info))
+    # A load that fails with the key among its settings says nothing of them.
+    with pytest.raises(pu.InstrumentError) as failed:
+        h.load("NeedsASetting", token=KEY)
+    h.assert_absent(MARKERS, failed.value, failed.value.args, str(failed.value), repr(failed.value))
     intake = h.run_receive(loaded, headers=HEADERS, body=BODY)
     h.assert_absent(MARKERS, intake, repr(intake))
 
@@ -204,14 +214,30 @@ def test_marker_the_module_writes_no_file_prints_nothing_and_logs_nothing(
 ) -> None:
     opened: list[str] = []
     real_open = builtins.open
+    real_path_open = Path.open
+    real_os_open = os.open
+    writing = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC
 
     def watching(file: Any, mode: str = "r", *args: Any, **kwargs: Any) -> Any:
         if any(flag in mode for flag in "wax+"):
             opened.append(f"{file} ({mode})")
         return real_open(file, mode, *args, **kwargs)
 
+    def watching_path(self: Path, mode: str = "r", *args: Any, **kwargs: Any) -> Any:
+        if any(flag in mode for flag in "wax+"):
+            opened.append(f"{self} ({mode})")
+        return real_path_open(self, mode, *args, **kwargs)
+
+    def watching_os(path: Any, flags: int, *args: Any, **kwargs: Any) -> int:
+        if flags & writing:
+            opened.append(f"{path} (flags {flags})")
+        return real_os_open(path, flags, *args, **kwargs)
+
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(builtins, "open", watching)
+    monkeypatch.setattr(io, "open", watching)
+    monkeypatch.setattr(Path, "open", watching_path)
+    monkeypatch.setattr(os, "open", watching_os)
     caplog.set_level(logging.DEBUG)
 
     c = h.change(pinnable=h.BOTH)

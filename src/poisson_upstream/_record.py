@@ -31,7 +31,6 @@ PIN_KINDS: frozenset[str] = frozenset(
 )
 
 MODES: frozenset[str] = frozenset({"poll", "push"})
-DURING: tuple[str, ...] = ("describe", "poll", "receive", "pin", "evidence")
 
 _IDENTIFIER_MAX = 200
 _ZERO = timedelta(0)

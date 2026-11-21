@@ -154,7 +154,8 @@ def test_cs2_40_a_remote_s_name_that_begins_with_a_dash_never_reaches_git_as_an_
         seen, calls = through_a_recording_git(tmp_path, spec, {"repos": [{**registry[0], "fetch": bad}]})
         (result,) = seen["results"]
         assert result["error"] is not None and result["changes"] == [] and result["covered"] is False
-        assert_names_come_last(calls, [bad])
+        assert any("fetch" in call["args"] for call in calls), "the poll got as far as fetching the remote it was given"
+        assert assert_names_come_last(calls, [bad]) > 0
 
 
 @pytest.mark.parametrize("which", ["branch", "setup", "pipeline"])

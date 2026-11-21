@@ -28,7 +28,7 @@ from ._map_objects import (
     name_of,
     pair_allowed,
 )
-from ._map_setup import bare_node
+from ._map_setup import _bare
 from ._record import is_identifier, is_utc
 
 _SEEN = ("trace", "partner")
@@ -269,7 +269,6 @@ def edges_from_spans(
     by_id: dict[tuple[str, str], SpanFacts] = {}
     for span in here:
         by_id.setdefault((span.trace_id, span.span_id), span)
-    here = list(by_id.values())
     name = {key: _usable(span) for key, span in by_id.items()}
     named_children: set[tuple[str, str]] = set()
     for key, span in by_id.items():
@@ -372,7 +371,7 @@ def edges_from_spans(
                     if node_id in new_nodes:
                         continue
                     if text not in holders:
-                        new_nodes[node_id] = bare_node(kind, text, code=False, origin=origin)
+                        new_nodes[node_id] = _bare(kind, text, code=False, origin=origin)
                     else:
                         # a node the batch names gains the batch's origin
                         new_nodes[node_id] = replace(known[node_id], origins=(origin,))
@@ -472,7 +471,7 @@ def layer(m: SystemMap, *, runs: Iterable[RunReach], observes: Sequence[str]) ->
     nodes = list(m.nodes)
     for node_id in sorted({n for run in recorded for n in run.nodes} - known):
         if node_id.startswith("tool:"):
-            nodes.append(bare_node("tool", node_id.split(":", 1)[1], code=False, origin="trace"))
+            nodes.append(_bare("tool", node_id.split(":", 1)[1], code=False, origin="trace"))
     return rebuilt(
         m, nodes=nodes, rows=rows, observes=[k for k in NODE_KINDS if k in kinds]
     )

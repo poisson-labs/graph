@@ -6,6 +6,7 @@ the other tests are run against, are right.
 
 from __future__ import annotations
 
+import subprocess
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -58,8 +59,8 @@ def test_the_fixture_s_commits_hold_the_files_they_were_given_byte_for_byte(tmp_
     assert sorted(p for p in listed if p) == sorted(odd)
     for path, content in odd.items():
         blob = r.git("rev-parse", f"{sha}:{path}")
-        size = int(r.git("cat-file", "-s", blob))
-        assert size == len(content)
+        held = subprocess.run([og.REAL_GIT, "cat-file", "blob", blob], cwd=r.path, env=og.environment(), capture_output=True, check=True)
+        assert held.stdout == content
 
 
 def test_a_dropped_commit_can_no_longer_be_read_and_its_log_entry_stays(tmp_path: Path) -> None:
@@ -85,8 +86,6 @@ def test_a_real_fetch_writes_the_log_entry_the_fixture_s_move_writes(tmp_path: P
 
 
 def test_the_scripted_git_records_each_call_and_does_what_its_mode_says(tmp_path: Path) -> None:
-    import subprocess
-
     r = og.Repo(tmp_path / "r")
     for mode, code in (("pass", 0), ("noisy", 0), ("fail", 128), ("old", 0)):
         log = tmp_path / f"{mode}.log"
@@ -193,7 +192,7 @@ def _examples(n: int) -> settings:
     return settings(max_examples=n, deadline=None, derandomize=True, database=None, suppress_health_check=list(HealthCheck))
 
 
-def test_every_generated_history_builds_and_the_reference_s_answer_holds_the_spec_s_own_claims(tmp_path: Path) -> None:
+def test_every_generated_history_builds_and_the_reference_s_answer_holds_its_own_claims(tmp_path: Path) -> None:
     @_examples(40)
     @given(world=gen.worlds(), lost=st.one_of(st.none(), st.integers(0, 4)))
     def holds(world: gen.World, lost: int | None) -> None:
@@ -230,7 +229,6 @@ def test_every_generated_history_builds_and_the_reference_s_answer_holds_the_spe
                     assert repo.git("rev-parse", "--verify", f"{short_id}^{{commit}}", ok=False) in (long_id, "")
             # Whatever was lost, the reference has an answer for the setup source.
             declared = ref.setup(built.models())
-            assert declared == ref.ordered(declared)
             unreadable = built.models()[0].gone
             lost_movements = {m.id for m in ref.movements(gen.MONO, og.WATCHED, mono.entries()) if m.new in unreadable}
             assert not any(r["id"] in lost_movements for r in declared), "nothing at a movement whose later tip cannot be read"

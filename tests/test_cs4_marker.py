@@ -25,7 +25,6 @@ PROMPT = "MARKED PROMPT 4b2f you are a refunds agent, refund in cents"
 PAYLOAD = '{"MARKED PAYLOAD 9d1e": "card ending 4242"}'
 PATH = "/Users/someone/MARKED-PATH-77aa/customers.csv"
 KEY = "sk-live-MARKEDKEY5c3a9f"
-MARKERS = (PROMPT, PAYLOAD, PATH, KEY)
 SEARCHED = ("MARKED PROMPT 4b2f", "MARKED PAYLOAD 9d1e", "MARKED-PATH-77aa", "MARKEDKEY5c3a9f")
 
 
@@ -41,17 +40,17 @@ def inputs() -> dict[str, Any]:
     line = f"poll failed: {PROMPT} {PAYLOAD} at {PATH} with {KEY}"
     return {
         "changes": [
-            ch("v0", "v1", 5, source="hud", evidence=marked_evidence()),
+            ch("v0", "v1", 5, source="hub", evidence=marked_evidence()),
             ch("v1", "v2", 12, source="git"),
-            approx("c0", "c1", 29, node=sh.PRICING_CONFIG, source="hud", evidence=marked_evidence()),
+            approx("c0", "c1", 29, node=sh.PRICING_CONFIG, source="hub", evidence=marked_evidence()),
         ],
         "before": sh.before_point({PRICING: "v0"}),
         "intakes": [
-            pu.Intake(source="hud", changes=(), refused=(pu.Refused(reason=f"refused {PAYLOAD} {KEY}", invariant="CS1.25"),),
-                      error=pu.InstrumentError(line, source="hud", during="poll"), covered=None),
+            pu.Intake(source="hub", changes=(), refused=(pu.Refused(reason=f"refused {PAYLOAD} {KEY}", invariant="not_taken"),),
+                      error=pu.InstrumentError(line, source="hub", during="poll"), covered=None),
             sh.intake("git", covered=(at(-5), at(20)), refused=[f"bad record from {PATH}: {PROMPT}"]),
         ],
-        "sources": [sh.source_info("hud"), sh.source_info("git")],
+        "sources": [sh.source_info("hub"), sh.source_info("git")],
     }
 
 

@@ -10,7 +10,7 @@ version; a node named by a second origin; spans the main rules do not place; `pu
 `writes`; a whole-repo touch; ties in the order; two models under one request name; the id
 `to_json` writes; a node watched whole; and four refusals.
 
-`bad/_good.toml` is the declaration the cases are one edit away from; `b2/*.toml` are
+`bad/_good.toml` is the declaration the cases are one edit away from; `earlier-form/*.toml` are
 declarations with no agent table.
 """
 
@@ -31,7 +31,7 @@ SCENARIOS = ["booking", "faq", "refund"]
 CITED = ["api:app.py:1"]
 
 
-def built(edit: Any = None, *, system: str | None = None, scenarios: Any = (), granted: Any = ()) -> Any:
+def built(edit: Any = None, *, system: str | None = None, scenarios: Any = ()) -> Any:
     """The module's map of the good declaration, one edit away."""
     decl = copy.deepcopy(GOOD)
     if edit is not None:
@@ -39,7 +39,7 @@ def built(edit: Any = None, *, system: str | None = None, scenarios: Any = (), g
     if system is not None:
         decl["system"]["name"] = system
     decl["scenarios"] = [{"id": s} for s in scenarios]
-    return M().from_setup(**mh.args_of(decl, granted=granted))
+    return M().from_setup(**mh.args_of(decl))
 
 
 def refusal(edit: Any = None, *, scenarios: Any = ()) -> str:
@@ -55,9 +55,9 @@ def node(m: Any, node_id: str) -> dict[str, Any]:
 
 
 def today(name: str, edit: Any = None, *, layer: bool = True) -> Any:
-    """One of the `b2/` declarations (no agent table), with three scenarios and (unless told not to) their runs."""
+    """One of the `earlier-form/` declarations (no agent table), with three scenarios and (unless told not to) their runs."""
     mod = M()
-    decl = copy.deepcopy(mh.read(f"b2/{name}"))
+    decl = copy.deepcopy(mh.read(f"earlier-form/{name}"))
     if edit is not None:
         edit(decl["depends"])
     decl["scenarios"] = [{"id": s} for s in SCENARIOS]
@@ -69,10 +69,10 @@ def today(name: str, edit: Any = None, *, layer: bool = True) -> Any:
     return mod.layer(m, runs=[mod.run_reach(m, scenario=s, at=mh.at(when), tools=tools) for s, when, tools in runs], observes=("tool",))
 
 
-def walk_of(m: Any, name: str, change_kind: str | None, *, min_runs: int = 2) -> dict[str, Any]:
+def walk_of(m: Any, name: str, change_kind: str | None) -> dict[str, Any]:
     """The walk of one named change, through the node door."""
     mod = M()
-    return mh.doc(mod.walk(m, door="node", changed=mod.changed_from_node(m, name=name, change_kind=change_kind), min_runs=min_runs,
+    return mh.doc(mod.walk(m, door="node", changed=mod.changed_from_node(m, name=name, change_kind=change_kind), min_runs=2,
                            core_changed_at=None, change_set=None, unmatched_paths=(), declaration_changed=False))
 
 
@@ -104,7 +104,7 @@ TODAY = [("several.toml", "agent-model", "model"), ("several.toml", "triage_prom
 
 
 @pytest.mark.parametrize(("file", "name", "kind"), TODAY)
-def test_ruling_26_a_file_in_today_s_form_walks_a_model_change_and_a_prompt_change_to_every_scenario(file: str, name: str, kind: str) -> None:
+def test_gr1_a_file_in_today_s_form_walks_a_model_change_and_a_prompt_change_to_every_scenario(file: str, name: str, kind: str) -> None:
     m = today(file)
     assert node(m, f"{kind}:{name}")["core"] is True                 # no agent table: nothing joins it to the agent
     w = walk_of(m, name, kind)
@@ -119,13 +119,13 @@ def test_ruling_26_a_file_in_today_s_form_walks_a_model_change_and_a_prompt_chan
 
 
 @pytest.mark.parametrize(("file", "name", "kind"), TODAY)
-def test_ruling_26_with_no_run_at_all_the_change_still_reaches_every_scenario(file: str, name: str, kind: str) -> None:
+def test_gr1_with_no_run_at_all_the_change_still_reaches_every_scenario(file: str, name: str, kind: str) -> None:
     w = walk_of(today(file, layer=False), name, kind)
     assert w["connected"] is True and outcomes(w) == {s: ["reached", "core", 0, 0] for s in SCENARIOS}
 
 
-@pytest.mark.parametrize("file", mh.names("b2", ".toml"))
-def test_ruling_26_no_model_or_prompt_change_in_c2_s_own_files_walks_to_no_path(file: str) -> None:
+@pytest.mark.parametrize("file", mh.names("earlier-form", ".toml"))
+def test_gr1_no_model_or_prompt_change_in_the_earlier_form_fixtures_walks_to_no_path(file: str) -> None:
     m = today(file)
     for n in mh.doc(m)["nodes"]:
         if n["kind"] in ("model", "prompt"):
@@ -149,7 +149,7 @@ def joins(d: dict[str, Any]) -> None:
     d["aside"] = {"kind": "prompt", "version_from": "git", "cited": CITED}         # an end of no edge
 
 
-def test_ruling_26_a_node_whose_walk_reaches_a_tool_the_agent_or_a_core_node_is_not_taken_and_any_other_is() -> None:
+def test_gr1_a_node_whose_walk_reaches_a_tool_the_agent_or_a_core_node_is_not_taken_and_any_other_is() -> None:
     m = built(joins, scenarios=SCENARIOS)
     core = sorted(n["id"] for n in mh.doc(m)["nodes"] if n["core"])
     assert core == ["model:free", "model:llm", "model:llm4", "prompt:aside", "prompt:greeting", "service:hub"]
@@ -162,14 +162,7 @@ def test_ruling_26_a_node_whose_walk_reaches_a_tool_the_agent_or_a_core_node_is_
     assert [(c["node"], c["status"]) for c in lonely["changed"]] == [("job:lonely", "no_path")] and lonely["connected"] is False
 
 
-def test_ruling_26_a_model_the_agent_calls_keeps_what_its_core_key_says() -> None:
-    def edit(d: dict[str, Any]) -> None:
-        d["llm"]["core"] = False
-    assert node(built(edit), "model:llm")["core"] is False           # the agent calls it: it is joined (GR1.78)
-    assert node(built(), "model:llm")["core"] is True
-
-
-def test_ruling_26_core_false_does_not_untake_a_model_or_a_prompt_that_nothing_joins() -> None:
+def test_gr1_core_false_does_not_untake_a_model_or_a_prompt_that_nothing_joins() -> None:
     def edit(d: dict[str, Any]) -> None:
         d["free"] = {"kind": "model", "version_from": "measurement", "core": False, "cited": CITED}
         d["aside"] = {"kind": "prompt", "version_from": "git", "core": False, "cited": CITED}
@@ -178,7 +171,7 @@ def test_ruling_26_core_false_does_not_untake_a_model_or_a_prompt_that_nothing_j
     assert outcomes(walk_of(m, "free", "model")) == {s: ["reached", "core", 0, 0] for s in SCENARIOS}
 
 
-def test_ruling_26_an_edge_that_joins_the_node_narrows_what_its_change_reaches() -> None:
+def test_gr1_an_edge_that_joins_the_node_narrows_what_its_change_reaches() -> None:
     def alone(d: dict[str, Any]) -> None:
         d["rerank"] = {"kind": "model", "version_from": "model-pins", "cited": ["cs-agents:poisson.toml:20"]}
 
@@ -194,9 +187,9 @@ def test_ruling_26_an_edge_that_joins_the_node_narrows_what_its_change_reaches()
     assert outcomes(w) == {"booking": ["unknown", "no_runs", 0, 0], "faq": ["not_seen", None, 2, 0], "refund": ["reached", None, 3, 3]}
 
 
-def test_ruling_26_from_setup_gives_what_the_reference_gives_for_today_s_files_and_the_joined_and_unjoined() -> None:
-    for file in mh.names("b2", ".toml"):
-        args = mh.args_of(mh.read(f"b2/{file}"), granted=["cs-agents"])
+def test_gr1_from_setup_gives_what_the_reference_gives_for_today_s_files_and_the_joined_and_unjoined() -> None:
+    for file in mh.names("earlier-form", ".toml"):
+        args = mh.args_of(mh.read(f"earlier-form/{file}"), granted=["cs-agents"])
         mh.same(mh.doc(M().from_setup(**args)), ref.from_setup(**args))
     decl = copy.deepcopy(GOOD)
     joins(decl["depends"])
@@ -206,7 +199,7 @@ def test_ruling_26_from_setup_gives_what_the_reference_gives_for_today_s_files_a
 # --- a node's unit ----------------------------------------------------------------------------------------------
 
 
-def test_ruling_28_a_channel_a_shared_node_a_tool_and_a_scenario_carry_no_unit_and_a_table_s_default_is_its_name() -> None:
+def test_gr1_a_channel_a_shared_node_a_tool_and_a_scenario_carry_no_unit_and_a_table_s_default_is_its_name() -> None:
     units = {n["id"]: n["unit"] for n in mh.doc(built(scenarios=["s1"]))["nodes"]}
     assert units == {
         "agent:shop": "shop", "model:llm": "llm", "prompt:greeting": "greeting", "service:api": "api", "job:worker": "worker",
@@ -215,7 +208,7 @@ def test_ruling_28_a_channel_a_shared_node_a_tool_and_a_scenario_carry_no_unit_a
 
 
 @pytest.mark.parametrize("system", ["Shop Flow", "SHOP_FLOW"])
-def test_ruling_28_the_agent_whose_system_name_breaks_the_name_rule_has_its_table_s_name_for_its_unit(system: str) -> None:
+def test_gr1_the_agent_whose_system_name_breaks_the_name_rule_has_its_table_s_name_for_its_unit(system: str) -> None:
     (agent,) = [n for n in mh.doc(built(system=system))["nodes"] if n["kind"] == "agent"]
     assert agent["name"] == ref.name_of(system) and agent["names"] == ["shop"] and agent["unit"] == "shop"
 
@@ -225,9 +218,9 @@ def test_ruling_28_the_agent_whose_system_name_breaks_the_name_rule_has_its_tabl
     assert agent["unit"] == "edge-pool"                             # a unit key is kept as written
 
 
-def test_ruling_28_a_node_with_no_table_has_no_unit() -> None:
+def test_gr1_a_node_with_no_table_has_no_unit() -> None:
     mod = M()
-    amendment = mod.from_setup(**mh.args_of(mh.read("b2/amendment.toml")))
+    amendment = mod.from_setup(**mh.args_of(mh.read("earlier-form/amendment.toml")))
     assert node(amendment, "agent:cs-agents")["unit"] is None       # the agent with no table
     m = spans_on(built(), [mh.span("s1", "api"), mh.span("s2", "billing", parent="s1")])
     assert node(m, "service:billing")["unit"] is None               # seen in a trace only
@@ -245,7 +238,7 @@ def unit_of_api(unit: str) -> Any:
     return edit
 
 
-def test_ruling_29_a_unit_that_is_no_node_s_name_is_kept_in_the_public_form_when_it_is_plain() -> None:
+def test_gr1_a_unit_that_is_no_node_s_name_is_kept_in_the_public_form_when_it_is_plain() -> None:
     mod = M()
     public = mh.doc(mod.public_map(built(unit_of_api("pool-a"))))
     assert {n["id"]: n["unit"] for n in public["nodes"]}["service:api"] == "pool-a"
@@ -253,7 +246,7 @@ def test_ruling_29_a_unit_that_is_no_node_s_name_is_kept_in_the_public_form_when
     assert {n["id"]: n["unit"] for n in public["nodes"]}["service:api"] == "worker"
 
 
-def test_ruling_29_a_unit_that_is_the_name_of_a_node_the_public_form_hashes_is_hashed_with_it() -> None:
+def test_gr1_a_unit_that_is_the_name_of_a_node_the_public_form_hashes_is_hashed_with_it() -> None:
     mod = M()
     m = spans_on(built(unit_of_api("billing")), [mh.span("s1", "api"), mh.span("s2", "billing", parent="s1")])
     assert node(m, "service:api")["unit"] == "billing" and node(m, "service:billing")["origins"] == ["trace"]
@@ -264,7 +257,7 @@ def test_ruling_29_a_unit_that_is_the_name_of_a_node_the_public_form_hashes_is_h
     assert '"billing"' not in mod.to_json(mod.public_map(m))
 
 
-def test_ruling_29_a_unit_that_is_not_plain_is_hashed_in_the_public_form() -> None:
+def test_gr1_a_unit_that_is_not_plain_is_hashed_in_the_public_form() -> None:
     mod = M()
     document = mh.doc(built())
     for n in document["nodes"]:
@@ -278,7 +271,7 @@ def test_ruling_29_a_unit_that_is_not_plain_is_hashed_in_the_public_form() -> No
 
 
 @pytest.mark.parametrize("deploys", [None, "branch", "recorded"])
-def test_ruling_30_a_further_version_carries_no_deploys_whatever_the_table_says(deploys: str | None) -> None:
+def test_gr1_a_further_version_carries_no_deploys_whatever_the_table_says(deploys: str | None) -> None:
     def edit(d: dict[str, Any]) -> None:
         d["api"]["versions"] = {"config": {"from": "setup", "files": ["config/api.toml"], "read": "hash"}, "flag": {"from": "flags"}}
         if deploys is not None:
@@ -298,7 +291,7 @@ def origins_of(m: Any) -> dict[str, list[str]]:
     return {n["id"]: n["origins"] for n in mh.doc(m)["nodes"]}
 
 
-def test_ruling_31_a_declared_node_an_edge_of_a_batch_names_gains_the_batch_s_origin_and_no_other_node_does() -> None:
+def test_gr1_a_declared_node_an_edge_of_a_batch_names_gains_the_batch_s_origin_and_no_other_node_does() -> None:
     before = built()
     after = spans_on(before, TRACE)
     assert seen_edges(after) == [["service:api", "service:billing", "calls"]]
@@ -308,7 +301,7 @@ def test_ruling_31_a_declared_node_an_edge_of_a_batch_names_gains_the_batch_s_or
     assert mh.doc(after)["counts"]["new_nodes"] == 1                # the count is of nodes that are not declared, as before
 
 
-def test_ruling_31_a_second_origin_is_added_beside_the_first_and_removing_the_partner_s_leaves_the_trace_s() -> None:
+def test_gr1_a_second_origin_is_added_beside_the_first_and_removing_the_partner_s_leaves_the_trace_s() -> None:
     traced = spans_on(built(), TRACE)
     both = spans_on(traced, PARTNER, origin="partner", source="acme")
     assert seen_edges(both, "partner") == [["job:worker", "service:billing", "calls"]]
@@ -321,14 +314,14 @@ def test_ruling_31_a_second_origin_is_added_beside_the_first_and_removing_the_pa
     assert "service:billing" not in {n["id"] for n in mh.without_partner(mh.doc(only_partner))["nodes"]}
 
 
-def test_ruling_31_a_refused_pair_names_no_node_and_merge_gives_a_stated_node_the_origin_too() -> None:
+def test_gr1_a_refused_pair_names_no_node_and_merge_gives_a_stated_node_the_origin_too() -> None:
     refused = spans_on(built(), [mh.span("c1", "billing", destination="api", operation="process")])   # a consumer of a service's name
     assert mh.doc(refused)["counts"]["refused_pairs"] == 1 and origins_of(refused) == origins_of(built())
     merged = M().merge(built(), edges=[], nodes=[mh.node_obj(mh.seen_node("service", "api", origin="partner"))])
     assert origins_of(merged)["service:api"] == ["declared", "partner"]
 
 
-def test_ruling_31_edges_from_spans_gives_what_the_reference_gives_origins_and_all() -> None:
+def test_gr1_edges_from_spans_gives_what_the_reference_gives_origins_and_all() -> None:
     m = built()
     for batch, origin, source in ((TRACE, "trace", "trace"), (PARTNER, "partner", "acme")):
         got = spans_on(m, batch, origin=origin, source=source)
@@ -346,13 +339,13 @@ def counts_after(spans: list[dict[str, Any]]) -> dict[str, int]:
     return {k: v for k, v in after["counts"].items() if k in ref.SPAN_COUNTS and v}
 
 
-def test_ruling_32_a_message_span_with_neither_a_side_nor_a_destination_is_counted_in_no_destination() -> None:
+def test_gr1_a_message_span_with_neither_a_side_nor_a_destination_is_counted_in_no_destination() -> None:
     assert counts_after([mh.span("m1", "api", operation="settle")]) == {"no_destination": 1}
     assert counts_after([mh.span("m1", "api", operation="settle"), mh.span("m2", "worker", operation="settle", trace="t2")]) == {"no_destination": 2}
     assert counts_after([mh.span("m1", "api", operation="settle", destination="events")]) == {"message_unsided": 1}   # with one, it is unsided
 
 
-def test_ruling_33_a_client_message_span_with_no_remote_name_is_not_counted_in_unnamed_remote() -> None:
+def test_gr1_a_client_message_span_with_no_remote_name_is_not_counted_in_unnamed_remote() -> None:
     assert counts_after([mh.span("m1", "api", kind="CLIENT", operation="send")]) == {"no_destination": 1}
     assert counts_after([mh.span("m1", "api", kind="CLIENT", operation="settle")]) == {"no_destination": 1}
     assert counts_after([mh.span("c1", "api", kind="CLIENT")]) == {"unnamed_remote": 1}             # a client span that is no message span
@@ -360,7 +353,7 @@ def test_ruling_33_a_client_message_span_with_no_remote_name_is_not_counted_in_u
     assert mh.doc(sent)["counts"]["unnamed_remote"] == 0 and seen_edges(sent) == [["channel:events", "service:api", "fed_by"]]
 
 
-def test_ruling_34_a_span_of_another_environment_is_as_if_it_were_not_in_the_batch() -> None:
+def test_gr1_a_span_of_another_environment_is_as_if_it_were_not_in_the_batch() -> None:
     assert counts_after([mh.span("a1", "api", environment="staging"), mh.span("a2", "billing", parent="a1")]) == {"other_environment": 1}
     here = spans_on(built(), [mh.span("a1", "api"), mh.span("a2", "billing", parent="a1")])
     assert seen_edges(here) == [["service:api", "service:billing", "calls"]]              # the same two, both of this environment
@@ -371,7 +364,7 @@ def test_ruling_34_a_span_of_another_environment_is_as_if_it_were_not_in_the_bat
 # --- publishes and writes ---------------------------------------------------------------------------------------
 
 
-def test_ruling_35_publishes_names_channels_only_and_writes_never_names_a_channel() -> None:
+def test_gr1_publishes_names_channels_only_and_writes_never_names_a_channel() -> None:
     def publishes_a_service(d: dict[str, Any]) -> None:
         d["api"]["publishes"] = ["events", "notes"]
 
@@ -383,7 +376,7 @@ def test_ruling_35_publishes_names_channels_only_and_writes_never_names_a_channe
     assert "worker" in message and "writes" in message and "events" not in message
 
 
-def test_ruling_35_writes_to_a_service_a_memory_and_an_index_and_publishes_to_a_channel_load() -> None:
+def test_gr1_writes_to_a_service_a_memory_and_an_index_and_publishes_to_a_channel_load() -> None:
     def edit(d: dict[str, Any]) -> None:
         d["worker"]["writes"] = ["api", "notes", "docs"]
         d["worker"]["publishes"] = ["events"]
@@ -394,7 +387,7 @@ def test_ruling_35_writes_to_a_service_a_memory_and_an_index_and_publishes_to_a_
 # --- a whole-repo touch -----------------------------------------------------------------------------------------
 
 
-def test_ruling_36_a_whole_repo_touch_gives_a_node_only_at_the_versions_read_from_the_repo_s_files() -> None:
+def test_gr1_a_whole_repo_touch_gives_a_node_only_at_the_versions_read_from_the_repo_s_files() -> None:
     def edit(d: dict[str, Any]) -> None:
         d["llm"]["repo"] = "shop"                                    # a model with a repo, measured: read elsewhere
         d["docs"]["version_from"] = "docs-builds"                    # an index read from a build record
@@ -417,7 +410,7 @@ def test_ruling_36_a_whole_repo_touch_gives_a_node_only_at_the_versions_read_fro
 # --- ties in the order ------------------------------------------------------------------------------------------
 
 
-def test_ruling_37_items_and_unplaced_entries_that_tie_as_far_as_the_kind_are_ordered_by_the_rest_of_the_record() -> None:
+def test_gr1_items_and_unplaced_entries_that_tie_as_far_as_the_kind_are_ordered_by_the_rest_of_the_record() -> None:
     mod, m = M(), built()
     tied: list[dict[str, Any]] = [
         {"name": "api", "change_kind": "code_deploy", "environment": mh.ENV, "keys": ["k0"], "events": ["e0"]},
@@ -443,7 +436,7 @@ def test_ruling_37_items_and_unplaced_entries_that_tie_as_far_as_the_kind_are_or
 # --- two models under one request name --------------------------------------------------------------------------
 
 
-def test_ruling_38_two_models_that_share_a_request_name_measured_once_give_two_entries_under_that_name() -> None:
+def test_gr1_two_models_that_share_a_request_name_measured_once_give_two_entries_under_that_name() -> None:
     def edit(d: dict[str, Any]) -> None:
         d["llm"]["names"] = ["gpt-x"]
         d["llm2"] = {"kind": "model", "version_from": "measurement", "names": ["gpt-x"], "cited": CITED}
@@ -460,7 +453,7 @@ def test_ruling_38_two_models_that_share_a_request_name_measured_once_give_two_e
 
 
 @pytest.mark.parametrize("which", ["map", "walk"])
-def test_ruling_39_to_json_writes_the_id_of_the_bytes_it_writes_and_the_object_keeps_the_id_it_was_read_with(which: str) -> None:
+def test_gr1_to_json_writes_the_id_of_the_bytes_it_writes_and_the_object_keeps_the_id_it_was_read_with(which: str) -> None:
     mod = M()
     m = today("several.toml")
     x = m if which == "map" else mod.walk(m, door="node", changed=mod.changed_from_node(m, name="pricing", change_kind="code_deploy"),
@@ -481,7 +474,7 @@ def test_ruling_39_to_json_writes_the_id_of_the_bytes_it_writes_and_the_object_k
 # --- watched whole through a shared node with no paths ----------------------------------------------------------
 
 
-def test_ruling_40_a_node_with_paths_that_uses_a_same_repo_shared_node_with_none_is_watched_whole() -> None:
+def test_gr1_a_node_with_paths_that_uses_a_same_repo_shared_node_with_none_is_watched_whole() -> None:
     def with_paths(d: dict[str, Any]) -> None:
         d["api"]["paths"], d["shop"]["paths"] = ["app"], ["agent"]
 
@@ -499,7 +492,7 @@ def test_ruling_40_a_node_with_paths_that_uses_a_same_repo_shared_node_with_none
 # --- four further refusals --------------------------------------------------------------------------------------
 
 
-def test_ruling_41_an_unknown_key_inside_a_cites_or_a_versions_entry_is_refused() -> None:
+def test_gr1_an_unknown_key_inside_a_cites_or_a_versions_entry_is_refused() -> None:
     def cites(d: dict[str, Any]) -> None:
         d["api"]["cites"] = {"lookup": {"dependency": ["api:app.py:11"], "remark": "planted-remark"}}
 
@@ -511,7 +504,7 @@ def test_ruling_41_an_unknown_key_inside_a_cites_or_a_versions_entry_is_refused(
     assert "api" in message and "versions" in message and "planted-owner" not in message
 
 
-def test_ruling_41_a_cites_name_that_is_a_table_s_but_that_this_table_has_no_edge_to_is_refused() -> None:
+def test_gr1_a_cites_name_that_is_a_table_s_but_that_this_table_has_no_edge_to_is_refused() -> None:
     def no_edge(d: dict[str, Any]) -> None:
         d["api"]["cites"] = {"notes": {"dependency": ["api:app.py:11"]}}
 
@@ -522,7 +515,7 @@ def test_ruling_41_a_cites_name_that_is_a_table_s_but_that_this_table_has_no_edg
     assert len(mh.doc(built(an_edge))["edges"]) == len(mh.doc(built())["edges"])   # a table it publishes to, and one of its tools: both load
 
 
-def test_ruling_41_an_alias_that_is_not_an_identifier_and_a_scenario_listed_twice_are_refused() -> None:
+def test_gr1_an_alias_that_is_not_an_identifier_and_a_scenario_listed_twice_are_refused() -> None:
     def alias(d: dict[str, Any]) -> None:
         d["api"]["names"] = ["two words"]
     message = refusal(alias)

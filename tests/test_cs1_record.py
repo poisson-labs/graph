@@ -32,7 +32,7 @@ POSITIONAL = {
         "acme", frozenset({"code_deploy"}), frozenset({"poll"}), "exact", False, False
     ),
     "Intake": lambda: pu.Intake("acme", (), (), None, None),
-    "Refused": lambda: pu.Refused("the kind is not one this source declared", "CS1.25"),
+    "Refused": lambda: pu.Refused("the kind is not one this source declared", "not_taken"),
 }
 
 
@@ -59,13 +59,13 @@ def one_of(name: str) -> Any:
     if name == "Intake":
         return pu.Intake(source="acme", changes=(), refused=(), error=None, covered=None)
     if name == "Refused":
-        return pu.Refused(reason="the kind is not one this source declared", invariant="CS1.25")
+        return pu.Refused(reason="the kind is not one this source declared", invariant="not_taken")
     if name == "LoadedSource":
         return h.load("PollOnly")
     if name == "Joined":
         return pu.join([h.change()])
     if name == "Conflict":
-        joined = pu.join([h.change(source="git", before="aaa"), h.change(source="hud", before="bbb")])
+        joined = pu.join([h.change(source="git", before="aaa"), h.change(source="hub", before="bbb")])
         return joined.conflicts[0]
     if name == "Report":
         return h.kit().check_source(h.load("PollOnly"), window=(h.at(-10), h.at(10)))
@@ -128,7 +128,7 @@ def test_cs1_02_a_change_is_hashable_with_evidence_and_several_sightings() -> No
             pinnable=h.BOTH,
             sightings=(
                 h.sighting(source="git", id="push-1"),
-                h.sighting(source="hud", id="dep-1", when=h.at(1), precision="minute", evidence=evidence),
+                h.sighting(source="hub", id="dep-1", when=h.at(1), precision="minute", evidence=evidence),
             ),
         )
 
@@ -367,12 +367,12 @@ def test_cs1_09_sightings_are_held_as_a_tuple_of_sightings() -> None:
 
 def test_cs1_09_two_sightings_sharing_source_and_id_are_refused() -> None:
     with pytest.raises(pu.InvalidChange):
-        h.change(sightings=(h.sighting(source="hud", id="d1"), h.sighting(source="hud", id="d1", when=h.at(1))))
+        h.change(sightings=(h.sighting(source="hub", id="d1"), h.sighting(source="hub", id="d1", when=h.at(1))))
 
 
 def test_cs1_09_sightings_sharing_only_source_or_only_id_build() -> None:
-    same_source = h.change(sightings=(h.sighting(source="hud", id="d1"), h.sighting(source="hud", id="d2")))
-    same_id = h.change(sightings=(h.sighting(source="git", id="evt-7"), h.sighting(source="hud", id="evt-7")))
+    same_source = h.change(sightings=(h.sighting(source="hub", id="d1"), h.sighting(source="hub", id="d2")))
+    same_id = h.change(sightings=(h.sighting(source="git", id="evt-7"), h.sighting(source="hub", id="evt-7")))
     assert len(same_source.sightings) == 2
     assert len(same_id.sightings) == 2
 
@@ -490,7 +490,7 @@ def test_cs1_11_what_detail_returns_cannot_change_the_object() -> None:
 # --- CS1.12 -------------------------------------------------------------------------------
 
 
-def test_cs1_12_sides_and_pin_kinds_are_the_spec_s() -> None:
+def test_cs1_12_sides_and_pin_kinds_are_the_documented_ones() -> None:
     assert pu.SIDES == ("before", "after")
     assert isinstance(pu.PIN_KINDS, frozenset)
     assert pu.PIN_KINDS == frozenset({"image", "commit", "snapshot", "variant", "hash", "recording"})
@@ -573,16 +573,16 @@ def test_cs1_13_the_key_cannot_be_set() -> None:
 
 
 def test_cs1_14_a_change_with_one_sighting_reads_its_time_precision_and_source() -> None:
-    c = h.change(source="hud", when=h.at(3), precision="minute")
+    c = h.change(source="hub", when=h.at(3), precision="minute")
     assert c.effective_at == h.at(3)
     assert c.precision == "minute"
-    assert c.sources == ("hud",)
+    assert c.sources == ("hub",)
 
 
 def test_cs1_14_the_best_sighting_gives_the_time_and_precision_however_they_were_given() -> None:
     late_exact = h.sighting(source="otel", id="x1", when=h.at(9), precision="exact")
     early_exact = h.sighting(source="git", id="push-1", when=h.at(5), precision="exact")
-    early_minute = h.sighting(source="hud", id="dep-1", when=h.at(1), precision="minute")
+    early_minute = h.sighting(source="hub", id="dep-1", when=h.at(1), precision="minute")
     earliest_rough = h.sighting(source="git", id="older", when=h.at(-30), precision="approximate")
     given_out_of_order = (earliest_rough, early_minute, late_exact, early_exact)
 
@@ -591,20 +591,20 @@ def test_cs1_14_the_best_sighting_gives_the_time_and_precision_however_they_were
     assert c.sightings == (early_exact, late_exact, early_minute, earliest_rough)
     assert c.effective_at == h.at(5)
     assert c.precision == "exact"
-    assert c.sources == ("git", "otel", "hud")
+    assert c.sources == ("git", "otel", "hub")
     assert c == h.change(sightings=tuple(reversed(given_out_of_order)))
 
 
 def test_cs1_14_ties_on_precision_and_time_fall_to_source_then_id() -> None:
-    a = h.sighting(source="hud", id="b")
+    a = h.sighting(source="hub", id="b")
     b = h.sighting(source="git", id="z")
-    c = h.sighting(source="hud", id="a")
+    c = h.sighting(source="hub", id="a")
     assert h.change(sightings=(a, b, c)).sightings == (b, c, a)
-    assert h.change(sightings=(a, b, c)).sources == ("git", "hud")
+    assert h.change(sightings=(a, b, c)).sources == ("git", "hub")
 
 
 @given(sightings=gen.distinct_sightings())
-def test_cs1_14_sightings_are_always_in_the_order_of_7_4(sightings: Any) -> None:
+def test_cs1_14_sightings_are_always_in_their_documented_order(sightings: Any) -> None:
     c = h.change(sightings=tuple(sightings))
     ordered = tuple(sorted(sightings, key=h.sighting_order))
     assert c.sightings == ordered

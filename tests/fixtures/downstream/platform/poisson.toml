@@ -8,11 +8,11 @@ id = "support-flow"
 [depends.support-flow]
 kind = "agent"
 repo = "platform"
-paths = ["services/flow"]              # new: repo-relative; the node's own code
+paths = ["services/flow"]              # repo-relative; the node's own code
 version_from = "pipeline"
 deploys = "recorded"
-uses = ["platform-lock"]               # new: built together with this shared node
-reads = ["session-store"]              # new
+uses = ["platform-lock"]               # built together with this shared node
+reads = ["session-store"]
 cited = ["platform:services/flow/main.py:8"]
 
 [depends.tools-svc]
@@ -21,7 +21,7 @@ repo = "platform"
 paths = ["services/tools"]
 tools = ["refund_quote"]
 calls = ["rates"]
-publishes = ["refund-events"]          # new: makes refund-events fed_by tools-svc
+publishes = ["refund-events"]          # makes refund-events fed_by tools-svc
 uses = ["common", "platform-lock"]
 version_from = "pipeline"
 deploys = "recorded"
@@ -47,28 +47,28 @@ version_from = "pipeline"
 deploys = "recorded"
 cited = ["platform:services/rates/routes.py:9"]   # serves no tool of the agent's: called by tools-svc
 
-[depends.rates.versions.config]        # new: a second version on the same node
+[depends.rates.versions.config]        # a second version on the same node
 from = "setup"
 files = ["services/rates/config/rounding.toml"]
 read = "hash"
 
 [depends.refund-events]
-kind = "channel"                       # new kind
+kind = "channel"
 cited = ["platform:services/tools/events.py:30"]
 
 [depends.ledger-worker]
 kind = "service"
 repo = "platform"
 paths = ["workers/ledger"]
-consumes = ["refund-events"]           # new
-writes = ["orders"]                    # new: makes orders fed_by ledger-worker
+consumes = ["refund-events"]
+writes = ["orders"]                    # makes orders fed_by ledger-worker
 uses = ["platform-lock"]
 version_from = "pipeline"
 deploys = "recorded"
 cited = ["platform:workers/ledger/main.py:12"]
 
 [depends.rates-sync]
-kind = "job"                           # new kind
+kind = "job"
 repo = "platform"
 paths = ["jobs/rates_sync"]
 writes = ["rates"]
@@ -80,7 +80,7 @@ cited = ["platform:jobs/rates_sync/run.py:5"]
 kind = "service"
 repo = "orders-service"
 tools = ["order_status"]
-uses_release = ["auth-lib"]            # new: an exact pin in its own lockfile
+uses_release = ["auth-lib"]            # an exact pin in its own lockfile
 version_from = "github"
 deploys = "recorded"
 cited = ["orders-service:app/routes.py:17"]
@@ -92,13 +92,13 @@ dependent = ["orders-service:uv.lock:311"]   # the line that pins; orders has no
 kind = "memory"
 repo = "platform"
 version_from = "setup"
-files = ["config/session-store.toml"]  # new beside version_from = "setup"
+files = ["config/session-store.toml"]  # used beside version_from = "setup"
 read = "hash"
 cited = ["platform:services/flow/memory.py:14"]
 
 [depends.common]
-kind = "shared"                        # new kind
-form = "path"                          # new: path | lockfile | submodule | library
+kind = "shared"
+form = "path"                          # path | lockfile | submodule | library
 repo = "platform"
 paths = ["libs/common"]
 cited = ["platform:services/tools/pyproject.toml:12", "platform:services/rates/pyproject.toml:11"]

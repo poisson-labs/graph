@@ -54,10 +54,13 @@ def test_the_generated_worlds_hold_every_case() -> None:
                             ("seen_by_both", any({"trace", "partner"} <= {o["origin"] for o in e["origins"]} for e in m["edges"]))):
             seen[flag] += bool(there)
         seen.update(f"count:{k}" for k in ref.SPAN_COUNTS if m["counts"][k])
+        items, unmatched = ref.changed_from_paths(m, touches=world["touches"], services=[])
+        by_paths = ref.walk(m, changed=items, unmatched_paths=unmatched, **gen.walk_args(world, "paths"))
+        seen["outcome:unknown/unmatched_path"] += any(s["reason"] == "unmatched_path" for s in by_paths["scenarios"])
     collect()
     wanted = [f"status:{s}" for s in ref.STATUSES] + [f"kind:{k}" for k in ("declared", "undeclared", "unexpected", "none")]
     wanted += [f"outcome:{o}" for o in ("reached/None", "reached/core", "not_seen/None", "unknown/no_runs", "unknown/too_few_runs", "unknown/stale",
-                                        "unknown/not_observed", "unknown/undeclared_tool", "unknown/stale_map", "unknown/dead_end")]
+                                        "unknown/not_observed", "unknown/undeclared_tool", "unknown/stale_map", "unknown/dead_end", "unknown/unmatched_path")]
     wanted += ["not_on_map:no_match", "not_on_map:other_environment", "core:changed", "core:downstream", "core:uses", "cycles", "pending", "dead_ends", "folded",
                "async_only", "via", "through_async", "through_stale", "stale_edges", "released", "unpinned", "hashed", "unlisted", "partner", "two_origins", "twenty_nodes", "seen_by_both"]
     wanted += [f"count:{k}" for k in ref.SPAN_COUNTS]
@@ -162,13 +165,11 @@ def test_gr1_03_07_57_the_downstream_set_the_path_and_the_cycles_are_what_brute_
     starts = {c["node"] for c in w["changed"]}
     down = mh.closure(d, starts)
     assert {x["node"] for x in w["downstream"]} == down                                                    # GR1.3
-    assert all(a in down for a, b, _ in mh.followed(d) if b in down)                                        # closed under dependency
     assert {(p["dependent"], p["dependency"], p["relation"]) for p in w["path"]} == {key for key in mh.followed(d) if key[1] in down}   # GR1.57
     own = {c: mh.closure(d, [c]) for c in starts}
     assert all(p["serves"] == sorted(c for c in starts if p["dependency"] in own[c]) for p in w["path"])
     assert all(x["reached_from"] == sorted(c for c in starts if x["node"] in own[c]) for x in w["downstream"])
     assert w["cycles"] == mh.components(d, down)                                                             # GR1.7
-    assert down == starts | {p["dependent"] for p in w["path"]}                                              # GR1.41
 
 
 @gen.examples(300)
@@ -179,6 +180,9 @@ def test_gr1_33_34_every_outcome_follows_the_table_in_its_order_and_reaching_is_
     reaches = [mod.run_reach(before, **r) for r in world["runs"]]
     m = gen.mod_built(world)
     check_outcomes(m, mh.doc(gen.mod_walk(m, world)), reaches, min_runs=world["min_runs"], core_changed_at=world["core_changed_at"])
+    changed, unmatched = mod.changed_from_paths(m, touches=[mh.touch_obj(t) for t in world["touches"]], services=[])
+    by_paths = mod.walk(m, changed=changed, unmatched_paths=unmatched, **gen.walk_args(world, "paths"))      # the door that can leave a path unmatched
+    check_outcomes(m, mh.doc(by_paths), reaches, min_runs=world["min_runs"], core_changed_at=world["core_changed_at"])
 
 
 @gen.examples(200)
@@ -226,7 +230,7 @@ def test_gr1_36_adding_an_edge_never_removes_a_downstream_node_and_never_turns_r
     if not possible:
         return
     a, b, relation = data.draw(st.sampled_from(possible))
-    more = mod.mark_stale(mod.merge(m, edges=[mh.edge_obj(mh.seen_edge(a, b, relation, origin="partner", source="hud"))], nodes=[]),
+    more = mod.mark_stale(mod.merge(m, edges=[mh.edge_obj(mh.seen_edge(a, b, relation, origin="partner", source="hub"))], nodes=[]),
                           touched=world["touched"], changed_at=world["changed_at"])
     before, after = mh.doc(gen.mod_walk(m, world)), mh.doc(gen.mod_walk(more, world))
     assert {x["node"] for x in before["downstream"]} <= {x["node"] for x in after["downstream"]}

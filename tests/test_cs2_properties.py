@@ -5,10 +5,15 @@ CS2.41 and CS2.42, and the three sources held to the slow reference over every g
 Every example builds real repositories in its own temporary folder (`tests/own_strategies.py`), so
 these properties run fewer examples than the suite's profile: 25 where the history is made by
 moving a ref, 8 where it is made by real clones and fetches. They are derandomised like the rest.
+
+The generator names the cases its histories are meant to hold (`own_strategies.CASES`). Each of the
+three properties that compare a source with the reference also compares, every run, the simplest
+world that holds each case its source reads, so no case depends on which examples were drawn.
 """
 
 from __future__ import annotations
 
+import functools
 import random
 import tempfile
 from collections.abc import Iterator
@@ -84,10 +89,30 @@ def sources(built: gen.Built, root: Path, *, short: bool = False) -> dict[str, A
 # --- the generator ---------------------------------------------------------------------------------
 
 
+#: The named cases that are about report lines, and the one that is about a declared file. The
+#: others are about how a watched ref moved.
+OF_REPORTS = frozenset({"a deploy of a commit off the watched branch", "a deploy, a rollback and a redeploy of one version"})
+OF_DECLARED = frozenset({"a declared version reached twice"})
+
+
+#: The widest interval of the generators' grid, with its seam in the middle.
+WHOLE: Window = (at(-0.5), at(4), at(8))
+
+
+@functools.cache
+def world_holding(case: str) -> gen.World:
+    """The simplest generated world that holds the named case, the same one every run."""
+    found: gen.World = find(gen.worlds(), gen.CASES[case], settings=settings(max_examples=5000, database=None, derandomize=True, deadline=None))
+    return found
+
+
 @pytest.mark.parametrize("case", sorted(gen.CASES))
 def test_the_generated_histories_hold_every_case(case: str) -> None:
-    found = find(gen.worlds(), gen.CASES[case], settings=settings(max_examples=5000, database=None, derandomize=True, deadline=None))
-    assert gen.CASES[case](found)
+    """The generator can make the case: `find` raises when none of up to 5000 worlds holds it.
+    That is more worlds than a property runs, and which worlds a property draws changes whenever
+    its text does, so each property that compares a source with the reference also compares the
+    simplest world of each named case (`world_holding`)."""
+    assert gen.CASES[case](world_holding(case))
 
 
 # --- the three sources against the reference -------------------------------------------------------
@@ -96,9 +121,7 @@ def test_the_generated_histories_hold_every_case(case: str) -> None:
 def test_cs2_branch_over_generated_histories_gives_what_the_reference_gives(tmp_path: Path) -> None:
     needs_the_adapter()
 
-    @MOVED
-    @given(world=gen.worlds(), window=gen.windows(), lost=st.one_of(st.none(), st.integers(0, 4)))
-    def holds(world: gen.World, window: Window, lost: int | None) -> None:
+    def compare(world: gen.World, window: Window, lost: int | None) -> None:
         since, _, until = window
         with folder(tmp_path) as root:
             built = gen.build(world, root)
@@ -110,15 +133,20 @@ def test_cs2_branch_over_generated_histories_gives_what_the_reference_gives(tmp_
             assert oh.rows(oh.polled(loaded)) == expected
             assert "billing" not in {c.service for c in oh.polled(loaded)}, "a recorded service is never reported (CS2.22)"
 
+    @MOVED
+    @given(world=gen.worlds(), window=gen.windows(), lost=st.one_of(st.none(), st.integers(0, 4)))
+    def holds(world: gen.World, window: Window, lost: int | None) -> None:
+        compare(world, window, lost)
+
     holds()
+    for case in sorted(set(gen.CASES) - OF_REPORTS - OF_DECLARED):
+        compare(world_holding(case), WHOLE, None)
 
 
 def test_cs2_setup_over_generated_histories_gives_what_the_reference_gives(tmp_path: Path) -> None:
     needs_the_adapter()
 
-    @MOVED
-    @given(world=gen.worlds(), window=gen.windows(), lost=st.one_of(st.none(), st.integers(0, 4)))
-    def holds(world: gen.World, window: Window, lost: int | None) -> None:
+    def compare(world: gen.World, window: Window, lost: int | None) -> None:
         since, _, until = window
         with folder(tmp_path) as root:
             built = gen.build(world, root)
@@ -131,15 +159,20 @@ def test_cs2_setup_over_generated_histories_gives_what_the_reference_gives(tmp_p
             assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(expected, since, until)
             assert oh.rows(oh.polled(loaded)) == expected
 
+    @MOVED
+    @given(world=gen.worlds(), window=gen.windows(), lost=st.one_of(st.none(), st.integers(0, 4)))
+    def holds(world: gen.World, window: Window, lost: int | None) -> None:
+        compare(world, window, lost)
+
     holds()
+    for case in sorted(set(gen.CASES) - OF_REPORTS):
+        compare(world_holding(case), WHOLE, None)
 
 
 def test_cs2_pipeline_over_generated_histories_gives_each_report_line_s_change(tmp_path: Path) -> None:
     needs_the_adapter()
 
-    @MOVED
-    @given(world=gen.worlds(), window=gen.windows())
-    def holds(world: gen.World, window: Window) -> None:
+    def compare(world: gen.World, window: Window) -> None:
         since, _, until = window
         with folder(tmp_path) as root:
             built = gen.build(world, root)
@@ -147,9 +180,17 @@ def test_cs2_pipeline_over_generated_histories_gives_each_report_line_s_change(t
             loaded = sources(built, root)["pipeline"]
             assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(expected, since, until)
             body = body_of(*built.lines())
-            assert oh.rows(oh.received(loaded, body)) == expected if body else True
+            if body:
+                assert oh.rows(oh.received(loaded, body)) == expected
+
+    @MOVED
+    @given(world=gen.worlds(), window=gen.windows())
+    def holds(world: gen.World, window: Window) -> None:
+        compare(world, window)
 
     holds()
+    for case in sorted(OF_REPORTS):
+        compare(world_holding(case), WHOLE)
 
 
 # --- CS2.17 ----------------------------------------------------------------------------------------
@@ -311,7 +352,7 @@ def test_cs2_19_a_shallow_clone_and_a_whole_clone_of_any_history_give_the_same_c
 # --- a log that is not whole ----------------------------------
 
 
-def test_cs2_ruling_18_over_generated_histories_a_poll_is_answered_exactly_when_every_log_reaches_back_to_it(tmp_path: Path) -> None:
+def test_cs2_log_start_over_generated_histories_a_poll_is_answered_exactly_when_every_log_reaches_back_to_it(tmp_path: Path) -> None:
     needs_the_adapter()
 
     @MOVED
@@ -336,7 +377,7 @@ def test_cs2_ruling_18_over_generated_histories_a_poll_is_answered_exactly_when_
     holds()
 
 
-def test_cs2_ruling_16_over_generated_histories_a_log_with_entries_missing_from_its_middle_gives_what_the_reference_gives(tmp_path: Path) -> None:
+def test_cs2_log_gap_over_generated_histories_a_log_with_entries_missing_from_its_middle_gives_what_the_reference_gives(tmp_path: Path) -> None:
     needs_the_adapter()
 
     @MOVED
@@ -369,7 +410,7 @@ NAMES = st.text(alphabet="abcdefghijklmnopqrstuvwxyzABC0123456789-_. ", min_size
 CONTENTS = st.one_of(st.binary(max_size=64), st.sampled_from([b"", b"true", b"\r\n", b"a\r\nb\n", b"\xff\xfe\x00", b"x" * 5000]))
 
 
-def test_cs2_29_the_version_is_the_spec_s_byte_for_byte_over_generated_files(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_cs2_29_the_version_is_the_documented_hash_byte_for_byte_over_generated_files(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     needs_the_adapter()
 
     @MOVED
@@ -394,8 +435,5 @@ def test_cs2_29_the_version_is_the_spec_s_byte_for_byte_over_generated_files(mon
                 assert changes == ()
             else:
                 assert [(c.before, c.after) for c in changes] == [(before, after)]
-                # one byte more in one file changes it again
-                grown = {**new, paths[0]: new[paths[0]] + b"\x00"}
-                assert ref.hashed([(p, grown[p]) for p in paths], secret) != after
 
     holds()

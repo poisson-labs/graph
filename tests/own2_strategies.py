@@ -93,7 +93,7 @@ def gh_build(world: GHWorld, root: Path) -> GHBuilt:
         r.move(ids[0], at(-20))
         missing = format(number + 10, "x") * 40  # a full id the clone does not hold
         clones.append(r)
-        pools.append([*ids, missing[:40]])
+        pools.append([*ids, missing])
         base = entry(r, name, services=[svc(s, deploys="recorded") for s, _ in services])
         base["github"] = slug
         for made, (_, environments) in zip(base["services"], services):

@@ -114,27 +114,21 @@ def _info(*, modes: Iterable[str] = ("poll",), pins: bool = False, judges: bool 
 class PollOnly:
     """Polls and nothing else: no `receive`, no `pin`, no `evidence` to be found on it."""
 
-    def __init__(self, *, changes: Iterable[Any] = ()) -> None:
-        self._poll = windowed(changes)
-
     def describe(self) -> Any:
         return _info()
 
     def poll(self, *, since: Any, until: Any) -> list[Any]:
-        return self._poll(since=since, until=until)
+        return []
 
 
 class PushOnly:
     """Receives and nothing else: no `poll` to be found on it."""
 
-    def __init__(self, *, changes: Iterable[Any] = ()) -> None:
-        self._changes = list(changes)
-
     def describe(self) -> Any:
         return _info(modes=("push",))
 
     def receive(self, *, headers: Any, body: Any) -> list[Any]:
-        return list(self._changes)
+        return []
 
 
 class Shelf:

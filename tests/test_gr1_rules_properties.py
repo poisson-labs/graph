@@ -25,7 +25,7 @@ def needs_the_module() -> Any:
 
 @gen.examples(120)
 @given(gen.worlds())
-def test_ruling_26_no_generated_model_or_prompt_change_walks_to_no_path_and_an_unjoined_one_reaches_every_scenario(world: dict[str, Any]) -> None:
+def test_gr1_no_generated_model_or_prompt_change_walks_to_no_path_and_an_unjoined_one_reaches_every_scenario(world: dict[str, Any]) -> None:
     mod = needs_the_module()
     m = gen.mod_built(world)
     d = mh.doc(m)
@@ -48,7 +48,7 @@ def test_ruling_26_no_generated_model_or_prompt_change_walks_to_no_path_and_an_u
 
 @gen.examples(150)
 @given(gen.worlds())
-def test_rulings_28_and_30_every_generated_node_s_unit_and_every_further_version_s_deploys_are_as_ruled(world: dict[str, Any]) -> None:
+def test_gr1_every_generated_node_s_unit_and_every_further_version_s_deploys_follow_the_rules(world: dict[str, Any]) -> None:
     needs_the_module()
     d = mh.doc(gen.mod_built(world))
     tables = world["args"]["depends"]
@@ -67,7 +67,7 @@ def test_rulings_28_and_30_every_generated_node_s_unit_and_every_further_version
 
 @gen.examples(150)
 @given(gen.worlds())
-def test_ruling_31_a_batch_of_spans_gives_its_origin_to_exactly_the_nodes_its_edges_name(world: dict[str, Any]) -> None:
+def test_gr1_a_batch_of_spans_gives_its_origin_to_exactly_the_nodes_its_edges_name(world: dict[str, Any]) -> None:
     mod = needs_the_module()
     before = gen.mod_built(world, upto="merged")
     spans = world["spans"]

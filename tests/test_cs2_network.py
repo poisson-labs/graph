@@ -208,7 +208,7 @@ def test_cs2_07_after_an_import_and_a_call_only_the_standard_library_and_our_own
 def test_cs2_07_no_partner_s_module_is_needed_or_looked_for(which: str, tmp_path: Path) -> None:
     seen = probed(which, tmp_path)
     assert seen["looked_for"] == []
-    partners = ("hud", "datadog", "ddtrace", "sentry", "ldclient", "launchdarkly")
+    partners = ("hub", "datadog", "ddtrace", "sentry", "ldclient", "launchdarkly")
     assert [name for name in seen["after_calls"] if top(name).lower().startswith(partners)] == []
 
 
@@ -242,7 +242,7 @@ def imported_names(path: Path) -> list[str]:
 
 
 @pytest.mark.parametrize("module", ["poisson_upstream_git", "poisson_upstream_setup"])
-def test_cs2_07_no_file_of_a_module_imports_anything_but_the_standard_library_and_what_the_spec_allows(module: str) -> None:
+def test_cs2_07_no_file_of_a_module_imports_anything_but_the_standard_library_and_what_is_allowed(module: str) -> None:
     allowed = {"poisson_upstream_git": ("poisson_upstream", "poisson_upstream_git"),
                "poisson_upstream_setup": ("poisson_upstream", "poisson_upstream_git", "poisson_upstream_setup")}[module]
     for path in files_of(module):

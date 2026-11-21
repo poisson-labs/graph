@@ -8,7 +8,7 @@ a document's exact bytes and so its real id.
 | `demo/declaration.toml` | the demo's declaration, with its two scenarios | by hand |
 | `demo/given.json`, `platform/given.json`, `lab/given.json` | the environment, the granted repos and the time of confirmation | illustrative |
 | `demo/runs.json`, `platform/runs.json` | one record per run: its scenario, time and tool names | written to give exactly the scenario rows the tests expect |
-| `demo/spec-12-2.json`, `demo/spec-12-3.json` | the demo's map and its change-set walk as printed documents, with illustrative ids | by hand |
+| `demo/printed-map.json`, `demo/printed-walk.json` | the demo's map and its change-set walk as printed documents, with illustrative ids | by hand |
 | `demo/map.json`, `demo/walk-change-set.json` | the same two documents, one line each, with their real ids | **computed** by `tests/map_reference.py`; `test_gr1_reference.py` holds them equal to the printed ones but for the ids |
 | `demo/walks.json` | the demo's walks 1 to 12, each as input and expected output | by hand |
 | `demo/pin.json`, `platform/pin.json` | what `versioned`, `missing`, `pin_nodes` and `watched_paths` give | by hand |
@@ -21,7 +21,7 @@ a document's exact bytes and so its real id.
 | `spans/*.json` | further batches of spans on the platform's map, each with the edges, new nodes and counts it gives | by hand |
 | `pr/*.json` | pull request file lists as GitHub's API gives them (`filename`, `previous_filename`, `status`), on the platform's map | by hand |
 | `bad/_good.toml`, `bad/*.toml`, `bad/expect.json` | a declaration that loads, and one declaration per refusal, each one fault away from it; which table and key each refusal names, and what it must not show | by hand |
-| `b2/*.toml`, `b2/expect.json` | `[depends]` tables in the earlier five-key form (`kind`, `tools`, `repo`, `version_from`, `cited`), and the nodes, edges and versions each gives | by hand; each must load unchanged |
+| `earlier-form/*.toml`, `earlier-form/expect.json` | `[depends]` tables in the earlier five-key form (`kind`, `tools`, `repo`, `version_from`, `cited`), and the nodes, edges and versions each gives | by hand; each must load unchanged |
 | `public/demo-*.json`, `public/platform-*.json` | the public form and the receipt of each example | **computed** by the reference; the tests check by hand-written rules that they hold no dropped key, no citation and, for a receipt, no name |
 | `public/planted.json` | a URL, a host name and an absolute path to plant as names, with their SHA-256 (by `shasum`) | by hand |
 | `markers.json` | the marker strings, as the change sets' marker test uses them | the same four |

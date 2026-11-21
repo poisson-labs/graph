@@ -35,7 +35,7 @@ import json
 import socket
 import threading
 import urllib.parse
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -46,8 +46,6 @@ from tests import helpers as h
 
 T0 = h.T0
 at = h.at
-
-STATES = ("error", "failure", "inactive", "in_progress", "queued", "pending", "success")
 
 
 def stamp(when: datetime) -> str:
@@ -107,7 +105,6 @@ class Fault:
 @dataclass
 class Request:
     path: str
-    query: dict[str, str]
     headers: dict[str, str]
 
     @property
@@ -141,13 +138,11 @@ class FakeGitHub:
         token: str = "a-github-token-for-the-tests",
         prefix: str = "",
         faults: Sequence[Fault] = (),
-        require_agent: bool = True,
     ) -> None:
         self.repos: dict[str, list[Deployment]] = {slug: list(deps) for slug, deps in (repos or {}).items()}
         self.token = token
         self.prefix = prefix.rstrip("/")
         self.faults = list(faults)
-        self.require_agent = require_agent
         self.requests: list[Request] = []
         self._lock = threading.Lock()
         self._used: dict[int, int] = {}
@@ -158,9 +153,6 @@ class FakeGitHub:
             protocol_version = "HTTP/1.1"
 
             def do_GET(self) -> None:  # noqa: N802 - the name http.server looks for
-                outer._answer(self)
-
-            def do_POST(self) -> None:  # noqa: N802
                 outer._answer(self)
 
             def log_message(self, *args: Any) -> None:
@@ -206,8 +198,8 @@ class FakeGitHub:
         if length:
             handler.rfile.read(length)
         with self._lock:
-            self.requests.append(Request(path=parsed.path, query=query, headers=headers))
-        status, body, extra, close = self._route(handler.command, parsed.path, query, headers)
+            self.requests.append(Request(path=parsed.path, headers=headers))
+        status, body, extra, close = self._route(parsed.path, query, headers)
         if close:
             with contextlib.suppress(OSError):
                 handler.connection.shutdown(socket.SHUT_RDWR)
@@ -252,7 +244,7 @@ class FakeGitHub:
         return None
 
     def _route(
-        self, method: str, path: str, query: dict[str, str], headers: dict[str, str],
+        self, path: str, query: dict[str, str], headers: dict[str, str],
     ) -> tuple[int, Any, dict[str, str], bool]:
         def error(status: int, message: str) -> tuple[int, Any, dict[str, str], bool]:
             return status, {"message": message, "documentation_url": "https://docs.github.com/rest", "status": str(status)}, {}, False
@@ -260,15 +252,13 @@ class FakeGitHub:
         if not path.startswith(self.prefix + "/") and self.prefix:
             return error(404, "Not Found")
         rest = path[len(self.prefix):].strip("/").split("/")
-        if self.require_agent and not headers.get("user-agent"):
+        if not headers.get("user-agent"):
             return error(403, "Request forbidden by administrative rules. Please make sure your request has a User-Agent header")
         if not headers.get("authorization"):
             return error(404, "Not Found")
         scheme, _, given = headers.get("authorization", "").partition(" ")
         if scheme.lower() not in ("bearer", "token") or given.strip() != self.token:
             return error(401, "Bad credentials")
-        if method != "GET":
-            return error(404, "Not Found")
         # /repos/{owner}/{repo}/... or /repositories/{id}/...
         if len(rest) >= 3 and rest[0] == "repos":
             slug, tail = f"{rest[1]}/{rest[2]}", rest[3:]
@@ -476,10 +466,4 @@ def only_this_machine(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     for name in ("gethostbyname", "gethostbyname_ex", "gethostbyaddr"):
         monkeypatch.setattr(socket, name, lambda *a, **k: (_ for _ in ()).throw(OSError("no lookup")), raising=False)
     return attempts
-
-
-@contextlib.contextmanager
-def serving(*fakes: FakeGitHub) -> Iterator[tuple[FakeGitHub, ...]]:
-    with contextlib.ExitStack() as stack:
-        yield tuple(stack.enter_context(fake) for fake in fakes)
 

@@ -117,7 +117,7 @@ def test_cs2_01_the_stand_in_passes_the_kit_s_tenth_check_on_every_hand_written_
 
 
 @pytest.mark.parametrize("which", ["branch", "setup"])
-def test_b4_the_git_sources_pass_the_kit_over_a_reftable_clone(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_the_git_sources_pass_the_kit_over_a_reftable_clone(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     with rt.reftable_git(monkeypatch):
         case = cases.marked(tmp_path)
     assert all(rt.is_reftable(r.path) for r in case.repos)

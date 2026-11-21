@@ -8,8 +8,11 @@ creation, so its movement reports nothing and the poll vouches for the interval,
 fails, whatever its interval: the interval that holds the entry, one before it and one after it.
 A log whose only entry with no earlier commit is its oldest is read as before.
 
-The reftable logs are real: git 2.48.1's own `git refs migrate --ref-format=reftable` writes every
-entry it migrates with no earlier commit (`test_b4_git_s_own_migration_loses_each_entry_s_earlier_commit`).
+The reftable logs are real: git 2.48's own `git refs migrate --ref-format=reftable` writes every
+entry it migrates with no earlier commit
+(`test_reftable_git_s_own_migration_keeps_every_entry_and_may_lose_its_earlier_commit`). A later
+git keeps each entry's earlier commit; there the tests of such a log skip, and one test holds
+that the migrated log is read as the files-format log was.
 Git writes no such entry in the files format (deleting a ref deletes its log, in either format, and
 its migration to the files format writes a wrong earlier commit, not none), so the files-format logs
 are git's own with one entry's earlier commit taken out by hand, as a log edited or damaged by
@@ -74,11 +77,27 @@ def without_earlier_commit(r: og.Repo, position: int) -> None:
     assert r.entries()[position][0] is None
 
 
-def migrated(r: og.Repo) -> None:
-    """Migrate the repository to a reftable with git's own `git refs migrate`."""
+def migrated(r: og.Repo, *, loses: bool | None = None) -> None:
+    """Migrate the repository to a reftable with git's own `git refs migrate`. With `loses`,
+    skip the test unless this machine's git does (True) or does not (False) write the migrated
+    entries after the oldest with no earlier commit."""
+    version = ".".join(map(str, rt.git_version()))
     r.git("refs", "migrate", "--ref-format=reftable", ok=False)
     if not rt.is_reftable(r.path):
-        pytest.skip(f"this machine's git ({'.'.join(map(str, rt.git_version()))}) cannot migrate to a reftable")
+        pytest.skip(f"this machine's git ({version}) cannot migrate to a reftable")
+    later = rt.entries(r.dot_git, og.WATCHED)[1:]
+    if loses is True and any(e[0] is not None for e in later):
+        pytest.skip(f"this machine's git ({version}) keeps each entry's earlier commit when it migrates, so it makes no such log")
+    if loses is False and any(e[0] is None for e in later):
+        pytest.skip(f"this machine's git ({version}) migrates every entry with no earlier commit")
+
+
+def migration_loses_earlier_commits(root: Path) -> bool:
+    """Whether this machine's `git refs migrate` writes entries with no earlier commit. False
+    too where git cannot migrate at all."""
+    r, _, _ = history(root, 1)
+    r.git("refs", "migrate", "--ref-format=reftable", ok=False)
+    return rt.is_reftable(r.path) and rt.entries(r.dot_git, og.WATCHED)[1][0] is None
 
 
 def assert_every_poll_fails(loaded: Any, windows: Any = WINDOWS) -> None:
@@ -91,7 +110,7 @@ def assert_every_poll_fails(loaded: Any, windows: Any = WINDOWS) -> None:
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 @pytest.mark.parametrize("position", [1, 2, 4], ids=["second", "middle", "newest"])
-def test_ruling_31_a_files_log_with_an_entry_other_than_the_oldest_with_no_earlier_commit_is_an_instrument_error(
+def test_cs2_no_earlier_commit_a_files_log_with_an_entry_other_than_the_oldest_with_no_earlier_commit_is_an_instrument_error(
     which: str, position: int, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
@@ -103,7 +122,7 @@ def test_ruling_31_a_files_log_with_an_entry_other_than_the_oldest_with_no_earli
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_ruling_31_one_such_log_fails_the_whole_poll_of_a_registry_whose_other_clone_is_whole(
+def test_cs2_no_earlier_commit_one_such_log_fails_the_whole_poll_of_a_registry_whose_other_clone_is_whole(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
@@ -117,7 +136,7 @@ def test_ruling_31_one_such_log_fails_the_whole_poll_of_a_registry_whose_other_c
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_ruling_31_a_files_log_whose_only_entry_with_no_earlier_commit_is_its_oldest_is_read_as_before(
+def test_cs2_no_earlier_commit_a_files_log_whose_only_entry_with_no_earlier_commit_is_its_oldest_is_read_as_before(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
@@ -133,23 +152,38 @@ def test_ruling_31_a_files_log_whose_only_entry_with_no_earlier_commit_is_its_ol
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_ruling_31_a_reftable_made_by_git_refs_migrate_is_an_instrument_error(
+def test_cs2_no_earlier_commit_a_reftable_made_by_git_refs_migrate_is_an_instrument_error(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
     r, ids, registered = history(tmp_path, 4)
     assert oh.polled(SOURCES[which]([registered]))
     before = r.entries()
-    migrated(r)
+    migrated(r, loses=True)
     after = rt.entries(r.dot_git, og.WATCHED)
     assert [(e[1], e[2]) for e in after] == [(e[1], e[2]) for e in before]
-    assert [e[0] for e in after] == [None] * 5, "git 2.48.1 migrates every entry with no earlier commit"
+    assert [e[0] for e in after] == [None] * 5
     assert not (r.dot_git / "logs" / "refs").exists()
     assert_every_poll_fails(SOURCES[which]([registered]))
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_ruling_31_a_migrated_reftable_log_of_one_entry_is_read_as_before(
+def test_cs2_no_earlier_commit_a_migrated_reftable_that_keeps_each_earlier_commit_is_read_as_its_files_log_was(
+    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    rt.files_only(monkeypatch)
+    r, _, registered = history(tmp_path, 4)
+    before = r.entries()
+    want = [oh.polled(SOURCES[which]([registered]), since, until) for since, until in WINDOWS]
+    assert want[0]
+    migrated(r, loses=False)
+    assert rt.entries(r.dot_git, og.WATCHED) == before
+    assert not (r.dot_git / "logs" / "refs").exists()
+    assert [oh.polled(SOURCES[which]([registered]), since, until) for since, until in WINDOWS] == want
+
+
+@pytest.mark.parametrize("which", sorted(SOURCES))
+def test_cs2_no_earlier_commit_a_migrated_reftable_log_of_one_entry_is_read_as_before(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
@@ -161,7 +195,7 @@ def test_ruling_31_a_migrated_reftable_log_of_one_entry_is_read_as_before(
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_ruling_31_a_migrated_reftable_that_moves_on_afterwards_is_still_an_instrument_error(
+def test_cs2_no_earlier_commit_a_migrated_reftable_that_moves_on_afterwards_is_still_an_instrument_error(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     # Git goes on writing whole entries once the clone keeps a reftable; the migrated entries
@@ -169,7 +203,7 @@ def test_ruling_31_a_migrated_reftable_that_moves_on_afterwards_is_still_an_inst
     rt.files_only(monkeypatch)
     r, ids, registered = history(tmp_path, 2)
     extra = r.commits([Spec({"prompts/system.md": "later\n"}, parent=None)], loose=True)[0]
-    migrated(r)
+    migrated(r, loses=True)
     with rt.reftable_git(monkeypatch):
         r.move(extra, at(5))
         found = r.entries()
@@ -192,10 +226,12 @@ def window_of(start: int, length: int) -> tuple[datetime, datetime]:
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_ruling_31_over_generated_logs_any_entry_but_the_oldest_with_no_earlier_commit_fails_every_poll(
+def test_cs2_no_earlier_commit_over_generated_logs_any_entry_but_the_oldest_with_no_earlier_commit_fails_every_poll(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     needs_the_adapter()
+    with folder(tmp_path) as probe:
+        loses = migration_loses_earlier_commits(probe)
 
     @MOVED
     @given(data=st.data(), moves=st.integers(1, 5), start=st.integers(-1, 6), length=st.integers(1, 8),
@@ -205,7 +241,7 @@ def test_ruling_31_over_generated_logs_any_entry_but_the_oldest_with_no_earlier_
         with folder(tmp_path) as root, pytest.MonkeyPatch.context() as patched:
             rt.files_only(patched)
             r, _, registered = history(root, moves)
-            if reftable:
+            if reftable and loses:
                 migrated(r)
             else:
                 without_earlier_commit(r, data.draw(st.integers(1, moves), label="position"))

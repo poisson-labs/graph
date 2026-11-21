@@ -189,7 +189,7 @@ def test_cs4_06_a_change_arriving_after_the_check_started_goes_to_the_next_set()
     held_by_caller = [ch("v0", "v1", 5)]
     s = first_set(held_by_caller, {PRICING: "v0"})
     text, ident = sets.to_json(s), s.id
-    arrived = ch("v1", "v2", 20, source="hud")
+    arrived = ch("v1", "v2", 20, source="hub")
     nxt = then(s, [*held_by_caller, arrived])
     assert [step.change.key for c in nxt.candidates for step in c.steps] == [arrived.key]
     assert sets.to_json(s) == text and s.id == ident
@@ -212,7 +212,7 @@ def a_frozen_set() -> tuple[Any, list[Any], Any]:
 def test_cs4_40_a_later_sighting_of_a_listed_change_makes_no_new_candidate(minutes: int, precision: str) -> None:
     s, held, c1 = a_frozen_set()
     text = S().to_json(s)
-    again = ch("v0", "v1", minutes, source="hud", precision=precision)
+    again = ch("v0", "v1", minutes, source="hub", precision=precision)
     assert again.key == c1.key
     nxt = then(s, [*held, again])
     assert PRICING not in nodes(nxt.candidates)
@@ -226,17 +226,17 @@ def test_cs4_40_a_later_sighting_of_a_listed_change_makes_no_new_candidate(minut
 @pytest.mark.parametrize("minutes, precision", [(40, "minute"), (35, "approximate"), (10, "minute"), (90, "exact"), (40, "exact")])
 def test_cs4_40_a_sighting_that_moves_no_step_leaves_the_set_s_id_as_it_was(minutes: int, precision: str) -> None:
     s, held, _ = a_frozen_set()
-    again = ch("v0", "v1", minutes, source="hud", precision=precision)
+    again = ch("v0", "v1", minutes, source="hub", precision=precision)
     rebuilt = first_set([*held, again], {PRICING: "v0"})
     assert [sh.step_tuple(st) for c in rebuilt.candidates for st in c.steps] == [sh.step_tuple(st) for c in s.candidates for st in c.steps]
     assert rebuilt.id == s.id
-    assert rebuilt.candidates[0].sources == ("git", "hud")
+    assert rebuilt.candidates[0].sources == ("git", "hub")
 
 
 def test_cs4_40_a_sighting_that_moves_the_step_after_the_before_point_lists_the_node_as_rolled_back() -> None:
     c1 = ch("v0", "v1", 5, source="git", precision="minute")
     s = first_set([c1], {PRICING: "v0"})
-    better = ch("v0", "v1", 40, source="hud", precision="exact")
+    better = ch("v0", "v1", 40, source="hub", precision="exact")
     nxt = then(s, [c1, better])
     assert nxt.candidates == ()
     (entry,) = nxt.rolled_back
@@ -255,7 +255,7 @@ def test_cs4_40_where_the_next_before_point_forgot_the_node_a_moved_step_is_a_ca
     s = first_set([c1, unplaced], {PRICING: "v0"})
     assert [h.reason for h in s.held] == ["order_unknown"] and len(s.candidates) == 1
     assert PRICING not in sh.versions_of(S().next_before(s))
-    better = ch("v0", "v1", 40, source="hud", precision="exact")
+    better = ch("v0", "v1", 40, source="hub", precision="exact")
     nxt = then(s, [c1, unplaced, better])
     (candidate,) = nxt.candidates
     assert (candidate.before, candidate.after) == ("v0", "v1")
@@ -270,7 +270,7 @@ def test_cs4_41_a_change_reported_after_the_check_started_is_listed_late_by_the_
     c1 = ch("v0", "v1", 5)
     s = first_set([c1], {PRICING: "v0"})
     text = sets.to_json(s)
-    reported_late = ch("v1", "v2", 20, source="hud")
+    reported_late = ch("v1", "v2", 20, source="hub")
     opened = sh.close_time([c1, reported_late], before=sets.next_before(s))
     assert opened is not None and opened.at == s.close.at + sh.QUIET
     nxt = sh.build([c1, reported_late], before=sets.next_before(s), close=opened)
@@ -301,7 +301,7 @@ def test_cs4_41_a_change_on_a_node_with_no_anchor_is_listed_by_no_set() -> None:
 def test_cs4_41_a_change_superseded_inside_the_earlier_set_is_listed_by_no_set() -> None:
     c1 = ch("v0", "v1", 5)
     s = first_set([c1], {PRICING: "v0"})
-    superseded = ch("v0", "v9", 3, source="hud")
+    superseded = ch("v0", "v9", 3, source="hub")
     nxt = then(s, [c1, superseded])
     assert nxt.candidates == () and nxt.rolled_back == () and nxt.held == ()
 
@@ -319,7 +319,7 @@ def test_cs4_41_the_first_set_is_the_same_value_whatever_arrives_after() -> None
     c1 = ch("v0", "v1", 5)
     s = first_set([c1], {PRICING: "v0"})
     snapshot = (s, sets.to_json(s), s.id)
-    for arrived in (ch("v1", "v2", 20), approx("v1", "v2", 12), ch("v0", "v1", 7, source="hud")):
+    for arrived in (ch("v1", "v2", 20), approx("v1", "v2", 12), ch("v0", "v1", 7, source="hub")):
         then(s, [c1, arrived], close_minute=60)
         assert (s, sets.to_json(s), s.id) == snapshot
 

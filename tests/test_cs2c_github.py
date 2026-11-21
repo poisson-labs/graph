@@ -58,7 +58,7 @@ def _many(tmp_path: Path) -> cases2.GHCase:
 
 #: Each poll: (the case, the `since` and `lookback_s` it is polled with, a fault, a wrong token,
 #: the api's path, whether the poll works, the request kinds it must make).
-L2_POLLS: dict[str, dict[str, Any]] = {
+VERSION_POLLS: dict[str, dict[str, Any]] = {
     # 131 deployments on two pages; 131 lists of statuses, the last on two pages.
     "every-page-of-deployments-and-of-statuses": {"case": "many", "prefix": "/api/v3"},
     # The interval's earlier success is found by reading the statuses of an older deployment.
@@ -71,11 +71,11 @@ L2_POLLS: dict[str, dict[str, Any]] = {
 }
 
 
-@pytest.mark.parametrize("poll", sorted(L2_POLLS))
-def test_l2_every_request_to_github_names_api_version_2022_11_28(
+@pytest.mark.parametrize("poll", sorted(VERSION_POLLS))
+def test_api_version_every_request_to_github_names_api_version_2022_11_28(
     poll: str, local: list[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
-    how = L2_POLLS[poll]
+    how = VERSION_POLLS[poll]
     case = o3.moved_case(cases2.GH_CASES[how["case"]](tmp_path))
     since = here(how["since"]) if "since" in how else o3.since_of(case)
     if "token" in how:
@@ -113,7 +113,7 @@ def _settings(case: cases2.GHCase, fake: gh.FakeGitHub, lookback_s: float = gh.L
 
 
 @pytest.mark.parametrize("fraction", [timedelta(0), timedelta(seconds=0.5)], ids=["on-the-second", "half-a-second-past"])
-def test_l5_a_poll_that_starts_exactly_90_days_back_is_answered_and_one_second_further_back_is_refused(
+def test_90_days_a_poll_that_starts_exactly_90_days_back_is_answered_and_one_second_further_back_is_refused(
     fraction: timedelta, tmp_path: Path,
 ) -> None:
     case = cases2.basic(tmp_path)
@@ -130,7 +130,7 @@ def test_l5_a_poll_that_starts_exactly_90_days_back_is_answered_and_one_second_f
         assert fake.sent, "an answered poll asks GitHub"
 
 
-def test_l5_the_90_days_are_counted_from_the_start_of_the_interval_and_from_nothing_else(tmp_path: Path) -> None:
+def test_90_days_the_90_days_are_counted_from_the_start_of_the_interval_and_from_nothing_else(tmp_path: Path) -> None:
     """Not from `since` less `lookback_s`, which the source also reads back to, and not from
     `until`: a poll that starts 90 days back is answered with a lookback of six hours and when it
     ends 89 days back; one that starts a second further back is refused however soon it ends."""
@@ -154,7 +154,7 @@ def test_l5_the_90_days_are_counted_from_the_start_of_the_interval_and_from_noth
     NINETY_DAYS + timedelta(seconds=1), NINETY_DAYS + timedelta(minutes=1), timedelta(days=91), timedelta(days=365),
 ], ids=["90-days-and-a-second", "90-days-and-a-minute", "91-days", "a-year"])
 @pytest.mark.parametrize("reach", ["an-hour", "to-now"])
-def test_l5_a_poll_that_starts_more_than_90_days_back_is_an_instrument_error_and_nothing_is_asked_of_github(
+def test_90_days_a_poll_that_starts_more_than_90_days_back_is_an_instrument_error_and_nothing_is_asked_of_github(
     back: timedelta, reach: str, tmp_path: Path,
 ) -> None:
     case = cases2.basic(tmp_path)
@@ -167,7 +167,7 @@ def test_l5_a_poll_that_starts_more_than_90_days_back_is_an_instrument_error_and
         assert fake.sent == [], "nothing is asked of GitHub"
 
 
-def test_l5_the_source_refuses_such_a_poll_whatever_its_registry_holds(tmp_path: Path) -> None:
+def test_90_days_the_source_refuses_such_a_poll_whatever_its_registry_holds(tmp_path: Path) -> None:
     """A registry with no repo GitHub is asked about: the poll that starts 90 days back is answered,
     with nothing in it; the one that starts a second further back is refused all the same."""
     case = cases2.two_repos(tmp_path)
@@ -185,10 +185,10 @@ def test_l5_the_source_refuses_such_a_poll_whatever_its_registry_holds(tmp_path:
 # --- `before` among deployments that succeeded within `lookback_s` --------------------------------------------
 
 #: Ten minutes: how long a deploy may take in these cases.
-R3_LOOKBACK = 600
+LOOKBACK_S = 600
 
 
-def _r3(tmp_path: Path, scenario: str) -> tuple[cases2.GHCase, str]:
+def _lookback_case(tmp_path: Path, scenario: str) -> tuple[cases2.GHCase, str]:
     """A clone of five commits; an interval from minute 100 to 200 holding one success, of `c4`;
     and before it, by scenario, the success that must be its `before`. Every deployment that
     succeeds does so within ten minutes of being made."""
@@ -216,19 +216,19 @@ def _r3(tmp_path: Path, scenario: str) -> tuple[cases2.GHCase, str]:
 
 
 @pytest.mark.parametrize("scenario", ["the-last-success-is-days-back", "made-in-one-order-succeeded-in-the-other"])
-def test_r3_before_is_the_latest_success_among_deployments_that_succeeded_within_lookback_however_far_back(
+def test_lookback_before_is_the_latest_success_among_deployments_that_succeeded_within_lookback_however_far_back(
     scenario: str, local: list[str], tmp_path: Path,
 ) -> None:
-    case, expected = _r3(tmp_path, scenario)
+    case, expected = _lookback_case(tmp_path, scenario)
     with o3.Fake(case.repos) as fake:
-        loaded = o2.github(case.registry, fake, lookback_s=R3_LOOKBACK)
+        loaded = o2.github(case.registry, fake, lookback_s=LOOKBACK_S)
         (change,) = oh.polled(loaded, here(100), here(200))
     assert change.before == expected
     assert oh.rows([change]) == case.rows
     assert local == []
 
 
-def test_r3_a_deployment_that_took_longer_than_lookback_to_succeed_is_not_taken_as_before(local: list[str], tmp_path: Path) -> None:
+def test_lookback_a_deployment_that_took_longer_than_lookback_to_succeed_is_not_taken_as_before(local: list[str], tmp_path: Path) -> None:
     """Made at minute 20, it succeeds at 60: forty minutes, more than the ten of `lookback_s`. A
     deployment made at 40 succeeded at 45, more than ten minutes after the slow one was made. The
     deploy just before the interval is looked for only among deployments that succeeded within
@@ -241,7 +241,7 @@ def test_r3_a_deployment_that_took_longer_than_lookback_to_succeed_is_not_taken_
     inside = deployed(ids, c3, created=at(150), states=[("pending", at(150)), ("success", at(152))])
     repos = o3.moved({cases2.SLUG: [slow, quick, inside]})
     with o3.Fake(repos) as fake:
-        loaded = o2.github([cases2.registered(r, cases2.PROD)], fake, lookback_s=R3_LOOKBACK)
+        loaded = o2.github([cases2.registered(r, cases2.PROD)], fake, lookback_s=LOOKBACK_S)
         (change,) = oh.polled(loaded, here(100), here(200))
     assert (change.before, change.after) == (c1, c3)
     assert change.sightings[0].id == success_id(inside)
@@ -251,7 +251,7 @@ def test_r3_a_deployment_that_took_longer_than_lookback_to_succeed_is_not_taken_
 # --- a 30-second timeout on each request, a timeout an instrument error ----------------------------------------
 
 
-def test_r4_every_request_to_github_is_made_with_a_30_second_timeout(
+def test_timeout_every_request_to_github_is_made_with_a_30_second_timeout(
     local: list[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     sockets = o3.Sockets(monkeypatch)
@@ -271,7 +271,7 @@ def test_r4_every_request_to_github_is_made_with_a_30_second_timeout(
 
 @pytest.mark.parametrize("where", ["connect", "read"])
 @pytest.mark.parametrize("which", ["the-first", "the-second", "the-third", "the-middle", "the-last"])
-def test_r4_a_request_that_times_out_is_an_instrument_error_and_nothing_from_the_poll_is_kept(
+def test_timeout_a_request_that_times_out_is_an_instrument_error_and_nothing_from_the_poll_is_kept(
     which: str, where: str, local: list[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     sockets = o3.Sockets(monkeypatch)
@@ -290,7 +290,7 @@ def test_r4_a_request_that_times_out_is_an_instrument_error_and_nothing_from_the
     assert local == []
 
 
-def test_r4_a_github_that_never_answers_is_an_instrument_error_once_30_seconds_have_passed(local: list[str], tmp_path: Path) -> None:
+def test_timeout_a_github_that_never_answers_is_an_instrument_error_once_30_seconds_have_passed(local: list[str], tmp_path: Path) -> None:
     """A real wait: GitHub takes the first request and never answers it."""
     case = o3.moved_case(cases2.basic(tmp_path))
     result: list[Any] = []
@@ -310,7 +310,7 @@ def test_r4_a_github_that_never_answers_is_an_instrument_error_once_30_seconds_h
     assert local == []
 
 
-def test_r4_the_timeout_is_per_request_a_poll_whose_requests_take_longer_than_30_seconds_together_is_answered(
+def test_timeout_the_timeout_is_per_request_a_poll_whose_requests_take_longer_than_30_seconds_together_is_answered(
     local: list[str], tmp_path: Path,
 ) -> None:
     """The first request is answered after 25 seconds, within its 30; each of the 133 others after

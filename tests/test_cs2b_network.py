@@ -124,15 +124,15 @@ def test_cs2_07_after_an_import_and_a_call_only_the_standard_library_and_our_own
 
 
 @pytest.mark.parametrize("which", ["github", "otel"])
-def test_cs2_07_no_partner_s_module_is_needed_or_looked_for_by_the_second_pass(which: str, tmp_path: Path) -> None:
+def test_cs2_07_no_partner_s_module_is_needed_or_looked_for_by_the_github_and_trace_sources(which: str, tmp_path: Path) -> None:
     seen = probed(which, tmp_path)
     assert seen["looked_for"] == []
-    partners = ("hud", "datadog", "ddtrace", "sentry", "ldclient", "launchdarkly")
+    partners = ("hub", "datadog", "ddtrace", "sentry", "ldclient", "launchdarkly")
     assert [n for n in seen["after_calls"] if top(n).lower().startswith(partners)] == []
 
 
 @pytest.mark.parametrize("which", ["github", "otel"])
-def test_cs2_07_importing_a_module_of_the_second_pass_loads_no_network_library(which: str, tmp_path: Path) -> None:
+def test_cs2_07_importing_the_github_or_trace_module_loads_no_network_library(which: str, tmp_path: Path) -> None:
     seen = probed(which, tmp_path)
     assert [n for n in seen["after_import"] if n in NETWORK] == []
     assert "poisson_upstream.testing" not in seen["after_calls"] and "poisson_upstream.sets" not in seen["after_calls"]
@@ -166,18 +166,22 @@ def recorded(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
 def test_cs2_40_the_github_source_puts_every_commit_after_end_of_options_with_prompts_turned_off(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
-    case = cases2.off_branch(tmp_path)
+    r, (c0, c1, c2) = cases2.clone_with(tmp_path, 3)
+    short = c1[:12]  # GitHub may name a commit by a short id, which the source asks git to resolve
     log = recorded(monkeypatch, tmp_path)
-    with mv.Fake(case.repos) as fake:
-        loaded = o2.github(case.registry, fake)
-        for change in mv.polled(loaded):
+    ids = Ids()
+    with mv.Fake({cases2.SLUG: [succeeded(ids, short, 1), succeeded(ids, c2, 2)]}) as fake:
+        loaded = o2.github([cases2.registered(r, cases2.PROD)], fake)
+        changes = mv.polled(loaded)
+        for change in changes:
             for side in sorted(change.pinnable):
                 pu.run_pin(loaded, change=change, side=side)
+    assert [(c.before, c.after) for c in changes] == [(None, c1), (c1, c2)]
     calls = og.calls(log)
     assert calls and all(call["prompt"] == "0" for call in calls)
-    # A commit may be named in an argument, after --end-of-options or --, or given to git on its
-    # standard input, which the scripted git does not record.
-    assert assert_names_come_last(calls, list(case.ids.values())) >= 0
+    # A full id is given to git on its standard input, which the scripted git does not record; the
+    # short id is an argument, and must come after --end-of-options or --.
+    assert assert_names_come_last(calls, [short]) > 0
 
 
 @pytest.mark.parametrize("bad", ["--upload-pack=touch", "-x", "--output=/tmp/x"])

@@ -364,7 +364,7 @@ def test_cs2_pipeline_pin_names_the_side_s_commit_in_the_clone_of_the_repo_that_
 # --- CS2.26: the signed push ---------------------------------------------------------------------------
 
 
-def test_cs2_26_sign_gives_the_header_s_value_and_the_header_s_name_is_the_spec_s() -> None:
+def test_cs2_26_sign_gives_the_header_s_value_and_the_header_s_name_is_the_documented_one() -> None:
     body = b'{"any": "bytes"}\n'
     assert oh.G().SIGNATURE_HEADER == "Poisson-Signature"
     assert oh.G().sign(body, secret=SECRET.encode()) == signature(body)
@@ -456,7 +456,7 @@ def test_cs2_26_the_comparison_is_hmac_compare_digest(w: World, tmp_path: Path) 
     assert seen["load_error"] is None, seen["load_error"]
     taken, turned_away = seen["results"]
     assert len(taken["changes"]) == 1 and taken["error"] is None
-    assert turned_away["changes"] == [] and [r[1] for r in turned_away["refused"]] == ["CS1.27"]
+    assert turned_away["changes"] == [] and [r[1] for r in turned_away["refused"]] == ["not_verified"]
     assert seen["compared"] >= 2, "each signature was compared with hmac.compare_digest"
 
 

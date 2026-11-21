@@ -1,5 +1,5 @@
 {
-  "about": "The public surface of our own adapter (CS2 section 13, CS2.45), and what each source says it is (CS2.8). The second pass's Session A added GitHubSource to poisson_upstream_git's names, the poisson_upstream_otel module's names, and the github and otel infos, in the commit that froze their tests (ruling 4 of 2026-11-13). poisson_upstream_otel's names are held under their own key so that the first pass's test of the names under 'names' reads the same two modules it was frozen on.",
+  "about": "The public surface of the built-in sources (CS2.45), and what each source says it is (CS2.8). poisson_upstream_otel's names are held under their own key, 'otel_names'.",
   "names": {
     "poisson_upstream_git": ["BranchSource", "GitHubSource", "PipelineSource", "SIGNATURE_HEADER", "main", "sign"],
     "poisson_upstream_setup": ["SetupSource"]

@@ -60,16 +60,16 @@ def one_change_one_step() -> Case:
 @case("CS4.17", "CS4.23")
 def one_change_seen_by_two_sources() -> Case:
     git = ch("v0", "v1", 5, source="git")
-    hud = ch("v0", "v1", 6, source="hud", precision="minute")
-    return Case([git, hud], {"candidates": [dict(after="v1", steps=steps((git, 5)), sources=("git", "hud"))]})
+    hub = ch("v0", "v1", 6, source="hub", precision="minute")
+    return Case([git, hub], {"candidates": [dict(after="v1", steps=steps((git, 5)), sources=("git", "hub"))]})
 
 
 @case("CS4.17")
 def a_better_precision_later_sets_the_step() -> Case:
     # One run of one change: the step is the run's first sighting in CS1's sighting order.
-    hud = ch("v0", "v1", 5, source="hud", precision="minute")
+    hub = ch("v0", "v1", 5, source="hub", precision="minute")
     git = ch("v0", "v1", 7, source="git", precision="exact")
-    return Case([hud, git], {"candidates": [dict(steps=steps((git, 7)))]})
+    return Case([hub, git], {"candidates": [dict(steps=steps((git, 7)))]})
 
 
 @case("CS4.17")
@@ -147,8 +147,8 @@ def a_late_step_and_a_step_inside_make_one_candidate() -> Case:
 @case("CS4.23", "CS4.2")
 def a_chain_across_sources() -> Case:
     git = ch("v0", "v1", 5, source="git")
-    hud = ch("v1", "v2", 10, source="hud")
-    return Case([git, hud], {"candidates": [dict(before="v0", after="v2", versions=("v1",), sources=("git", "hud"), breaks=())]})
+    hub = ch("v1", "v2", 10, source="hub")
+    return Case([git, hub], {"candidates": [dict(before="v0", after="v2", versions=("v1",), sources=("git", "hub"), breaks=())]})
 
 
 @case("CS4.4")
@@ -298,13 +298,13 @@ def a_tie_holds_the_node_s_other_changes_in_the_set() -> Case:
 
 @case("CS4.30")
 def one_change_s_sightings_at_one_instant_are_one_step() -> Case:
-    # Sorted by sighting order alone these would read X (git), Y (hud), X (otel).
+    # Sorted by sighting order alone these would read X (git), Y (hub), X (otel).
     x_git = ch("v0", "v1", 10, source="git")
-    y_hud = ch("v1", "v2", 10, source="hud")
+    y_hub = ch("v1", "v2", 10, source="hub")
     x_otel = ch("v0", "v1", 10, source="otel")
     return Case(
-        [x_git, y_hud, x_otel],
-        {"candidates": [dict(before="v0", after="v2", steps=steps((x_git, 10), (y_hud, 10)), versions=("v1",))]},
+        [x_git, y_hub, x_otel],
+        {"candidates": [dict(before="v0", after="v2", steps=steps((x_git, 10), (y_hub, 10)), versions=("v1",))]},
         before={PRICING: "v0"},
     )
 
@@ -576,7 +576,7 @@ def an_unsettled_tie_cuts_its_changes_runs() -> Case:
     # not settle the tie. Cut at the tie, X's step in the set stays at 5.
     x_early = ch("v0", "v1", 5, source="git", precision="minute")
     x_tied = ch("v0", "v1", 40, source="otel")
-    y_tied = ch("v0", "v2", 40, source="hud")
+    y_tied = ch("v0", "v2", 40, source="hub")
     return Case(
         [x_tied, y_tied, x_early],
         {"candidates": [dict(before="v0", after="v1", steps=steps((x_early, 5, "minute")))]},
@@ -588,13 +588,9 @@ def an_unsettled_tie_cuts_its_changes_runs() -> Case:
 def an_anchor_inside_an_unsettled_tie_is_no_anchor() -> Case:
     # The last change to v1 ties with another at -10, so nothing after it is late.
     x = ch("v0", "v1", -10, source="git")
-    y = ch("v0", "v2", -10, source="hud")
+    y = ch("v0", "v2", -10, source="hub")
     after = ch("v1", "v3", -5)
     return Case([x, y, after], {}, before={PRICING: "v1"})
-
-
-def all_cases() -> list[tuple[str, Case]]:
-    return [(name, make()) for name, make in CASES.items()]
 
 
 def with_invariant(invariant: str) -> list[str]:

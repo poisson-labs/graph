@@ -26,7 +26,7 @@ F = sh.SURFACE
 VERDICT_WORDS = ("verdict", "rate", "p_value", "pvalue", "caused", "cause", "blame", "rank", "score", "culprit", "suspect", "guilty")
 
 
-def test_cs4_51_the_fixture_is_the_spec_s_list() -> None:
+def test_cs4_51_the_fixture_is_the_documented_list() -> None:
     assert len(F["names"]) == len(set(F["names"])) == 22
     assert sorted(F["fields"]) == sorted(["Measured", "BeforePoint", "Close", "Step", "Candidate", "RolledBack",
                                          "Held", "Gap", "Refusals", "ChangeSet"])
@@ -34,7 +34,7 @@ def test_cs4_51_the_fixture_is_the_spec_s_list() -> None:
     assert F["signatures"]["close_time"] == ["changes", "environment", "before", "quiet", "longest_wait"]
 
 
-def test_cs4_51_the_public_names_are_exactly_the_spec_s() -> None:
+def test_cs4_51_the_public_names_are_exactly_the_documented_ones() -> None:
     sets = S()
     assert sorted(sets.__all__) == sorted(F["names"])
     assert len(sets.__all__) == len(set(sets.__all__))
@@ -103,7 +103,7 @@ def test_cs4_51_no_object_carries_a_verdict_a_rate_or_a_ranking(name: str) -> No
 
 
 @pytest.mark.parametrize("name", sorted(F["signatures"]))
-def test_cs4_51_every_function_takes_the_spec_s_arguments_after_the_first_by_keyword_and_none_has_a_default(name: str) -> None:
+def test_cs4_51_every_function_takes_the_documented_arguments_after_the_first_by_keyword_and_none_has_a_default(name: str) -> None:
     params = list(inspect.signature(getattr(S(), name)).parameters.values())
     assert [p.name for p in params] == F["signatures"][name]
     assert params[0].kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)

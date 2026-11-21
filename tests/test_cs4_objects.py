@@ -50,7 +50,7 @@ def a_set() -> Any:
     return sh.build(
         [ch("v0", "v1", 5), sh.approx("v1", "v2", 29)],
         before=sh.before_point({sh.PRICING: "v0"}),
-        sources=[sh.source_info("hud")],
+        sources=[sh.source_info("hub")],
     )
 
 
@@ -136,11 +136,6 @@ def test_cs4_08_equal_sets_are_equal_and_hash_equal() -> None:
 )
 def test_cs4_08_a_different_field_is_a_different_object(name: str, field: str, other: Any) -> None:
     assert one(name) != one(name, **{field: other})
-
-
-def test_cs4_08_a_step_has_no_default_for_late() -> None:
-    with pytest.raises(sh.bad_call()):
-        S().Step(change=ch("v0", "v1", 5), at=at(5), precision="exact")
 
 
 # --- CS4.9 ---------------------------------------------------------------------------------------
@@ -271,7 +266,7 @@ def test_cs4_11_a_step_s_precision_is_one_of_cs1_s() -> None:
 # --- CS4.12 --------------------------------------------------------------------------------------
 
 
-def test_cs4_12_the_three_lists_of_words_are_the_spec_s() -> None:
+def test_cs4_12_the_three_lists_of_words_are_the_documented_ones() -> None:
     sets = S()
     assert sets.CLOSED_BY == ("quiet", "longest_wait", "measurement")
     assert sets.HELD_REASONS == ("straddles_before", "straddles_close", "order_unknown", "late")
@@ -370,7 +365,7 @@ def test_cs4_14_build_refuses_what_is_not_an_intake() -> None:
 
 def test_cs4_14_build_refuses_what_is_not_a_source_info() -> None:
     with pytest.raises(TypeError):
-        sh.build([ch("v0", "v1", 5)], sources=[sh.source_info("git"), "hud"])
+        sh.build([ch("v0", "v1", 5)], sources=[sh.source_info("git"), "hub"])
 
 
 def test_cs4_14_a_change_that_is_not_one_is_refused_from_a_generator_too() -> None:

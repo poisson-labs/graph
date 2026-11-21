@@ -35,7 +35,7 @@ SHORT = {"agent": "ag", "service": "sv", "job": "jb", "channel": "ch", "shared":
          "model": "mo", "prompt": "pr"}
 TOOLS = ("t0", "t1", "t2", "t3", "t4", "look up order")
 SCENARIOS = ("sc0", "sc1", "sc2", "sc3", "sc4", "sc5", "sc6", "refund request")
-SOURCES = {"trace": ("trace", "otel"), "partner": ("hud", "datadog")}
+SOURCES = {"trace": ("trace", "otel"), "partner": ("hub", "datadog")}
 
 
 def examples(n: int) -> settings:
@@ -201,7 +201,7 @@ def declarations(draw: Any, max_tables: int = 40) -> dict[str, Any]:
 
     for name, body in tables.items():
         body["cited"] = [cite(body.get("repo"), f"src/{name}/main.py", n + 1) for n in range(draw(st.integers(1, 2)))]
-        if "cites" in ref.KEYS and ref.KEYS["cites"][ref.TABLE_KINDS.index(body["kind"])] != "-":
+        if ref.KEYS["cites"][ref.TABLE_KINDS.index(body["kind"])] != "-":
             entries = {}
             for key in ("tools", *ref.EDGE_KEYS):
                 for target in body.get(key, ()):
@@ -226,7 +226,7 @@ def declarations(draw: Any, max_tables: int = 40) -> dict[str, Any]:
     ends |= {name for name, body in tables.items() if any(body.get(key) for key in ("tools", *ref.EDGE_KEYS))}
     for name in [n for n, b in tables.items() if b["kind"] in ("service", "job", "memory", "index") and n not in ends]:
         if tables[name]["kind"] == "job":
-            others = [t for t in those("agent", "service", "memory", "index")]
+            others = those("agent", "service", "memory", "index")
             if others:
                 tables[name]["writes"] = [others[0]]
             else:
@@ -383,24 +383,14 @@ def worlds(draw: Any, max_tables: int = 12, max_runs: int = 300) -> dict[str, An
 
 # --- the same map, stage by stage, by the module and by the reference --------------------------------
 
-STAGES = ("setup", "merged", "spans", "layer", "stale")
 
-
-def ref_built(world: dict[str, Any], upto: str = "stale") -> dict[str, Any]:
+def ref_built(world: dict[str, Any]) -> dict[str, Any]:
     m = ref.from_setup(**world["args"])
-    if upto == "setup":
-        return m
     for batch in world["batches"]:
         m = ref.merge(m, edges=batch["edges"], nodes=batch["nodes"])
-    if upto == "merged":
-        return m
     if world["spans"]:
         m = ref.edges_from_spans(m, spans=[mh.span_ref(s) for s in world["spans"]], origin="trace", source="trace")
-    if upto == "spans":
-        return m
     m = ref.layer(m, runs=[ref.run_reach(m, **r) for r in world["runs"]], observes=world["observes"])
-    if upto == "layer":
-        return m
     return ref.mark_stale(m, touched=world["touched"], changed_at=world["changed_at"])
 
 

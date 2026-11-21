@@ -212,7 +212,7 @@ def moved_case(case: cases2.GHCase) -> cases2.GHCase:
         notes["since"] = notes["since"] + SHIFT
     return cases2.GHCase(
         registry=case.registry, repos=moved(case.repos), ids=case.ids, rows=moved_rows(case.rows), clones=case.clones,
-        faults=case.faults, notes=notes,
+        notes=notes,
     )
 
 

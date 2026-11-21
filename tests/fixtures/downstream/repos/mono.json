@@ -1,5 +1,5 @@
 {
- "about": "One repository holding two declared repos as folders (finding P3), with a change and a new file in each, planted; and the agent's own checkout beside it.",
+ "about": "One repository holding two declared repos as folders, with a change and a new file in each, planted; and the agent's own checkout beside it.",
  "repos": {
   "app": {
    "steps": [

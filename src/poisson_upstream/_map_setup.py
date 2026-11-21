@@ -753,6 +753,3 @@ def _bare(kind: str, name: str, *, code: bool, origin: str = "declared") -> Node
         versions=(),
         origins=(origin,),
     )
-
-
-bare_node = _bare

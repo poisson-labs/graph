@@ -143,8 +143,15 @@ LIST_KEYS = ["paths", "files", "cited", "names", "tools", "calls", "reads", "con
 PLANTED = [(key, marker) for key in VALUE_KEYS + LIST_KEYS for marker in ALL] + [(key, marker) for key in WORD_KEYS for marker in NOT_IDENTIFIERS]
 
 
-@pytest.mark.parametrize("key,marker", PLANTED, ids=[f"{key}-{IDS[ALL.index(marker)]}" for key, marker in PLANTED])
-@pytest.mark.parametrize("table", ["shop", "api", "lib", "notes", "llm", "events"])
+def may_carry(table: str, key: str) -> bool:
+    """Whether a table of this kind may have the key at all. One it may not have is refused for the key, whatever its value."""
+    return ref.KEYS[key][ref.TABLE_KINDS.index(GOOD["depends"][table]["kind"])] != "-"
+
+
+PLANTED_IN = [(table, key, marker) for table in ("shop", "api", "lib", "notes", "llm", "events") for key, marker in PLANTED if may_carry(table, key)]
+
+
+@pytest.mark.parametrize("table,key,marker", PLANTED_IN, ids=[f"{table}-{key}-{IDS[ALL.index(marker)]}" for table, key, marker in PLANTED_IN])
 def test_gr1_44_a_marker_as_the_value_of_any_key_of_a_table_is_in_no_refusal_and_in_nothing_that_leaves(table: str, key: str, marker: str) -> None:
     def edit(d: dict[str, Any]) -> None:
         d[table][key] = [marker] if key in LIST_KEYS else marker
@@ -152,7 +159,13 @@ def test_gr1_44_a_marker_as_the_value_of_any_key_of_a_table_is_in_no_refusal_and
             d[table].setdefault("files", ["config/x.toml"])
             d[table].setdefault("read", "hash")
             d[table]["version_from"] = "setup"
+    try:
+        ref.from_setup(**args(edit))
+        loads = True
+    except ref.Refused:
+        loads = False
     m = tried(lambda: M().from_setup(**args(edit)))
+    assert (m is not None) is loads          # refused for the value, or loaded with it: as the reference says
     if m is not None:
         check_outputs(m, as_names=False)
 
@@ -230,7 +243,7 @@ def test_gr1_44_markers_in_span_facts_and_run_records_are_in_nothing_that_leaves
         spans += [mh.span(f"env{i}", "rates", trace=f"e{i}", environment=marker),                                        # as an environment
                   mh.span(marker, "rates", trace=marker),                                                                # as a span id and a trace id
                   mh.span(f"link{i}", "ledger-worker", trace=f"l{i}", kind="CONSUMER", operation="process", links=[[marker, marker]])]
-    for origin, source in (("trace", "trace"), ("partner", "hud")):
+    for origin, source in (("trace", "trace"), ("partner", "hub")):
         m = mod.edges_from_spans(m, spans=[mh.span_obj(s) for s in spans], origin=origin, source=source)
     runs = [mod.run_reach(m, scenario=marker, at=mh.at(T), tools=[*ALL, "refund_quote"]) for marker in ALL]
     runs += [mod.run_reach(m, scenario="refund", at=mh.at(T), tools=list(ALL))]
@@ -276,26 +289,22 @@ def test_gr1_44_a_marker_that_is_not_an_identifier_is_shown_by_no_refusal_wherev
 
     def sealed(document: dict[str, Any]) -> str:
         return ref.text_of(ref.seal(copy.deepcopy(document)))
-    attempts = [
+    refusals = [
         lambda: mh.changed_obj({"name": marker, "change_kind": "code_deploy"}),
         lambda: mh.changed_obj({"name": "rates", "change_kind": marker}),
         lambda: mh.changed_obj({"name": "rates", "change_kind": "code_deploy", "environment": marker}),
         lambda: mh.changed_obj({"name": "rates", "change_kind": "code_deploy", "keys": [marker]}),
         lambda: mh.changed_obj({"name": "rates", "change_kind": "code_deploy", "events": [marker]}),
-        lambda: mh.touch_obj({"repo": marker, "paths": [marker], "renamed_from": [marker], "whole": False}),
-        lambda: mh.span_obj(mh.span(marker, "rates", trace=marker, kind=marker, environment=marker)),
         lambda: mod.walk(m, **ok(door=marker)),
         lambda: mod.walk(m, **ok(change_set=marker)),
         lambda: mod.walk(m, **ok(min_runs=marker)),
         lambda: mod.walk(m, **ok(core_changed_at=marker)),
-        lambda: mod.walk(m, **ok(unmatched_paths=[marker])),
         lambda: mod.edges_from_spans(m, spans=[], origin=marker, source="trace"),
         lambda: mod.edges_from_spans(m, spans=[], origin="trace", source=marker),
         lambda: mod.layer(m, runs=[], observes=(marker,)),
         lambda: mod.from_setup(**{**mh.setup_args("platform"), "environment": marker}),
         lambda: mod.from_setup(**{**mh.setup_args("platform"), "granted": [marker], "as_of": marker}),
         lambda: mod.changed_from_node(m, name="rates", change_kind=marker),
-        lambda: mod.changed_from_paths(m, touches=[], services=[marker]),
         lambda: mod.run_reach(m, scenario="refund", at=marker, tools=[marker]),
         lambda: mod.merge(m, edges=[mh.edge_obj(mh.seen_edge("service:rates", f"service:{marker}", "calls"))], nodes=[]),
         lambda: mod.merge(m, edges=[mh.edge_obj({**mh.seen_edge("service:rates", "service:orders", "calls"), "relation": marker})], nodes=[]),
@@ -308,7 +317,6 @@ def test_gr1_44_a_marker_that_is_not_an_identifier_is_shown_by_no_refusal_wherev
         lambda: mod.from_json(sealed({**d, "form": marker})),
         lambda: mod.from_json(sealed({**d, "schema": marker})),
         lambda: mod.from_json(sealed({**d, "environment": marker})),
-        lambda: mod.from_json(sealed({**d, marker: marker})) and None,
         lambda: mod.from_json(sealed({**x, "scenarios": [{**s, "outcome": marker} for s in x["scenarios"]]})),
         lambda: mod.from_json(sealed({**x, "scenarios": [{**s, "reason": marker} for s in x["scenarios"]]})),
         lambda: mod.from_json(sealed({**x, "changed": [{**c, "status": marker} for c in x["changed"]]})),
@@ -320,10 +328,19 @@ def test_gr1_44_a_marker_that_is_not_an_identifier_is_shown_by_no_refusal_wherev
         lambda: mod.public_walk(w, m=marker),
         lambda: mod.receipt(marker, m=m),
     ]
-    refused = 0
-    for attempt in attempts:
-        refused += tried(attempt) is None
-    assert refused >= 30          # nearly all of these are refusals; each was searched
+    for attempt in refusals:
+        with pytest.raises((*mh.invalid(), ValueError, TypeError)) as refused:
+            attempt()
+        absent(raised_text(refused.value))
+    may_be_accepted = [                   # content that is held or hashed today; were one refused, its refusal is searched too
+        lambda: mh.touch_obj({"repo": marker, "paths": [marker], "renamed_from": [marker], "whole": False}),
+        lambda: mh.span_obj(mh.span(marker, "rates", trace=marker, kind=marker, environment=marker)),
+        lambda: mod.walk(m, **ok(unmatched_paths=[marker])),
+        lambda: mod.changed_from_paths(m, touches=[], services=[marker]),
+        lambda: mod.from_json(sealed({**d, marker: marker})) and None,
+    ]
+    for attempt in may_be_accepted:
+        tried(attempt)
 
 
 @pytest.mark.parametrize("marker", NAMES, ids=IDS[2:])

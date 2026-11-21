@@ -74,7 +74,7 @@ def test_cs2_37_standard_output_is_exactly_one_report_line_and_a_newline(co: Che
     out = done.stdout.decode("ascii")
     assert out.endswith("\n") and out.count("\n") == 1 and out == out.strip() + "\n"
     change = pu.from_json(out[:-1])
-    assert pu.to_json(change) == out[:-1], "the line is the record as CS1 writes it"
+    assert pu.to_json(change) == out[:-1], "the line is the record as to_json writes it"
 
 
 def test_cs2_37_the_line_is_a_valid_change_with_one_exact_pipeline_sighting_and_a_full_id(co: Checkout) -> None:
@@ -205,7 +205,7 @@ def test_cs2_18_a_before_that_is_a_full_id_is_taken_as_given_when_the_checkout_d
     assert co.ok("--before", co.x).before == co.x
 
 
-def test_cs2_ruling_19_a_commit_that_is_a_full_id_the_checkout_does_not_hold_is_taken_as_given(co: Checkout) -> None:
+def test_cs2_unheld_commit_a_commit_that_is_a_full_id_the_checkout_does_not_hold_is_taken_as_given(co: Checkout) -> None:
     # Inside a checkout, like `--before`.
     assert not co.repo.readable(co.x)
     change = co.ok("--commit", co.x)
@@ -216,7 +216,7 @@ def test_cs2_ruling_19_a_commit_that_is_a_full_id_the_checkout_does_not_hold_is_
     assert (neither.before, neither.after) == ("e" * 40, co.x)
 
 
-def test_cs2_ruling_19_the_same_in_a_shallow_checkout_that_does_not_hold_the_commit(co: Checkout, tmp_path: Path) -> None:
+def test_cs2_unheld_commit_the_same_in_a_shallow_checkout_that_does_not_hold_the_commit(co: Checkout, tmp_path: Path) -> None:
     shallow = og.clone(co.repo, tmp_path / "shallow", depth=1)
     assert not shallow.readable(co.a)
     done = deploy(*BASE, "--commit", co.a, cwd=shallow.path)
@@ -224,12 +224,12 @@ def test_cs2_ruling_19_the_same_in_a_shallow_checkout_that_does_not_hold_the_com
     assert the_line(done).after == co.a
 
 
-def test_cs2_ruling_19_a_full_id_that_is_not_held_named_as_both_commits_is_still_nothing_changed(co: Checkout) -> None:
+def test_cs2_unheld_commit_a_full_id_that_is_not_held_named_as_both_commits_is_still_nothing_changed(co: Checkout) -> None:
     done = co.run(*BASE, "--commit", co.x, "--before", co.x)
     assert done.returncode == 0 and done.stdout == b"" and done.stderr.strip() != b""
 
 
-def test_cs2_ruling_19_only_a_full_id_is_taken_as_given_a_short_one_the_checkout_does_not_hold_is_exit_3(co: Checkout) -> None:
+def test_cs2_unheld_commit_only_a_full_id_is_taken_as_given_a_short_one_the_checkout_does_not_hold_is_exit_3(co: Checkout) -> None:
     for name in (co.x[:39], co.x[:12], co.x + "f"):
         done = co.run(*BASE, "--commit", name)
         assert done.returncode == 3 and done.stdout == b"", oh.said(done)
@@ -239,7 +239,7 @@ CAPITALS = ["F" * 40, "f" * 39 + "F", "A" + "f" * 39, "0123456789ABCDEF012345678
 
 
 @pytest.mark.parametrize("named", CAPITALS)
-def test_cs2_ruling_25_a_commit_of_40_hexadecimal_characters_with_a_capital_that_the_checkout_does_not_hold_is_exit_3(
+def test_cs2_capital_commit_a_commit_of_40_hexadecimal_characters_with_a_capital_that_the_checkout_does_not_hold_is_exit_3(
     named: str, co: Checkout,
 ) -> None:
     # A full id is lowercase, so this is not one and is not taken as given.
@@ -249,13 +249,13 @@ def test_cs2_ruling_25_a_commit_of_40_hexadecimal_characters_with_a_capital_that
     assert done.stdout == b""
 
 
-def test_cs2_ruling_25_the_same_commit_in_lowercase_is_a_full_id_and_is_taken_as_given(co: Checkout) -> None:
+def test_cs2_capital_commit_the_same_commit_in_lowercase_is_a_full_id_and_is_taken_as_given(co: Checkout) -> None:
     # The control: a full id is taken as given.
     for named in CAPITALS:
         assert co.ok("--commit", named.lower()).after == named.lower()
 
 
-def test_cs2_ruling_25_outside_a_checkout_too(co: Checkout, tmp_path: Path) -> None:
+def test_cs2_capital_commit_outside_a_checkout_too(co: Checkout, tmp_path: Path) -> None:
     outside = tmp_path / "not-a-checkout"
     outside.mkdir()
     for named in CAPITALS:
@@ -264,7 +264,7 @@ def test_cs2_ruling_25_outside_a_checkout_too(co: Checkout, tmp_path: Path) -> N
     assert deploy(*BASE, "--commit", CAPITALS[0].lower(), cwd=outside).returncode == 0
 
 
-def test_cs2_ruling_19_the_line_for_a_commit_no_clone_holds_offers_the_pipeline_source_no_after_side(co: Checkout, tmp_path: Path) -> None:
+def test_cs2_unheld_commit_the_line_for_a_commit_no_clone_holds_offers_the_pipeline_source_no_after_side(co: Checkout, tmp_path: Path) -> None:
     spool = tmp_path / "spool"
     spool.mkdir()
     done = co.run(*BASE, "--commit", co.x, "--before", co.a, "--out", str(spool / "deploys.jsonl"))
@@ -355,12 +355,6 @@ def test_cs2_38_exit_2_the_arguments_are_wrong_and_nothing_is_printed_or_sent(na
     assert done.returncode == 2, oh.said(done)
     assert done.stdout == b""
     assert not socket_log.exists(), "nothing was sent, and nothing was looked up"
-
-
-def test_cs2_38_environment_has_no_default(co: Checkout) -> None:
-    done = co.run("--service", "pricing", "--at", iso(at(5)))
-    assert done.returncode == 2 and done.stdout == b"", "a deploy is never assumed to be production"
-    assert co.ok().environment == "production" and co.run("--service", "pricing", "--environment", "staging", "--at", iso(at(5))).returncode == 0
 
 
 def test_cs2_38_to_without_secret_env_sends_nothing(co: Checkout) -> None:

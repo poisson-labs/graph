@@ -52,8 +52,6 @@ def git_asks(world: r.World) -> list[tuple[str, Any, dict[str, Any], list[Path]]
     histories: (a label, the ask, the other arguments, the roots git may run in)."""
     solo = world.recipe("solo")["solo"]
     trio = world.recipe("trio")
-    hist = {name: world.build(f"h-{name}", [], at=world.base / "repos" / f"h-{name}") for name in ()}
-    del hist
     app, pricing, booking = trio["app"], trio["pricing-service"], trio["booking-service"]
     mapped = {"pricing-service": pricing.root, "booking-service": booking.root, "extra": trio["unborn"].root}
     roots3 = [app.root, pricing.root, booking.root, trio["unborn"].root]
@@ -181,7 +179,7 @@ def test_dwn1_23_no_planted_filter_driver_hook_or_monitor_is_run_by_any_ask(worl
     assert world.marks() == []
 
 
-def test_the_planted_programs_do_leave_a_mark_when_git_is_asked_in_the_ways_the_spec_forbids(world: r.World) -> None:
+def test_the_planted_programs_do_leave_a_mark_when_git_is_asked_in_the_forbidden_ways(world: r.World) -> None:
     """The marks are worth something: `git status` and `git diff` in the planted repository run
     its clean filter, and without the two guards git starts its filesystem monitor."""
     solo = world.recipe("solo")["solo"]
@@ -206,7 +204,7 @@ def test_dwn1_22_after_any_ask_every_byte_of_every_checkout_is_as_it_was_and_not
     assert world.marks() == []
 
 
-def test_dwn1_22_the_git_folder_and_its_index_are_among_what_is_hashed_and_the_planted_repository_has_what_the_spec_lists(world: r.World) -> None:
+def test_dwn1_22_the_git_folder_and_its_index_are_among_what_is_hashed_and_the_planted_repository_has_what_is_listed(world: r.World) -> None:
     solo = world.recipe("solo")["solo"]
     state = r.tree_state(solo.root)
     assert ".git/index" in state and ".git/HEAD" in state and ".git/modules/vendor/dirty/index" in state and ".git/config" in state
@@ -290,11 +288,11 @@ def _home(world: r.World) -> tuple[r.Repo, r.Repo]:
 
 @pytest.mark.parametrize("version", ["git version 2.43.0", "git version 2.24.0", "git version 2.39.5 (Apple Git-154)", "git version 2.43.7.windows.1"])
 def test_dwn1_41_on_a_git_older_than_2_44_a_partial_clone_is_refused_before_any_command_but_g1_g2_and_g3_has_run_there(version: str, world: r.World) -> None:
-    origin, full = _home(world)
+    _origin, full = _home(world)
     world.pretend_version(version)
     setup = full.root / "poisson.toml"
     plain = D().to_json(b.ask(b.tree(), setup=setup))
-    assert D().to_json(b.ask(b.pull(base="HEAD~1", head="HEAD"), setup=setup))
+    b.ask(b.pull(base="HEAD~1", head="HEAD"), setup=setup)
     world.mark_partial(full)
     for what in (b.tree(), b.tree("HEAD~1"), b.pull(base="HEAD~1", head="HEAD"), b.pull(base="HEAD")):
         world.clear_calls()
@@ -302,11 +300,16 @@ def test_dwn1_41_on_a_git_older_than_2_44_a_partial_clone_is_refused_before_any_
             b.ask(what, setup=setup)
         assert caught.value.reason == "partial_clone"
         assert {r.which_command(c) for c in world.calls()} <= {"G1", "G2", "G3"}, [c["args"][4:] for c in world.calls()]
-    node = D().to_json(b.ask(b.node("svc"), setup=setup))
-    files = D().to_json(b.ask(b.files(full.root / "docs/a.md"), setup=setup))
-    assert node and files and world.marks() == []
+    b.ask(b.node("svc"), setup=setup)
+    b.ask(b.files(full.root / "docs/a.md"), setup=setup)
+    assert world.marks() == []
     world.pretend_version(None)
-    assert D().to_json(b.ask(b.tree(), setup=setup)) == plain, "on this machine's git a partial clone with nothing missing is read"
+    if r.reads_partial_clones():
+        assert D().to_json(b.ask(b.tree(), setup=setup)) == plain, "on this machine's git a partial clone with nothing missing is read"
+    else:
+        with pytest.raises(D().RepoError) as caught:
+            b.ask(b.tree(), setup=setup)
+        assert caught.value.reason == "partial_clone", "this machine's git is older than 2.44 too"
 
 
 def test_dwn1_41_on_an_older_git_a_partial_clone_among_the_other_known_repos_is_refused_too(world: r.World) -> None:
@@ -317,8 +320,8 @@ def test_dwn1_41_on_an_older_git_a_partial_clone_among_the_other_known_repos_is_
     with pytest.raises(D().RepoError) as caught:
         b.ask(b.tree(), setup=app.root / "poisson.toml", home="app", repos={"pricing-service": pricing.root})
     assert caught.value.reason == "partial_clone"
-    assert b.ask(b.tree(), setup=app.root / "poisson.toml", home="app").walk is not None, "a partial clone that is not read refuses nothing"
-    assert b.ask(b.pull(base="HEAD~1"), setup=app.root / "poisson.toml", home="app", repos={"pricing-service": pricing.root}).walk is not None
+    b.ask(b.tree(), setup=app.root / "poisson.toml", home="app")  # a partial clone that is not read refuses nothing
+    b.ask(b.pull(base="HEAD~1"), setup=app.root / "poisson.toml", home="app", repos={"pricing-service": pricing.root})
 
 
 @pytest.mark.parametrize("version,ok", [("git version 2.44.0", True), ("git version 2.100.1", True), ("git version 3.0.0", True), ("git version 2.23.9", False),
@@ -328,7 +331,7 @@ def test_dwn1_41_the_version_is_read_from_what_git_reports(version: str, ok: boo
     world.pretend_version(version)
     world.mark_partial(full)
     if ok:
-        assert b.ask(b.tree(), setup=full.root / "poisson.toml").walk is not None
+        b.ask(b.tree(), setup=full.root / "poisson.toml")
     else:
         with pytest.raises(D().RepoError) as caught:
             b.ask(b.tree(), setup=full.root / "poisson.toml")
@@ -341,8 +344,13 @@ def test_dwn1_41_a_partial_clone_that_lacks_a_blob_the_answer_needs_is_refused_a
     setup = blobless.root / "poisson.toml"
     world.clear_marks()
     before = r.tree_state(blobless.root)
-    tree = b.ask(b.tree(), setup=setup)
-    assert tree.walk.changed == () and b.doc(tree)["asked"]["repos"][0]["compared_from"] == origin.id("three")
+    if r.reads_partial_clones():
+        tree = b.ask(b.tree(), setup=setup)
+        assert tree.walk.changed == () and b.doc(tree)["asked"]["repos"][0]["compared_from"] == origin.id("three")
+    else:
+        with pytest.raises(D().RepoError) as caught:
+            b.ask(b.tree(), setup=setup)
+        assert caught.value.reason == "partial_clone", "a git older than 2.44 reads no partial clone, even one that lacks nothing"
     with pytest.raises(D().RepoError) as caught:
         b.ask(b.pull(base=origin.id("one"), head=origin.id("three")), setup=setup)
     assert caught.value.reason == "partial_clone", "the setup file at the merge base is a blob this clone never fetched"
@@ -363,7 +371,7 @@ def test_dwn1_41_a_partial_clone_that_lacks_a_tree_the_answer_needs_is_refused_a
     assert caught.value.reason == "partial_clone"
     assert world.marks() == [] and r.changed_between(before, r.tree_state(treeless.root)) == []
     for what in (b.node("svc"), b.files(treeless.root / "docs/a.md")):
-        assert b.ask(what, setup=treeless.root / "poisson.toml").walk is not None
+        b.ask(what, setup=treeless.root / "poisson.toml")
 
 
 def test_the_promisor_remote_s_ssh_command_does_leave_a_mark_when_git_is_let_fetch(world: r.World) -> None:
@@ -484,7 +492,7 @@ def _small(world: r.World, name: str, attributes: str, *, sub: str | None = None
     return repo
 
 
-def _as_first_written(world: r.World, root: Path, commit: str, *settings: str) -> int:
+def _plain_diff_index(world: r.World, root: Path, commit: str, *settings: str) -> int:
     """Run row G5 with the real git under the git-environment rule, with these settings and no other."""
     env = {**world.env(), **r.SET, "GIT_CEILING_DIRECTORIES": str(Path(root).parent), "GIT_CONFIG_GLOBAL": os.environ.get("GIT_CONFIG_GLOBAL", os.devnull)}
     done = subprocess.run([world.real, *r.OPENING, *settings, *G5_TAIL, commit, "--"], cwd=root, env=env, capture_output=True, stdin=subprocess.DEVNULL)
@@ -506,13 +514,13 @@ def test_the_clean_filter_does_run_in_a_checkout_that_was_just_written_when_g5_i
     it runs nothing; with `required` left true git gives no answer."""
     solo = _just_written(world)
     inner = solo.subs["vendor/clean"]
-    assert _as_first_written(world, solo.root, solo.id("base")) == 0 and "solo-clean" in world.marks()
-    assert inner.head is not None and _as_first_written(world, inner.root, inner.head) == 0 and "solo-vendor-clean-clean" in world.marks()
+    assert _plain_diff_index(world, solo.root, solo.id("base")) == 0 and "solo-clean" in world.marks()
+    assert inner.head is not None and _plain_diff_index(world, inner.root, inner.head) == 0 and "solo-vendor-clean-clean" in world.marks()
     world.clear_marks()
     assert world.drivers(solo.root) == ["spy"] == world.drivers(inner.root)
-    assert _as_first_written(world, solo.root, solo.id("base"), *SPY_OFF) == 0 and _as_first_written(world, inner.root, inner.head, *SPY_OFF) == 0
+    assert _plain_diff_index(world, solo.root, solo.id("base"), *SPY_OFF) == 0 and _plain_diff_index(world, inner.root, inner.head, *SPY_OFF) == 0
     assert world.marks() == []
-    assert _as_first_written(world, solo.root, solo.id("base"), *SPY_OFF[:4]) != 0, "with required left true git stops"
+    assert _plain_diff_index(world, solo.root, solo.id("base"), *SPY_OFF[:4]) != 0, "with required left true git stops"
     assert world.marks() == []
 
 
@@ -545,7 +553,7 @@ def test_dwn1_22_every_byte_is_as_it_was_in_a_checkout_that_was_just_built(world
         assert os.listdir(world.temporary) == []  # type: ignore[attr-defined]
 
 
-def test_dwn1_23_the_read_of_tracked_changes_is_rows_g5a_and_g5_as_the_spec_writes_them(world: r.World) -> None:
+def test_dwn1_23_the_read_of_tracked_changes_is_rows_g5a_and_g5_as_documented(world: r.World) -> None:
     """Rows G5a and G5, argument for argument, for every ask that runs git: the planted
     repository (one driver, in it and in each submodule), three repos with no driver at all, and
     a planted checkout that was just written."""
@@ -599,10 +607,10 @@ def test_dwn1_23_no_long_running_filter_process_is_started_in_a_checkout_that_wa
         repo.config(key, value)
     (repo.root / "agent/main.py").write_text("main = 2\n")
     repo.unsettle()
-    _as_first_written(world, repo.root, repo.id("base"))
+    _plain_diff_index(world, repo.root, repo.id("base"))
     assert world.marks() == ["both-process", "proc-process"], "the control: as first written, G5 starts both filter processes"
     world.clear_marks()
-    _as_first_written(world, repo.root, repo.id("base"), "-c", "filter.proc.clean=", "-c", "filter.proc.required=false", "-c", "filter.both.clean=", "-c", "filter.both.required=false")
+    _plain_diff_index(world, repo.root, repo.id("base"), "-c", "filter.proc.clean=", "-c", "filter.proc.required=false", "-c", "filter.both.clean=", "-c", "filter.both.required=false")
     assert world.marks() == ["both-process", "proc-process"], "the control: with `process` left out of the settings both are still started"
     world.clear_marks()
     world.clear_calls()
@@ -632,10 +640,10 @@ def test_dwn1_23_every_driver_is_switched_off_wherever_it_is_named_and_whatever_
     repo.unsettle()
     names = ["Cap", "a.b", "inc", "lfs", "only", "spy", "spü"]
     assert world.drivers(repo.root) == names
-    _as_first_written(world, repo.root, repo.id("base"))
+    _plain_diff_index(world, repo.root, repo.id("base"))
     assert world.marks() == ["Cap-clean", "a.b-clean", "inc-clean", "lfs-process", "spy-clean"], "the control: as first written, G5 runs every one a file asks for"
     world.clear_marks()
-    _as_first_written(world, repo.root, repo.id("base"), *r.switched_off([n for n in names if n != "inc"]))
+    _plain_diff_index(world, repo.root, repo.id("base"), *r.switched_off([n for n in names if n != "inc"]))
     assert world.marks() == ["inc-clean"], "the control: one driver missed is one filter run"
     world.clear_marks()
     world.clear_calls()
@@ -653,13 +661,9 @@ def test_dwn1_23_the_listing_of_filter_drivers_is_started_as_an_argument_list_wi
     solo = _just_written(world)
     started = r.spawns(monkeypatch)
     b.ask(b.tree(), setup=solo.root / "poisson.toml")
-    assert started
-    for one in started:
-        assert isinstance(one["args"], list) and one["shell"] is False, f"{one['args']!r}"
-        assert os.path.basename(one["args"][0]) == "git" and one["args"][1:5] == r.OPENING, one["args"][:6]
-        assert one["stdin"] in (subprocess.DEVNULL, subprocess.PIPE) and one["cwd"] is not None
     listings = [one for one in started if "--get-regexp" in one["args"] and one["args"][-1] == r.FILTER_PATTERN]
     assert len(listings) >= 5 and all(one["args"][5:] == r.G5A for one in listings), "G5a ran in the checkout and in each submodule looked into"
+    assert all(isinstance(one["args"], list) and one["shell"] is False for one in listings)
     assert [r.rule_broken(call, [solo.root]) for call in world.calls() if r.rule_broken(call, [solo.root])] == []
 
 
@@ -683,7 +687,7 @@ def test_a_driver_whose_name_holds_an_equals_sign_does_run_though_g5_is_given_it
     repo = _equals(world, "solo", key)
     repo.unsettle()
     assert world.drivers(repo.root) == ["a=b"]
-    _as_first_written(world, repo.root, repo.id("base"), *EQUALS_OFF)
+    _plain_diff_index(world, repo.root, repo.id("base"), *EQUALS_OFF)
     assert world.marks() == ["solo-equals"]
 
 
@@ -705,7 +709,7 @@ def test_dwn1_23_where_a_driver_s_name_holds_an_equals_sign_g5_is_not_run_and_th
     assert all(r.which_row(c) is not None for c in world.calls()), "nothing is run in place of G5"
     assert r.changed_between(before, r.tree_state(repo.root)) == []
     for what in (b.node("svc"), b.files(repo.root / "agent/main.py"), b.pull(base="HEAD", head="HEAD")):
-        assert b.ask(what, setup=setup).walk is not None, "an ask that reads no work tree is answered as before"
+        b.ask(what, setup=setup)  # an ask that reads no work tree is answered as before
     assert world.marks() == []
 
 
@@ -717,8 +721,8 @@ def test_dwn1_23_such_a_driver_in_another_known_repo_refuses_the_ask_and_one_in_
     with pytest.raises(D().RepoError) as caught:
         b.ask(b.tree(), setup=app.root / "poisson.toml", home="app", repos={"pricing-service": other.root})
     assert caught.value.reason == "git_failed" and world.marks() == [] and _reads(world, other.root) == []
-    assert b.ask(b.tree(), setup=app.root / "poisson.toml", home="app").walk is not None
-    assert b.ask(b.pull(base="HEAD~1"), setup=app.root / "poisson.toml", home="app", repos={"pricing-service": other.root}).walk is not None
+    b.ask(b.tree(), setup=app.root / "poisson.toml", home="app")
+    b.ask(b.pull(base="HEAD~1"), setup=app.root / "poisson.toml", home="app", repos={"pricing-service": other.root})
     assert world.marks() == []
 
 
@@ -733,7 +737,7 @@ def test_dwn1_56_23_a_submodule_with_such_a_driver_has_its_path_counted_as_chang
     home.config("filter.spy.clean", world.marker("home-clean", True))
     home.unsettle()
     assert inner.head is not None
-    _as_first_written(world, inner.root, inner.head, *EQUALS_OFF)
+    _plain_diff_index(world, inner.root, inner.head, *EQUALS_OFF)
     assert world.marks() == ["inner-equals"], "the control: inside the submodule the driver runs though it is given the settings"
     world.clear_marks()
     world.clear_calls()

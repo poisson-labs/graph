@@ -382,61 +382,61 @@
   ]
  },
  "pair-calls-a-channel": {
-  "why": "A pair of kinds \u00a75.1 does not allow: calls = ['events'] on [depends.api].",
+  "why": "A pair of kinds the table does not allow: calls = ['events'] on [depends.api].",
   "table": "api",
   "key": "calls",
   "hidden": []
  },
  "pair-calls-a-prompt": {
-  "why": "A pair of kinds \u00a75.1 does not allow: calls = ['llm', 'greeting'] on [depends.shop].",
+  "why": "A pair of kinds the table does not allow: calls = ['llm', 'greeting'] on [depends.shop].",
   "table": "shop",
   "key": "calls",
   "hidden": []
  },
  "pair-reads-a-service": {
-  "why": "A pair of kinds \u00a75.1 does not allow: reads = ['greeting', 'api'] on [depends.shop].",
+  "why": "A pair of kinds the table does not allow: reads = ['greeting', 'api'] on [depends.shop].",
   "table": "shop",
   "key": "reads",
   "hidden": []
  },
  "pair-reads-a-model": {
-  "why": "A pair of kinds \u00a75.1 does not allow: reads = ['llm'] on [depends.shop].",
+  "why": "A pair of kinds the table does not allow: reads = ['llm'] on [depends.shop].",
   "table": "shop",
   "key": "reads",
   "hidden": []
  },
  "pair-consumes-a-memory": {
-  "why": "A pair of kinds \u00a75.1 does not allow: consumes = ['notes'] on [depends.worker].",
+  "why": "A pair of kinds the table does not allow: consumes = ['notes'] on [depends.worker].",
   "table": "worker",
   "key": "consumes",
   "hidden": []
  },
  "pair-publishes-to-a-model": {
-  "why": "A pair of kinds \u00a75.1 does not allow: publishes = ['llm'] on [depends.api].",
+  "why": "A pair of kinds the table does not allow: publishes = ['llm'] on [depends.api].",
   "table": "api",
   "key": "publishes",
   "hidden": []
  },
  "pair-writes-a-model": {
-  "why": "A pair of kinds \u00a75.1 does not allow: writes = ['llm'] on [depends.worker].",
+  "why": "A pair of kinds the table does not allow: writes = ['llm'] on [depends.worker].",
   "table": "worker",
   "key": "writes",
   "hidden": []
  },
  "pair-serves-a-channel": {
-  "why": "A pair of kinds \u00a75.1 does not allow: serves = ['events'] on [depends.api].",
+  "why": "A pair of kinds the table does not allow: serves = ['events'] on [depends.api].",
   "table": "api",
   "key": "serves",
   "hidden": []
  },
  "pair-uses-a-memory": {
-  "why": "A pair of kinds \u00a75.1 does not allow: uses = ['notes'] on [depends.api].",
+  "why": "A pair of kinds the table does not allow: uses = ['notes'] on [depends.api].",
   "table": "api",
   "key": "uses",
   "hidden": []
  },
  "pair-uses-release-a-service": {
-  "why": "A pair of kinds \u00a75.1 does not allow: uses_release = ['api'] on [depends.shop].",
+  "why": "A pair of kinds the table does not allow: uses_release = ['api'] on [depends.shop].",
   "table": "shop",
   "key": "uses_release",
   "hidden": []
@@ -570,7 +570,7 @@
   "hidden": []
  },
  "cited-empty-on-the-agent": {
-  "why": "An empty cited on the agent's own table (ruling N11: no).",
+  "why": "An empty cited on the agent's own table.",
   "table": "shop",
   "key": "cited",
   "hidden": []

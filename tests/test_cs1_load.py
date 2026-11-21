@@ -50,7 +50,7 @@ def info(**changed: Any) -> Any:
         pytest.param("tests.outside.sources:NoDescribe", id="a-class-with-no-describe"),
     ],
 )
-def test_cs1_15_what_cannot_be_found_is_refused_naming_the_spec(spec: str) -> None:
+def test_cs1_15_what_cannot_be_found_is_refused_naming_the_import_path(spec: str) -> None:
     with pytest.raises(pu.UnknownSource) as refused:
         pu.load_source(spec)
     assert isinstance(refused.value, pu.ChangeError)
@@ -60,7 +60,7 @@ def test_cs1_15_what_cannot_be_found_is_refused_naming_the_spec(spec: str) -> No
 
 
 @pytest.mark.parametrize("spec", [None, 7, b"tests.outside.sources:Fake"])
-def test_cs1_15_a_spec_that_is_not_text_is_refused(spec: Any) -> None:
+def test_cs1_15_an_import_path_that_is_not_text_is_refused(spec: Any) -> None:
     with pytest.raises(pu.UnknownSource):
         pu.load_source(spec)
 
@@ -167,6 +167,26 @@ def test_cs1_17_a_wrong_describe_answer_is_an_instrument_error_during_describe(a
     assert [name for name, _ in calls] == ["describe"]
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("name", "acme deploys"), ("kinds", frozenset({"rollout"})), ("modes", frozenset()), ("precision", "second"), ("pins", 1), ("judges", None)],
+)
+def test_cs1_17_a_source_info_made_wrong_after_it_was_built_is_refused_at_load(field: str, value: Any) -> None:
+    # A `SourceInfo` is checked when it is built. One changed afterwards, behind its back, is
+    # still a `SourceInfo`, so only the check `load_source` makes on what describe() returned
+    # can refuse it.
+    answer = info()
+    object.__setattr__(answer, field, value)
+    calls: list[Any] = []
+    with pytest.raises(pu.InstrumentError) as refused:
+        h.load("Fake", calls=calls, info=lambda: answer)
+    assert refused.value.during == "describe"
+    assert field in str(refused.value)
+    assert h.one_line(str(refused.value))
+    h.assert_absent(["acme deploys", "rollout", "second"], refused.value, str(refused.value))
+    assert [name for name, _ in calls] == ["describe"]
+
+
 def test_cs1_17_a_describe_that_raises_is_an_instrument_error_during_describe() -> None:
     with pytest.raises(pu.InstrumentError) as refused:
         pu.load_source("tests.outside.sources:DescribeRaises")
@@ -215,7 +235,7 @@ def test_cs1_17_a_right_answer_is_held_as_given() -> None:
 
 @pytest.mark.parametrize("modes", [{"poll"}, {"push"}, {"poll", "push"}])
 @pytest.mark.parametrize("precision", ["exact", "minute", "approximate"])
-def test_cs1_17_every_mode_and_precision_the_spec_names_loads(modes: set[str], precision: str) -> None:
+def test_cs1_17_every_documented_mode_and_precision_loads(modes: set[str], precision: str) -> None:
     held = h.load("Fake", modes=modes, precision=precision).info
     assert (held.modes, held.precision) == (frozenset(modes), precision)
 
@@ -231,6 +251,29 @@ def test_cs1_18_a_declared_mode_or_capability_with_no_method_is_an_instrument_er
     with pytest.raises(pu.InstrumentError) as refused:
         pu.load_source(f"tests.outside.sources:{name}")
     assert h.one_line(str(refused.value))
+
+
+def _made_wrong() -> Any:
+    answer = info()
+    object.__setattr__(answer, "name", "acme deploys")
+    return answer
+
+
+@pytest.mark.parametrize(
+    ("name", "settings"),
+    [
+        pytest.param("ConstructorRaises", {}, id="cannot-be-built"),
+        pytest.param("DescribeRaises", {}, id="describe-raises"),
+        pytest.param("Fake", {"info": lambda: {"name": "acme"}}, id="describe-returns-no-source-info"),
+        pytest.param("Fake", {"info": lambda: _made_wrong()}, id="describes-itself-wrongly"),
+        pytest.param("SaysPollHasNone", {}, id="declared-method-missing"),
+    ],
+)
+def test_cs1_18_every_instrument_error_at_load_carries_the_import_path_as_its_source(name: str, settings: Any) -> None:
+    path = f"tests.outside.sources:{name}"
+    with pytest.raises(pu.InstrumentError) as refused:
+        pu.load_source(path, settings=settings)
+    assert (refused.value.source, refused.value.during) == (path, "describe")
 
 
 def test_cs1_18_a_source_needs_only_the_methods_it_declares() -> None:
