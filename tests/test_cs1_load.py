@@ -253,6 +253,29 @@ def test_cs1_18_a_declared_mode_or_capability_with_no_method_is_an_instrument_er
     assert h.one_line(str(refused.value))
 
 
+def _made_wrong() -> Any:
+    answer = info()
+    object.__setattr__(answer, "name", "acme deploys")
+    return answer
+
+
+@pytest.mark.parametrize(
+    ("name", "settings"),
+    [
+        pytest.param("ConstructorRaises", {}, id="cannot-be-built"),
+        pytest.param("DescribeRaises", {}, id="describe-raises"),
+        pytest.param("Fake", {"info": lambda: {"name": "acme"}}, id="describe-returns-no-source-info"),
+        pytest.param("Fake", {"info": lambda: _made_wrong()}, id="describes-itself-wrongly"),
+        pytest.param("SaysPollHasNone", {}, id="declared-method-missing"),
+    ],
+)
+def test_cs1_18_every_instrument_error_at_load_carries_the_import_path_as_its_source(name: str, settings: Any) -> None:
+    path = f"tests.outside.sources:{name}"
+    with pytest.raises(pu.InstrumentError) as refused:
+        pu.load_source(path, settings=settings)
+    assert (refused.value.source, refused.value.during) == (path, "describe")
+
+
 def test_cs1_18_a_source_needs_only_the_methods_it_declares() -> None:
     poll_only = pu.load_source("tests.outside.sources:PollOnly")
     assert not hasattr(poll_only.source, "receive")

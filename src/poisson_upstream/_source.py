@@ -125,6 +125,9 @@ def load_source(spec: str, *, settings: Mapping[str, Any] | None = None) -> Load
 
     A class is called with the settings as keyword arguments; an object that already has a
     `describe` is used as it is. `describe()` is called once, here, and never again.
+
+    An `InstrumentError` raised here carries the import path as its `source`: a source that
+    failed to load has no name the package can trust.
     """
     if not isinstance(spec, str):
         raise UnknownSource("the source's import path is not text; it must be module:Name")
@@ -193,7 +196,7 @@ def load_source(spec: str, *, settings: Mapping[str, Any] | None = None) -> Load
     if missing is not None:
         raise InstrumentError(
             f"the source declares what needs {missing}() and has no such method",
-            source=info.name,
+            source=spec,
             during="describe",
         )
     return LoadedSource(info=info, source=found)
