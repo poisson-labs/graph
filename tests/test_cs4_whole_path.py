@@ -1,18 +1,15 @@
-"""The whole path with no partner (CS4.52; the plan's rule 4).
+"""The whole path with no partner (CS4.52).
 
-Two of CS1's `ScriptedSource`, written in the test tree (`tests/outside/sets_sources.py`), are
+Two `ScriptedSource`s of the source kit, written in the test tree (`tests/outside/sets_sources.py`), are
 found by their import paths and driven through `run_poll` and `run_receive`. Their intakes'
 changes go through `close_time`, `build`, `next_before` and `to_json`, twice, and the result is
 what the test scripted, built by hand from the scripts. No partner's module is installed, the
 path loads no adapter, and no file of `poisson_upstream` is changed.
 
-CS4.52 as reworded on 2026-11-13 (the CS4 spec's "CS4.52 reworded, 2026-11-13"; ruling 23 on CS2
-Session A's yes/nos): its purpose is that change sets work with no partner's adapter loaded. Our
-own adapter ships in the core's own distribution (CS2 §2), so its modules can be found once it is
+The purpose of CS4.52 is that change sets work with no partner's adapter loaded. Our
+own adapter ships in the core's own distribution, so its modules can be found once it is
 built; what must hold is that the path loads none of them. The path is run in a fresh interpreter,
 so the test does not depend on what an earlier test of the same run loaded.
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations

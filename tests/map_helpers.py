@@ -1,27 +1,20 @@
-"""Shared builders for the frozen tests of the system map (GR1).
+"""Shared builders for the tests of the system map.
 
 `poisson_upstream.map` is reached through `M()`, an import made when a test runs, never when a
 module is imported, so a missing module fails the test that needs it and nothing fails at
-collection. CS1 and CS4 are reached through `poisson_upstream` and `poisson_upstream.sets`, which
-are built.
+collection. The change record and change sets are reached through `poisson_upstream` and
+`poisson_upstream.sets`.
 
 How the module is held to the reference (`tests/map_reference.py`). The reference works on plain
-dicts in the shape of the spec's §11. A map or a walk the module gives is laid beside it as
+dicts in the shape of the JSON documents. A map or a walk the module gives is laid beside it as
 `doc(x)`, the module's own `to_json` read back as a dict. Each function is checked on its own: the
 reference is handed the module's own map (as that dict) and must give what the module gives next.
-So a field the session could not pick a reading for is left out of one comparison (`same`) and
-never spoils the next.
+So one function's difference from the reference fails its own comparison (`same`) and never
+spoils the next.
 
 `same` leaves out one thing: a document's own `id`, which is never compared with the reference's
-and is checked against the SHA-256 of the module's own text (GR1.43). Until the rulings of
-2026-11-18 it also left out a node's `unit` where its table may not carry one or it has no table,
-every `unit` in the public form, `deploys` on a further version, and which origins a node carries
-beyond `declared` or not. Rulings 28 to 31 settled those, and they are compared now.
-
-The suite is frozen on the spec as revised on 2026-11-17 with every ruling of its §19, and on the
-rulings of 2026-11-18 (the spec's section "Rulings, 2026-11-18 (GR1 Session A, 41)").
-
-Written by Session A; Session B changes none.
+and is checked against the SHA-256 of the module's own text (GR1.43). Everything else is
+compared: a node's `unit`, `deploys` on a further version, and every origin a node carries.
 """
 
 from __future__ import annotations
@@ -44,7 +37,7 @@ FIX = FIXTURES / "map"
 SURFACE = json.loads((FIXTURES / "map_surface.json").read_text())
 
 ENV = "production"
-#: The product's default (§6.3). GR1 has none; this is the suite's.
+#: The product's default. The system map has none; this is the suite's.
 MIN_RUNS = 30
 
 
@@ -54,7 +47,7 @@ def M() -> Any:
 
 
 def invalid() -> tuple[type[BaseException], ...]:
-    """A declaration, an object or a file that breaks a rule (§10, Errors)."""
+    """A declaration, an object or a file that breaks a rule."""
     return (M().InvalidMap,)
 
 
@@ -145,7 +138,7 @@ def case_mod_map(example: str, case: Mapping[str, Any]) -> Any:
 
 
 def walk_cases() -> list[tuple[str, dict[str, Any]]]:
-    """Every walk written out by hand: the demo's (§12.4), the platform's (§12.5) and the lab's."""
+    """Every walk written out by hand, for each of the three examples."""
     return [(example, case) for example in ("demo", "platform", "lab") for case in read(f"{example}/walks.json")]
 
 
@@ -158,7 +151,7 @@ def doc(x: Any) -> dict[str, Any]:
 
 
 def plain(x: Any) -> Any:
-    """Any object of §10 as plain values: a dict of its fields, lists for tuples, text for times."""
+    """Any object of the module's as plain values: a dict of its fields, lists for tuples, text for times."""
     if isinstance(x, datetime):
         return ref.time_text(x)
     if isinstance(x, (tuple, list)):
@@ -260,7 +253,7 @@ def seen_node(kind: str, name: str, *, origin: str = "trace") -> dict[str, Any]:
 
 
 def measured(*pairs: tuple[str, str]) -> list[Any]:
-    """CS4's `Measured` records, one per (service, kind)."""
+    """Change sets' `Measured` records, one per (service, kind)."""
     sets = importlib.import_module("poisson_upstream.sets")
     return [sets.Measured(service=service, kind=kind, version="v1") for service, kind in pairs]
 
@@ -276,7 +269,7 @@ def masked(document: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def same(got: Mapping[str, Any], want: Mapping[str, Any]) -> None:
-    """Two documents say the same, key for key and in the same order, but for what is not frozen."""
+    """Two documents say the same, key for key and in the same order, but for their own ids."""
     a, b = masked(got), masked(want)
     assert json.dumps(a) == json.dumps(b), first_difference(a, b)
 
@@ -414,7 +407,7 @@ def expect_edges(m: Mapping[str, Any], expect: Mapping[str, Any], *, origin: str
         assert m["counts"][name] == value, (name, m["counts"][name])
 
 
-# --- oracles written here, independent of the reference (§15) --------------------------------------
+# --- oracles written here, independent of the reference --------------------------------------------
 
 
 def followed(m: Mapping[str, Any]) -> list[tuple[str, str, str]]:

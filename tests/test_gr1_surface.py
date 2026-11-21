@@ -1,13 +1,10 @@
-"""The public surface of `poisson_upstream.map`, held as a fixture (GR1.81), and what every object
-of §10 is (GR1.10).
+"""The public surface of `poisson_upstream.map`, held as a fixture (GR1.81), and what every public
+object is (GR1.10).
 
-`tests/fixtures/map_surface.json` is the spec's §10 block: the 18 constants with their values, the
+`tests/fixtures/map_surface.json` lists that surface: the 18 constants with their values, the
 26 classes with their fields and derived fields, the 21 functions with their parameters, the two
-exceptions, and the keys of §11's documents in their order. A name or a field removed or renamed
-fails here; one added passes only when the fixture is changed in the same commit, which a Session B
-may not do.
-
-Written by Session A; Session B changes none.
+exceptions, and the keys of the JSON documents in their order. A name or a field removed or renamed
+fails here; one added passes only when the fixture is changed in the same commit.
 """
 
 from __future__ import annotations
@@ -47,7 +44,7 @@ def test_gr1_81_the_public_names_are_exactly_the_spec_s() -> None:
 
 
 def test_gr1_81_no_name_is_added_to_the_package_s_top_level() -> None:
-    # §2: public in `poisson_upstream.map` only, so CS1's list of top-level names (CS1.41) does not change
+    # public in `poisson_upstream.map` only, so the package's list of top-level names (CS1.41) does not change
     assert M() is not None
     assert not (set(F["names"]) - {"to_json", "from_json"}) & set(pu.__all__)
     assert pu.to_json is not M().to_json and pu.from_json is not M().from_json
@@ -71,7 +68,7 @@ def test_gr1_81_the_errors_are_cs1_s_kind() -> None:
 
 
 def instance(name: str) -> Any:
-    """One valid object of each class of §10."""
+    """One valid object of each public class."""
     mod = M()
     m = mh.mod_map("demo")
     w = mh.mod_walk(m, {"door": "changes", "items": [{"name": "pricing", "change_kind": "code_deploy", "environment": "production", "keys": ["5b1e0c9a7d3f2e48"]},

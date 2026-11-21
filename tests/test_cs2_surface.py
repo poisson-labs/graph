@@ -1,11 +1,8 @@
-"""The public surface of the first pass, what it never carries, and the agent's language:
+"""The public surface of the built-in sources, what it never carries, and the agent's language:
 CS2.43, CS2.44 and CS2.45.
 
-The names are held as a fixture (`tests/fixtures/own_surface.json`). `GitHubSource` and the
-`poisson_upstream_otel` module are the second pass's: the fixture lists them apart, and its
-Session A moves them in the commit that freezes their tests (raised as a yes/no).
-
-Frozen by Session A; Session B changes none.
+The names are held as a fixture (`tests/fixtures/own_surface.json`), which lists the
+`poisson_upstream_otel` module's names under a key of their own.
 """
 
 from __future__ import annotations

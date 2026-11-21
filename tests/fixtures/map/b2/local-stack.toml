@@ -1,5 +1,5 @@
-# The two tables local-stack's frozen C2 test holds (tests/test_c2_depends_confirm.py, DEPENDS):
-# the Amendment's example and a second node of kind model. It must load unchanged (GR1 spec §7.2).
+# Two tables in the earlier five-key form: the example table and a second node of kind model.
+# It must load unchanged.
 [system]
 name = "support-bot"
 id = "support-bot"

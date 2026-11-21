@@ -1,20 +1,15 @@
 """The GitHub source held to the slow reference over generated deployments that always hold an
-older deployment succeeding after a newer one (ruling 2 of 2026-11-18, in the CS2 spec's
-"Rulings, 2026-11-18 (CS2 second pass build, four)"): the reference property catches planted
-mistake 20 of the second pass (`github-before-by-creation`) on its own, by generating the case
-that exposes it.
+older deployment succeeding after a newer one: the property catches a source that takes `before`
+in the order the deployments were made, by generating the case that exposes it.
 
-The second pass's own property (`test_cs2_github_over_generated_deployments_gives_what_the_reference_gives`)
-is left as it was frozen. This one is beside it: the same reference, the same clones and the same
+The plain property (`test_cs2_github_over_generated_deployments_gives_what_the_reference_gives`)
+stays as it is. This one is beside it: the same reference, the same clones and the same
 fake GitHub, with the four deployments of `own2c_strategies.crossed_worlds` added to every world,
 `lookback_s` of three minutes so that a poll reads older deployments to find a `before`, and three
 polls of each world: the whole of it, from X's making, and an interval drawn anywhere in it.
 
-Each example builds real clones, so it runs 25 examples, derandomised (ruling 14 of 2026-11-13).
-The worlds are moved to the day before the suite runs (`own2c_github.moved`), so the property
-holds whatever date it runs on once ruling L5 is built.
-
-Written by CS2's follow-up test session of 2026-11-18; Session B changes none.
+Each example builds real clones, so it runs 25 examples, derandomised. The worlds are moved to the
+day before the suite runs (`own2c_github.moved`), so the property holds whatever date it runs on.
 """
 
 from __future__ import annotations

@@ -1,11 +1,9 @@
-"""Generated histories (hypothesis) for the second pass of our own adapter: deployments for the
+"""Generated histories (hypothesis) for the GitHub source and the trace detector: deployments for the
 GitHub source and observations for the trace detector.
 
 Versions come from small pools, so a return to an earlier version is common, and times sit on a
-coarse grid, so ties are common (CS2 §14). `CASES` names what the generated histories must hold,
+coarse grid, so ties are common. `CASES` names what the generated histories must hold,
 and `tests/test_cs2b_properties.py` finds each.
-
-Written by the second pass's Session A; Session B changes none.
 """
 
 from __future__ import annotations

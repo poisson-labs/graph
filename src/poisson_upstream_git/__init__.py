@@ -1,4 +1,4 @@
-"""Our own adapter's git family (CS2 §5 to §7): change sources that need no partner.
+"""Our own adapter's git family: change sources that need no partner.
 
 - `BranchSource` (`poisson_upstream_git:BranchSource`): movements of each registered repo's
   watched refs, read from the clone's own log, as code deploys at approximate times.

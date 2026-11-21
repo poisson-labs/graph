@@ -1,13 +1,12 @@
-"""The second pass's GitHub tests, moved to dates counted from the day the suite runs (ruling F3
-of 2026-11-18, in the CS2 spec's "Rulings, 2026-11-18 (CS2 follow-up Session A, six)").
+"""The GitHub tests' cases, moved to dates counted from the day the suite runs.
 
-The second pass's GitHub cases are written around the suite's zero, 12 November 2026
-(`tests/helpers.py`). A GitHub source that keeps ruling L5 refuses a poll whose interval starts
-more than 90 days before its clock, so a test that polls around that zero would start failing in
-February 2027. Here the cases stay written as they were, and the GitHub source is shown them moved
-by `MOVE`, to the same time of day on the day before the suite runs:
+The GitHub cases are written around the suite's zero, 12 November 2026 (`tests/helpers.py`). The
+GitHub source refuses a poll whose interval starts more than 90 days before its clock, so a test
+that polls around that zero would start failing in February 2027. Here the cases stay written as
+they were, and the GitHub source is shown them moved by `MOVE`, to the same time of day on the day
+before the suite runs:
 
-- `Fake`: the second pass's fake GitHub, unchanged in every other way, that writes each
+- `Fake`: the fake GitHub of `own2_github`, unchanged in every other way, that writes each
   deployment's and status's time moved by `MOVE` in what it answers;
 - `intake` and `polled`: a poll of the GitHub source over the interval moved by `MOVE`, with what
   it returns moved back by `MOVE` (each sighting's time, and the interval it vouches for), so that
@@ -17,8 +16,6 @@ by `MOVE`, to the same time of day on the day before the suite runs:
 
 Every time the source sees is moved by the same whole number of minutes, so nothing a test asks
 of it changes: the order of times, the times inside an interval, the gaps between them.
-
-Written by CS2's follow-up test session of 2026-11-18; Session B changes none.
 """
 
 from __future__ import annotations
@@ -32,13 +29,13 @@ from tests import own2_github as gh
 from tests import own_helpers as oh
 from tests.own2c_github import SHIFT
 
-#: How far the GitHub source is shown the second pass's cases moved: from the suite's zero to the
+#: How far the GitHub source is shown the cases moved: from the suite's zero to the
 #: same minute the day before the suite runs. A whole number of minutes.
 MOVE = SHIFT
 
 
 class Fake(gh.FakeGitHub):
-    """The second pass's fake GitHub, every time it answers with moved by `MOVE`."""
+    """The fake GitHub of `own2_github`, every time it answers with moved by `MOVE`."""
 
     def _deployment(self, slug: str, d: gh.Deployment) -> dict[str, Any]:
         made = super()._deployment(slug, d)

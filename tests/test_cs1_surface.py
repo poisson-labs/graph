@@ -1,12 +1,11 @@
 """The public surface, held as a fixture (CS1.31 and CS1.41).
 
-`tests/fixtures/public_surface.json` is the spec's section 10 and the fields of every object of
-sections 4.2, 5, 6, 7.4 and 9. A name or field removed or renamed fails here; one added passes
-only when the fixture is changed in the same commit, which a Session B may not do.
+`tests/fixtures/public_surface.json` lists the public names and the fields of every public
+object. A name or field removed or renamed fails here; one added passes only when the fixture is
+changed in the same commit.
 
-CS1.31 is checked the way the spec says: the public names are exactly the list, and a change
-has exactly its fields, so there is nowhere for a verdict, a rate or a ranking to be.
-Frozen by Session A; Session B changes none.
+CS1.31 is checked two ways: the public names are exactly the list, and a change has exactly its
+fields, so there is nowhere for a verdict, a rate or a ranking to be.
 """
 
 from __future__ import annotations

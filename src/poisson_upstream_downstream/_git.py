@@ -1,11 +1,9 @@
-"""How git is run, and what the working-tree and pull-request asks read with it (DWN1 §4.3 to
-§4.5).
+"""How git is run, and what the working-tree and pull-request asks read with it.
 
-This file is the whole of what DWN1 may run: the commands G1 to G12 and G5a of §4.5's table, and
+This file is the whole of what this package may run: the commands G1 to G12 and G5a below, and
 no other. Every call is a list of arguments with no shell, with nothing on its standard input,
-with the repo's root as its working folder, under §4.5's environment (CS2 §4.5's rule, written
-out here as DWN1's own), and begins with the two guards. What git prints on its error stream is
-read and dropped.
+with the repo's root as its working folder, under the environment `_environment` builds, and
+begins with the two guards. What git prints on its error stream is read and dropped.
 
 The commands are chosen because they run no filter and no hook and write nothing. One does not
 meet that on its own: `diff-index` (G5) can run the repo's clean filter on a file git has just
@@ -59,7 +57,7 @@ class NoAnswer(Exception):
 
 def shown(raw: bytes) -> str:
     """A path git printed, as text for the walk. Each byte that is not part of valid UTF-8 is
-    written as U+FFFD, and the path is never dropped (§5.2)."""
+    written as U+FFFD, and the path is never dropped."""
     text = raw.decode("utf-8", "surrogateescape")
     return "".join("�" if "\udc80" <= ch <= "\udcff" else ch for ch in text)
 
@@ -125,7 +123,7 @@ class Git:
         self.no_lazy_fetch = version >= NO_LAZY_FETCH_FROM
 
     def is_checkout(self, root: str) -> bool:
-        """G2: whether this root is the top of a git work tree (§4.3). A folder inside a larger
+        """G2: whether this root is the top of a git work tree. A folder inside a larger
         repository is not: under the ceiling rule git finds no repository there."""
         if not os.path.lexists(os.path.join(root, ".git")):
             return False
@@ -231,7 +229,8 @@ class Git:
 
     def changed_inside(self, folder: str) -> bool:
         """Whether a checked-out submodule holds a tracked change or a file not tracked and not
-        ignored, found with DWN1's own commands run inside it, down through its own submodules.
+        ignored, found with this module's own commands run inside it, down through its own
+        submodules.
         One that cannot be looked into counts as changed and is not read further: the safe
         direction, and no failure of the call."""
         try:

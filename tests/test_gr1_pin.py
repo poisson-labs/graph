@@ -1,9 +1,8 @@
-"""What ORC1, PIN1 and CS2's registry are given (§9, §10): GR1.14's `versioned`, GR1.16, GR1.17 and GR1.63.
+"""The lists other tools take from a map: `versioned` (GR1.14), `missing` (GR1.16), `pin_nodes` (GR1.17) and
+`watched_paths` (GR1.63).
 
-`demo/pin.json` and `platform/pin.json` are the tables of the spec's §12.6, written out by hand:
+`demo/pin.json` and `platform/pin.json` are the tables of the two worked examples, written out by hand:
 what a measurement recorded, and what `versioned`, `missing`, `pin_nodes` and `watched_paths` give.
-
-Written by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -41,7 +40,7 @@ def pins(m: Any, *pairs: tuple[str, str]) -> list[list[Any]]:
     return [[p.service, p.kind, p.how, list(p.units)] for p in M().pin_nodes(m, measured=mh.measured(*pairs))]
 
 
-# --- §12.6, as written -------------------------------------------------------------------------------------------
+# --- the tables, as written --------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("example", ["demo", "platform"])

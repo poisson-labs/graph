@@ -1,9 +1,9 @@
-"""The names of DWN1 §10: the constants, the four asks, the run layer's objects, the answer and
+"""The package's public names: the constants, the four asks, the run layer's objects, the answer and
 the errors.
 
 Every object is frozen, built with keywords and compares by value. An ask and a `LayerRun` check
 nothing when they are made: `downstream` and `write_layer` check every value before they read or
-write anything (§10, DWN1.32), so a wrong value is refused there, as a wrong argument.
+write anything (DWN1.32), so a wrong value is refused there, as a wrong argument.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ HOME_FROM: tuple[str, ...] = ("repos", "home", "agent_repo")
 class DownstreamError(ChangeError):
     """A refusal of this package's own. It carries a `reason` word from a closed list and one
     plain line. The line names a repo only by its registered name, and holds no path, no value
-    read from a file and nothing git printed (§10, DWN1.31)."""
+    read from a file and nothing git printed (DWN1.31)."""
 
     def __init__(self, reason: str, line: str) -> None:
         super().__init__(line)
@@ -58,7 +58,7 @@ class LayerError(DownstreamError):
 
 @dataclass(frozen=True, kw_only=True)
 class AskNode:
-    """A node's name, as given, and optionally a change kind (§4.1)."""
+    """A node's name, as given, and optionally a change kind."""
 
     name: str
     change_kind: str | None
@@ -67,7 +67,7 @@ class AskNode:
 @dataclass(frozen=True, kw_only=True)
 class AskFiles:
     """Files on this machine by their absolute paths, and `(repo, path)` pairs that are never
-    looked up on disk (§4.2)."""
+    looked up on disk."""
 
     paths: tuple[str, ...]
     repo_paths: tuple[tuple[str, str], ...]
@@ -75,15 +75,14 @@ class AskFiles:
 
 @dataclass(frozen=True, kw_only=True)
 class AskWorkingTree:
-    """The working tree's uncommitted changes, optionally from a commit of the home checkout
-    (§4.3)."""
+    """The working tree's uncommitted changes, optionally from a commit of the home checkout."""
 
     since: str | None
 
 
 @dataclass(frozen=True, kw_only=True)
 class AskPullRequest:
-    """One repo's commits from a base to a head, read from the local clone (§4.4)."""
+    """One repo's commits from a base to a head, read from the local clone."""
 
     repo: str | None
     base: str | None
@@ -95,7 +94,7 @@ class AskPullRequest:
 
 @dataclass(frozen=True, kw_only=True)
 class LayerRun:
-    """Recorded runs that share a scenario, a time and the tools they called (§8.1)."""
+    """Recorded runs that share a scenario, a time and the tools they called."""
 
     scenario: str
     at: datetime
@@ -105,7 +104,7 @@ class LayerRun:
 
 @dataclass(frozen=True, kw_only=True)
 class RunLayer:
-    """A run layer's values (§8.1). Its `observes` is always `LAYER_OBSERVES`."""
+    """A run layer's values. Its `observes` is always `LAYER_OBSERVES`."""
 
     system: str
     environment: str
@@ -128,8 +127,8 @@ class RunLayer:
 
 @dataclass(frozen=True, kw_only=True)
 class Asked:
-    """What was asked and how it was resolved (§9.2), field for field. Times are datetimes,
-    lists are tuples, and each entry of `repos` and `unplaced` is a mapping with §9.2's keys."""
+    """What was asked and how it was resolved, field for field. Times are datetimes, lists are
+    tuples, and each entry of `repos` and `unplaced` is a mapping with the envelope's keys."""
 
     ask: str
     door: str
@@ -153,7 +152,7 @@ class Asked:
 
 @dataclass(frozen=True, kw_only=True)
 class LayerUse:
-    """The run layer's use (§9.3)."""
+    """The run layer's use."""
 
     state: str
     id: str | None
@@ -168,7 +167,7 @@ class LayerUse:
 
 @dataclass(frozen=True, kw_only=True)
 class Tally:
-    """The numbers a sentence needs (§9.4). Each is a count of things already in the walk or
+    """The numbers a sentence needs. Each is a count of things already in the walk or
     the map."""
 
     connected: bool
@@ -190,8 +189,8 @@ class Tally:
 
 @dataclass(frozen=True, kw_only=True)
 class Answer:
-    """One answer: the envelope `poisson.downstream/1` as objects (§9). `receipt` is GR1's
-    receipt as its own text; `walk` and `map` are GR1's own objects."""
+    """One answer: the envelope `poisson.downstream/1` as objects. `receipt` is the system map's
+    receipt as its own text; `walk` and `map` are the system map's own objects."""
 
     asked: Asked
     layer: LayerUse

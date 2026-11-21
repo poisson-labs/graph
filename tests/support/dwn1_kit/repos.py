@@ -11,14 +11,13 @@ comparing those files with the directory, and a pull request's by brute force ov
 **The index is never left "racily clean" unless a recipe asks.** Git re-reads, through the repo's
 clean filter, any tracked file whose recorded time is not earlier than the second its index was
 written. A just-built repository is in that state, so the builder dates every file it commits or
-stages in the past. A world built with `racy=True` skips that. See the session's log (DWN1
-Session A, the git check) for why this matters.
+stages in the past. A world built with `racy=True` skips that.
 
-**Added 2026-11-20, with rows G5 and G5a.** `Repo.unsettle` makes every index entry racily clean
-for certain, whatever second the builder ran in. `World.drivers` asks the real git which filter
-drivers a folder's config names. `which_row` names the row a call is; `which_command`, which the
-tests frozen first use, answers "G5" for both of G5's calls (Taylor's ruling 2 of 2026-11-20 on
-the filter fix). `filters_broken` holds a run's calls to the filter rule.
+**Rows G5 and G5a.** `Repo.unsettle` makes every index entry racily clean for certain, whatever
+second the builder ran in. `World.drivers` asks the real git which filter drivers a folder's
+config names. `which_row` names the row a call is; `which_command` answers "G5" for both of G5's
+calls, for the tests that name twelve commands. `filters_broken` holds a run's calls to the
+filter rule.
 """
 
 from __future__ import annotations
@@ -398,7 +397,7 @@ class Repo:
         return out | self.nested | self.sub_changed
 
     def upper(self, since: str | None = None) -> set[str]:
-        """The lower set, and every tracked file written again or staged since (DR3)."""
+        """The lower set, and every tracked file written again or staged since."""
         return self.lower(since) | {p for p in self.touched if p not in self.ignored}
 
     def ancestors(self, commit: str) -> set[str]:
@@ -531,7 +530,7 @@ class World:
 
     def process_filter(self, name: str) -> str:
         """A long-running filter process (`filter.<driver>.process`) that works and leaves a mark
-        when it is started. Added 2026-11-20; `plant` does not use it."""
+        when it is started. `plant` does not use it."""
         program = self.bin / name
         program.write_text(PROCESS.format(python=sys.executable, mark=str(self.marks_dir / name)))
         program.chmod(0o755)
@@ -588,7 +587,7 @@ class World:
             monkeypatch.delenv(name, raising=False)
 
     def pretend_version(self, text: str | None) -> None:
-        """Make the stand-in report another version, and pass everything else through (§18)."""
+        """Make the stand-in report another version, and pass everything else through."""
         if text is None:
             self.pretend.unlink(missing_ok=True)
         else:
@@ -603,12 +602,12 @@ class World:
         self.log.unlink(missing_ok=True)
 
 
-# --- §4.5's rule and table, as the tests hold them ---------------------------------------------
+# --- the git-environment rule and the table of commands, as the tests hold them ----------------
 
 FULL = r"(?:[0-9a-f]{40}|[0-9a-f]{64})"
 ANY = r"[^\x00]+"
-#: §4.5's table: each command as one pattern per argument, after the opening.
-#: G5's row here is what follows its filter settings; `which_row` holds the settings (2026-11-20).
+#: The table of commands: each command as one pattern per argument, after the opening.
+#: G5's row here is what follows its filter settings; `which_row` holds the settings.
 TABLE: dict[str, list[str]] = {
     "G1": ["version"],
     "G2": ["rev-parse", "--show-toplevel"],
@@ -668,7 +667,7 @@ def settings_given(rest: list[str]) -> tuple[list[str], list[str]] | None:
 
 
 def which_row(call: Mapping[str, Any]) -> str | None:
-    """The row of §4.5's table a recorded call is, "G5a" among them, or `None` for a call the
+    """The row of the table a recorded call is, "G5a" among them, or `None` for a call the
     table does not hold. G5 is `diff-index` as its row writes it, after filter settings that are
     whole and in order (for no driver at all, none). No other row carries a setting. Whether the
     settings name the folder's own drivers is `filters_broken`'s to say."""
@@ -691,16 +690,15 @@ def which_row(call: Mapping[str, Any]) -> str | None:
 
 
 def which_command(call: Mapping[str, Any]) -> str | None:
-    """The command of §4.5's twelve a recorded call is, or `None` for a call the table does not
-    hold. The read of tracked changes is two calls, G5a and then G5, and this answers "G5" for
-    both (Taylor's ruling 2 of 2026-11-20 on the filter fix): the tests frozen first name twelve
-    commands, and none of them changes. `which_row` tells the two apart."""
+    """The command of the table's twelve a recorded call is, or `None` for a call the table does
+    not hold. The read of tracked changes is two calls, G5a and then G5, and this answers "G5"
+    for both, so a test that counts commands names twelve. `which_row` tells the two apart."""
     row = which_row(call)
     return "G5" if row == "G5a" else row
 
 
 def filters_broken(world: World, calls: Iterable[Mapping[str, Any]]) -> list[str]:
-    """Everything about one ask's recorded calls that breaks §4.5's filter rule: a `diff-index`
+    """Everything about one ask's recorded calls that breaks the filter rule: a `diff-index`
     that is not row G5; a G5 with no G5a run before it in the same folder; a G5 whose settings
     are not exactly the folder's own drivers; a G5 run at all where a driver's name holds `=`;
     and a filter setting given to any other command."""
@@ -728,7 +726,7 @@ def filters_broken(world: World, calls: Iterable[Mapping[str, Any]]) -> list[str
 
 
 def rule_broken(call: Mapping[str, Any], roots: Iterable[Path]) -> list[str]:
-    """Everything about one recorded call that breaks §4.5's rule (not its table)."""
+    """Everything about one recorded call that breaks the git-environment rule (not the table)."""
     out = []
     env, cwd = call["env"], os.path.realpath(call["cwd"])
     for name, value in SET.items():

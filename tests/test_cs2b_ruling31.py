@@ -1,10 +1,10 @@
-"""Ruling 31 of 2026-11-16: a log in which an entry other than the oldest has no earlier commit is
+"""A log in which an entry other than the oldest has no earlier commit is
 an instrument error, for the branch source and the setup source, in git's files format and in a
 reftable.
 
 Such a log cannot say what moved: read entry by entry, every entry with no earlier commit is a
 creation, so its movement reports nothing and the poll vouches for the interval, which is the false
-"nothing changed". The ruling makes the whole log an instrument error, so every poll of the clone
+"nothing changed". So the whole log is an instrument error, and every poll of the clone
 fails, whatever its interval: the interval that holds the entry, one before it and one after it.
 A log whose only entry with no earlier commit is its oldest is read as before.
 
@@ -14,8 +14,6 @@ Git writes no such entry in the files format (deleting a ref deletes its log, in
 its migration to the files format writes a wrong earlier commit, not none), so the files-format logs
 are git's own with one entry's earlier commit taken out by hand, as a log edited or damaged by
 something other than git would be.
-
-Written by the second pass's Session A; Session B changes none.
 """
 
 from __future__ import annotations

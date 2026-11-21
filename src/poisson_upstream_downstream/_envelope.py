@@ -1,9 +1,9 @@
-"""The envelope, `poisson.downstream/1` (DWN1 §9): its counts, its bytes and its reader.
+"""The envelope, `poisson.downstream/1`: its counts, its bytes and its reader.
 
-The three GR1 documents are embedded as their own bytes: the envelope's text is built by joining
-texts, so the value of `walk` is exactly GR1's `to_json(walk)`, and the same for `map` and
-`receipt`. Each embedded document keeps its own id, and the envelope's id is GR1 §11.1's rule
-over its own text.
+The system map's three documents are embedded as their own bytes: the envelope's text is built
+by joining texts, so the value of `walk` is exactly the map's `to_json(walk)`, and the same for
+`map` and `receipt`. Each embedded document keeps its own id, and the envelope's id is made by
+the same rule from its own text.
 
 The envelope words nothing: it holds counts and words from closed lists, and every sentence a
 person reads is the caller's.
@@ -47,7 +47,7 @@ DECLARATION_FROM = ("file", "head", "map_file")
 BASE_FROM = ("given", "default")
 CHANGED_AT_FROM = ("file", "given")
 UNPLACED_REASON = "repo_unknown"
-#: GR1's ten node kinds other than `scenario`, in GR1's order.
+#: The system map's ten node kinds other than `scenario`, in its order.
 KINDS10 = tuple(kind for kind in sysmap.NODE_KINDS if kind != "scenario")
 
 _FILES_KEYS = ("given", "placed", "unplaced")
@@ -66,7 +66,7 @@ _COUNT_FILES_KEYS = ("given", "placed", "repo_unknown")
 _COUNT_REPOS_KEYS = ("declared", "known", "looked_at", "holds_node")
 
 
-# --- the counts (§9.4) --------------------------------------------------------------------------
+# --- the counts ---------------------------------------------------------------------------------
 
 
 def tally(
@@ -76,7 +76,7 @@ def tally(
     files: Mapping[str, int] | None,
     repos: tuple[Mapping[str, Any], ...],
 ) -> Tally:
-    """Every count of §9.4, each from what the walk and the map already hold."""
+    """Every count of the envelope, each from what the walk and the map already hold."""
     kind = {node.id: node.kind for node in m.nodes}
     holders = {node.repo for node in m.nodes if node.repo is not None}
     status_of = {entry.node: entry.status for entry in walk.changed}
@@ -512,8 +512,8 @@ def parse_answer(text: str, document: Any) -> Answer:
 def from_json(text: str) -> Answer | RunLayer:
     """Read an envelope or a run layer back. An envelope's four ids are checked on the text as
     it was read, and its walk must be its map's. Every key must be there, and an unknown key is
-    ignored. Raises GR1's `InvalidMap` for an envelope that is refused, `LayerError` for a run
-    layer that is refused, and CS1's `NewerFormat` for a newer major of either."""
+    ignored. Raises the system map's `InvalidMap` for an envelope that is refused, `LayerError`
+    for a run layer that is refused, and the core's `NewerFormat` for a newer major of either."""
     if not isinstance(text, str):
         raise TypeError("from_json takes a text")
     try:

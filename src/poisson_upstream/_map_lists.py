@@ -1,5 +1,5 @@
 """What the modules above are handed: every versioned pair, the pairs a measurement missed, the
-nodes PIN1 holds fixed, and the paths CS2 watches."""
+nodes to pin, and the paths to watch."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def _units(m: SystemMap) -> dict[str, tuple[str, ...]]:
             users.setdefault(edge.dependency, set()).add(edge.dependent)
         if edge.relation == "reads":
             readers.setdefault(edge.dependency, set()).add(edge.dependent)
-    # the agent of a file with no agent table runs in a unit named as it is (§4.1)
+    # the agent of a file with no agent table runs in a unit named as it is
     agent_units = [n.unit or n.name for n in m.nodes if n.kind == "agent"]
     out: dict[str, tuple[str, ...]] = {}
     for node in m.nodes:
@@ -83,7 +83,7 @@ def _units(m: SystemMap) -> dict[str, tuple[str, ...]]:
 
 
 def pin_nodes(m: SystemMap, *, measured: Iterable[Measured]) -> tuple[PinNode, ...]:
-    """The nodes PIN1 is given: one entry per versioned pair under the name its measurement
+    """The nodes to pin: one entry per versioned pair under the name its measurement
     carries, an `outside` entry for a node with no pair, and nothing for a harness node."""
     need_map(m)
     records = _measured(measured)

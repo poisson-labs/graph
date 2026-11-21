@@ -1,30 +1,28 @@
-"""A slow reference for the change sets spec's section 5, written in the test tree (CS4 spec §11).
+"""A slow reference for the rules of change sets, written in the test tree.
 
-It is the oracle for CS4.27 and CS4.39 and for the generated checks of section 5. It is written
-from the spec with its rulings of 2026-11-12 applied: the spec's own "Rulings, 2026-11-12" (§13, 3
-replaces two rows of §5.5) and "Amendment, 2026-11-12" (an approximate change near a precise step
-of its node is placed by its versions, CS4.53, and the rulings on Session A's yes/nos it records).
-It uses only CS1's public names and the standard library, and it builds no object of
+It is the oracle for CS4.27 and CS4.39 and for the generated checks of the rules. It is written
+apart from the module, from the same rules: among them, an approximate change near a precise step
+of its node is placed by its versions (CS4.53).
+It uses only the change record's public names and the standard library, and it builds no object of
 `poisson_upstream.sets`: it returns plain values that `tests.sets_helpers.summary` also makes from
 a real set, so the two can be compared.
 
 Clarity over speed: every node is worked out from scratch, ties are settled by trying every
 order, and nothing is cached.
 
-The five cases first left untested were ruled on 2026-11-12, after the first freeze (the spec's
-amendment, "Ruled after the freeze"), and are worked out here as ruled:
+Three of the rules, as they are worked out here:
 
-- (a) an approximate change whose uncertainty crosses both the before point and the close is held,
+- an approximate change whose uncertainty crosses both the before point and the close is held,
   `straddles_close`;
-- (b) approximate changes of one node that land in one place of its chain are all held,
+- approximate changes of one node that land in one place of its chain are all held,
   `order_unknown`, unless all were placed by time at different times; two that would both be the
   first, late, step are one place; between a precise and an approximate candidate for the anchor
   at one instant, the precise one;
-- (c) an unsettled tie cuts its changes' runs at its instant, and an anchor inside an unsettled tie
+- an unsettled tie cuts its changes' runs at its instant, and an anchor inside an unsettled tie
   leaves the node with no anchor.
 
-(d) and (e) are about intakes and `BeforePoint.measured` and do not reach here. `Unspecified` is
-kept for any case a later reading finds unsettled; nothing raises it now.
+Intakes and the order of `BeforePoint.measured` do not reach here. `Unspecified` is kept for any
+input the rules are later found not to settle; nothing raises it now.
 """
 
 from __future__ import annotations
@@ -44,7 +42,7 @@ Node = tuple[str, str]
 
 
 class Unspecified(Exception):
-    """The spec does not settle this input; no test is frozen on it until it is ruled."""
+    """The rules do not settle this input, so no test asserts on it."""
 
 
 # --- small pieces ---------------------------------------------------------------------------
@@ -55,12 +53,12 @@ def node_of(change: Any) -> Node:
 
 
 def sighting_order(s: Any) -> tuple[int, datetime, str, str]:
-    """CS1 §7.4: better precision, then earlier, then source, then id."""
+    """The change record's sighting order: better precision, then earlier, then source, then id."""
     return (RANK[s.precision], s.effective_at, s.source, s.id)
 
 
 def is_approximate(change: Any) -> bool:
-    """A change whose every sighting is approximate (§5.1)."""
+    """A change whose every sighting is approximate."""
     return all(s.precision == "approximate" for s in change.sightings)
 
 
@@ -84,7 +82,7 @@ class RStep:
         return self.precision == "approximate"
 
 
-# --- §5.1 and the ruling on ties: the precise steps of one node, in order ---------------------
+# --- the precise steps of one node, in order, ties included -----------------------------------
 
 
 @dataclass
@@ -96,7 +94,7 @@ class Precise:
 def precise_steps(changes: list[Any]) -> Precise:
     """One node's precise steps. At one instant all of one change's sightings are one entry;
     two or more changes at one instant are ordered by the one order in which each next change
-    links onto the one before it, and the tie is unsettled otherwise (ruled 2026-11-12)."""
+    links onto the one before it, and the tie is unsettled otherwise."""
     by_instant: dict[datetime, dict[str, tuple[Any, list[Any]]]] = {}
     for change in changes:
         for s in change.sightings:
@@ -123,7 +121,7 @@ def precise_steps(changes: list[Any]) -> Precise:
             unsettled.append((instant, frozenset(c.key for c, _ in members)))
             entries.extend((c, ss, index) for c, ss in members)
 
-    # (c) as ruled: an unsettled tie cuts its changes' runs at its instant, so a run never
+    # An unsettled tie cuts its changes' runs at its instant, so a run never
     # continues into or out of one.
     runs: list[tuple[Any, list[Any], int | None]] = []
     for change, sightings, tie in entries:
@@ -139,7 +137,7 @@ def precise_steps(changes: list[Any]) -> Precise:
     return Precise(steps=steps, unsettled=unsettled)
 
 
-# --- §5.3, and the anchor ruling of 2026-11-12 for approximate changes ------------------------
+# --- the anchor, for precise steps and for approximate changes --------------------------------
 
 
 @dataclass
@@ -155,9 +153,9 @@ def find_anchor(
 ) -> Anchor | None:
     """The last earlier step that set the node to the measured version. Given approximate
     changes, one whose whole uncertainty is at or before the before point counts, at its own
-    time: that is the anchor an approximate change is placed against. Given none, it is §5.3's
-    anchor for precise steps. As ruled for (b) and (c): at one instant a precise step comes
-    before an approximate change, and an anchor inside an unsettled tie is no anchor."""
+    time: that is the anchor an approximate change is placed against. Given none, it is the
+    anchor for precise steps. At one instant a precise step comes before an approximate change,
+    and an anchor inside an unsettled tie is no anchor."""
     found: list[tuple[datetime, int, Anchor]] = []
     for i, step in enumerate(precise):
         if step.at <= before_at and step.change.after == measured:
@@ -178,7 +176,7 @@ def find_anchor(
     return last[0][2]
 
 
-# --- the whole of §5 for one set ----------------------------------------------------------------
+# --- every rule, for one node and then for one set ----------------------------------------------
 
 
 @dataclass
@@ -196,10 +194,10 @@ def work_out_node(
     approximates = sorted((c for c in changes if is_approximate(c)), key=lambda c: (c.effective_at, c.key))
     steps = precise_steps(precise_changes).steps
 
-    # Which precise steps are in the set: late ones (§5.3, whose anchor is precise only) and
-    # those in (before_at, close_at] (§5.2).
+    # Which precise steps are in the set: late ones (whose anchor is precise only) and
+    # those in (before_at, close_at].
     precise_anchor = None
-    anchor = None  # for approximate changes: approximate ones count too (the ruling)
+    anchor = None  # for approximate changes: approximate ones count too
     if measured is not None:
         precise_anchor = find_anchor(steps, [], before_at=before_at, measured=measured, width=width)
         anchor = find_anchor(steps, approximates, before_at=before_at, measured=measured, width=width)
@@ -223,7 +221,7 @@ def work_out_node(
         elif lo > before_at and lo <= close_at < hi:
             held.append((change, "straddles_close"))
         elif lo <= before_at and hi > close_at:
-            held.append((change, "straddles_close"))  # (a) as ruled
+            held.append((change, "straddles_close"))  # crosses both ends
         elif lo > close_at:
             continue  # later
         else:
@@ -240,11 +238,12 @@ def work_out_node(
             elif crosses_before:
                 held.append((change, "straddles_before"))
             # else: earlier; not listed
-    if len(late_approximate) > 1:  # (b) as ruled: one place, so all held
+    if len(late_approximate) > 1:  # one place, so all held
         held.extend((step.change, "order_unknown") for step in late_approximate)
         late_approximate = []
 
-    # §5.5's first two rows, the second as the amendment of 2026-11-12 replaces it.
+    # Wholly inside the set: placed by its time when no precise step is inside its uncertainty,
+    # and by its links otherwise.
     placed: dict[int, list[tuple[datetime, bool, RStep]]] = {}
     for change, lo, hi in joining:
         t = change.effective_at
@@ -275,14 +274,14 @@ def work_out_node(
         if len(here) > 1:
             times = [t for t, _, _ in here]
             if not all(by_time for _, by_time, _ in here) or len(set(times)) != len(times):
-                held.extend((step.change, "order_unknown") for _, _, step in here)  # (b) as ruled
+                held.extend((step.change, "order_unknown") for _, _, step in here)  # one place
                 here = []
             here = sorted(here, key=lambda entry: entry[0])
         chain.extend(step for _, _, step in here)
         if k < len(chain_precise):
             chain.append(chain_precise[k])
 
-    # §5.6 with the ruling on ties: an unsettled tie among the steps in the set holds every
+    # An unsettled tie among the steps in the set holds every
     # change of the node that is in the set; changes held for another reason keep it.
     if any(s.tied is not None for s in chain_precise):
         already = {c.key for c, _ in held}
@@ -401,7 +400,7 @@ def build(
 
 
 def next_measured(result: Mapping[str, Any], measured: Mapping[Node, str], changes: Iterable[Any]) -> dict[Node, str]:
-    """CS4.38 with the ruling on §13, 3: candidates' nodes take their after, rolled-back nodes
+    """CS4.38: candidates' nodes take their after, rolled-back nodes
     their version, and a node with a change held for any reason but `straddles_close` is
     forgotten."""
     by_key = {c.key: c for c in pu.join(list(changes)).changes}
@@ -420,7 +419,7 @@ def close_time(
     changes: Iterable[Any], *, environment: str, before_at: datetime,
     measured: Mapping[Node, str], quiet: timedelta, longest_wait: timedelta,
 ) -> tuple[datetime, str] | None:
-    """§5.7. Approximate changes take no part: they neither open nor close a set, and they never
+    """When a set closes. Approximate changes take no part: they neither open nor close a set, and they never
     move the anchor of a precise step."""
     joined = pu.join(list(changes))
     mine = [c for c in joined.changes if c.environment == environment]

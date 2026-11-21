@@ -1,14 +1,12 @@
-"""Loading, settings and the public surface of the second pass's two sources: CS2.8, CS2.9, CS2.11,
-CS2.44 and CS2.45 for the GitHub source (§8) and the trace source and its detector (§10).
+"""Loading, settings and the public surface of the GitHub and trace sources: CS2.8, CS2.9, CS2.11,
+CS2.44 and CS2.45 for the GitHub source and the trace source and its detector.
 
-The registry is checked whole by the GitHub source too: every defect of §4.1 is refused by it, as
-by the first pass's three sources (ruling 3 of 2026-11-13).
+The registry is checked whole by the GitHub source too: every defect of the registry is refused by it, as
+by the branch, pipeline and setup sources.
 
-Moved on 2026-11-18 (ruling F3 of CS2's follow-up Session A): the GitHub source is shown its
+The GitHub source is shown its
 deployments at dates counted from the day the suite runs, through `own2c_moved`, and what it
-returns is moved back before it is compared. No expectation changed.
-
-Written by the second pass's Session A; Session B changes none.
+returns is moved back before it is compared.
 """
 
 from __future__ import annotations
@@ -43,7 +41,7 @@ def info(name: str, kinds: set[str], precision: str) -> Any:
 
 
 def with_github(tmp_path: Path) -> list[dict[str, Any]]:
-    """The first pass's good registry, with `github` keys and GitHub environments added."""
+    """The good registry of `test_cs2_load`, with `github` keys and GitHub environments added."""
     repos = good(tmp_path)
     repos[0]["github"] = "acme/alpha"
     repos[0]["services"][0]["github_environments"] = {"production": "production", "prod-eu": "production"}

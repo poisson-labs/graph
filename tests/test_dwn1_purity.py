@@ -1,10 +1,8 @@
 """When a check is made (DWN1.32, DWN1.46), and the order of the refusals.
 
-§10 splits the checks in two. The arguments alone are checked before any file or folder is read
+The checks are split in two. The arguments alone are checked before any file or folder is read
 or any program started. The folders named are checked after the roots are resolved and before the
 setup file's contents are read, the run layer is read or git is run.
-
-Written by Session A; Session B changes none.
 """
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
-# GR1's lab declaration (tests/fixtures/map/lab/declaration.toml), copied whole as a setup file.
-# The lab: the session's own declaration, small enough to walk by hand, with a case for every rule of the walk (GR1 spec §8).
+# The system map's lab declaration (tests/fixtures/map/lab/declaration.toml), copied whole as a setup file.
+# The lab: a declaration small enough to walk by hand, with a case for every rule of the walk.
 [system]
 name = "lab"
 id = "lab"

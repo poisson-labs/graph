@@ -1,8 +1,8 @@
-"""Clones whose refs git keeps in a reftable, for the frozen tests of ruling B4 of 2026-11-14: the
+"""Clones whose refs git keeps in a reftable, for the tests that the
 branch source and the setup source read such a clone the same as one in git's files format.
 
 How a reftable repository is made: by git itself, natively. While `reftable_git` is in force, every
-repository the first pass's fixtures make (`tests/own_git.py`), and every clone, is made with
+repository the fixtures of `tests/own_git.py` make, and every clone, is made with
 `GIT_DEFAULT_REF_FORMAT=reftable`, so the same hand-written histories and generated histories are
 made in both formats with the same commits, the same movements and the same times. `git refs
 migrate` is not used: in git 2.48.1 it writes every migrated log entry with no earlier commit
@@ -16,8 +16,6 @@ deflate, the records with their shared prefixes, the footer that says where the 
 stack of tables where a newer table's record, or its deletion, hides an older one). This reader is
 held to what git's own trace of the ref store prints for the same logs
 (`test_b4_the_fixture_s_reader_reads_what_git_s_own_trace_shows`). The adapter does not use it.
-
-Written by the second pass's Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -114,7 +112,7 @@ def _logs_of_table(raw: bytes) -> dict[tuple[str, int], tuple[str, str, int] | N
 
 
 def entries(git_dir: Path, ref: str) -> list[og.ref_entry]:
-    """The log of one ref in a reftable repository, oldest first, as the first pass's fixture
+    """The log of one ref in a reftable repository, oldest first, as `tests/own_git.py`
     reads a log file: (earlier tip or None for a creation, later tip, time)."""
     stack = (git_dir / "reftable" / "tables.list").read_text().split()
     merged: dict[int, tuple[str, str, int] | None] = {}
@@ -148,7 +146,7 @@ def traced(path: Path, ref: str) -> list[og.ref_entry]:
     return found
 
 
-# --- making the first pass's fixtures in a reftable -----------------------------------------------
+# --- making the fixtures of own_git in a reftable -------------------------------------------------
 
 
 def _git_dir(repo: og.Repo) -> Path:

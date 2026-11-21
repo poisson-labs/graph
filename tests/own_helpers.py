@@ -1,14 +1,9 @@
-"""Shared builders for the frozen tests of the first pass of our own adapter (CS2): the branch
-source, the pipeline source with `poisson-upstream deploy`, and the setup source.
+"""Shared builders for the tests of the built-in sources: the branch source, the pipeline source
+with `poisson-upstream deploy`, and the setup source.
 
 The adapter's modules are reached through `G()` and `SU()`, imports made when a test runs and
 never when a test module is imported, so a missing module fails the test that needs it and nothing
-fails at collection. Everything of CS1 is reached through `poisson_upstream`, which is built.
-
-Frozen on the spec with its "Rulings, 2026-11-12" applied, and under the readings the session
-record lists as yes/nos (vault, change-attribution/log/cs2a-a/README.md).
-
-Frozen by Session A; Session B changes none.
+fails at collection. Everything of the core is reached through `poisson_upstream`.
 """
 
 from __future__ import annotations
@@ -56,7 +51,7 @@ SINCE, UNTIL = at(-30), at(600)
 #: Where a poll of a real clone starts: the time of the first entry in its log of the remote
 #: branch, which in every fixture is a fetch one minute after the suite's zero. A fresh clone keeps
 #: no entry for the branch's creation, so a poll that reaches back before its log's oldest entry is
-#: an instrument error (ruling 18 of 2026-11-13).
+#: an instrument error.
 FETCHED_SINCE = at(1)
 SECRET_ENV = "POISSON_TEST_PUSH_SECRET"
 HASH_KEY_ENV = "POISSON_TEST_HASH_KEY"
@@ -90,7 +85,7 @@ def hermetic(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         monkeypatch.delenv(name, raising=False)
 
 
-# --- the registry (§4.1) --------------------------------------------------------------------------
+# --- the registry --------------------------------------------------------------------------
 
 
 def svc(service: str = "pricing", paths: Sequence[str] = (), deploys: str = "branch") -> dict[str, Any]:
@@ -113,7 +108,7 @@ def entry(
     services: Sequence[Mapping[str, Any]] | None = None,
     declared: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
-    """One registered repo, with every key the spec lists as required given in full."""
+    """One registered repo, with every required key given in full."""
     path = repo.path if isinstance(repo, og.Repo) else repo
     return {
         "name": name, "path": str(path), "fetch": fetch,
@@ -194,11 +189,11 @@ def rows(changes: Iterable[Any]) -> list[ref.Row]:
 
 
 def mid(name: str, old: str, new: str, when: datetime, ordinal: int = 0, *, ref_: str = og.WATCHED) -> str:
-    """§4.4's event id of a movement, written out independently of the adapter."""
+    """A movement's event id, written out independently of the adapter."""
     return ref.movement_id(name, ref_, old, new, when, ordinal)
 
 
-# --- report lines and pushes (§6) -------------------------------------------------------------------
+# --- report lines and pushes -------------------------------------------------------------------
 
 
 def line(
@@ -213,7 +208,7 @@ def line(
     pinnable: Iterable[str] = (),
     **said: Any,
 ) -> str:
-    """One report line as the command writes it: CS1's own record, one sighting, one line."""
+    """One report line as the command writes it: the core's own record, one sighting, one line."""
     said.setdefault("source", "pipeline")
     said.setdefault("when", at(minutes))
     change = h.change(
@@ -230,7 +225,7 @@ def body_of(*lines: str) -> bytes:
 
 
 def signature(body: bytes, secret: str | bytes = SECRET) -> str:
-    """§6.2's header value, written out independently of the adapter."""
+    """The signature header's value, written out independently of the adapter."""
     key = secret.encode("utf-8") if isinstance(secret, str) else secret
     return "v1=" + hmac.new(key, body, hashlib.sha256).hexdigest()
 

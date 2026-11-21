@@ -1,7 +1,5 @@
 """The envelope, `poisson.downstream/1`: its keys and bytes, its reader, its counts and what it
 never holds. DWN1.24 to DWN1.29.
-
-Written by Session A; Session B changes none.
 """
 
 from __future__ import annotations

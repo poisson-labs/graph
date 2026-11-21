@@ -1,7 +1,6 @@
-"""Loading and describing a source (spec section 7.2: CS1.15 to CS1.18 and CS1.20).
+"""Loading and describing a source (CS1.15 to CS1.18 and CS1.20).
 
 CS1.19, which needs a fresh interpreter, is in tests/test_cs1_imports.py.
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -179,7 +178,7 @@ def test_cs1_17_a_describe_that_raises_is_an_instrument_error_during_describe() 
     [("ConstructorRaises", None), ("NeedsASetting", None), ("NeedsASetting", {"projct": "p-17"})],
 )
 def test_cs1_17_a_source_that_cannot_be_built_is_an_instrument_error_during_describe(name: str, settings: Any) -> None:
-    # Ruled 2026-11-12: the class was found, so this is not an unknown source; it misbehaved
+    # The class was found, so this is not an unknown source; it misbehaved
     # at load, before it could describe itself.
     with pytest.raises(pu.InstrumentError) as refused:
         pu.load_source(f"tests.outside.sources:{name}", settings=settings)

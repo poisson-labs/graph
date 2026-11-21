@@ -1,4 +1,4 @@
-# A pair of kinds §5.1 does not allow: serves = ['events'] on [depends.api].
+# A pair of kinds the table of relations does not allow: serves = ['events'] on [depends.api].
 [system]
 name = "shop"
 id = "shop"

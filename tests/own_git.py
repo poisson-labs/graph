@@ -1,4 +1,4 @@
-"""Real git repositories for the frozen tests of our own adapter (CS2), built in a temporary folder
+"""Real git repositories for the tests of our own adapter, built in a temporary folder
 by the test that needs them: commits, branches, force-pushes, rewinds, the ref's own log, shallow
 clones and commits that can no longer be read. Nothing here opens a connection and nothing reads
 this machine's own repositories or its git configuration.
@@ -15,8 +15,6 @@ How a history is made:
 
 The fixture always runs the real `git` by its full path, so a test that puts a scripted `git`
 first on the search path (`scripted_git`) scripts only what the adapter runs.
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -161,7 +159,7 @@ class Repo:
             found.append((None if set(old) == {"0"} else old, new, datetime.fromtimestamp(seconds, tz=UTC)))
         return found
 
-    # --- a log that is no longer whole (rulings 16, 17 and 18 of 2026-11-13) --------------------
+    # --- a log that is no longer whole --------------------
 
     def forget(self, when: datetime, *, ref: str = WATCHED) -> None:
         """Take the one entry recorded at that time out of the ref's log with `git reflog delete`,

@@ -1,7 +1,5 @@
-"""Generated deployments with some that take longer than `lookback_s` to succeed, for ruling F1 of
-2026-11-18 (the CS2 spec's "Rulings, 2026-11-18 (CS2 follow-up Session A, six)"): a deployment
-that took longer than `lookback_s` to succeed is never taken as `before`, as ruling 3 of
-2026-11-18 says word for word.
+"""Generated deployments with some that take longer than `lookback_s` to succeed: a deployment
+that took longer than `lookback_s` to succeed is never taken as `before`.
 
 `LOOKBACK_S` is three minutes, six half-minutes. Each world, in half-minutes after the suite's
 zero:
@@ -10,19 +8,17 @@ zero:
   `LOOKBACK_S`; then `S`, made after `Q`, succeeds more than `LOOKBACK_S` after it was made, and
   after `Q`; their commits differ. No other deployment to that environment succeeds before the
   interval;
-- in the other environments, deployments that succeed within `LOOKBACK_S` (the second pass's
-  generated statuses) and some slow ones;
+- in the other environments, deployments that succeed within `LOOKBACK_S` (the
+  generated statuses of `own2_strategies`) and some slow ones;
 - the interval starts after every slow success and after `LOOKBACK_S` has passed since every slow
   deployment was made, so no slow success is inside it and every slow deployment is made before
   the interval less the lookback; `X`, to `Q` and `S`'s environment, succeeds inside it, and the
-  second pass's generated deployments are added after its start.
+  generated deployments of `own2_strategies` are added after its start.
 
-Word for word, the `before` of the first change in that environment is `Q`'s commit. A source that
+By that rule, the `before` of the first change in that environment is `Q`'s commit. A source that
 takes the latest success before the interval, however long it took, gives `S`'s. So what the
 source must report over the interval is what the slow reference (`own2_reference.github_rows`)
 gives for the same world with every slow deployment left out.
-
-Written by CS2's follow-up test session of 2026-11-18; Session B changes none.
 """
 
 from __future__ import annotations

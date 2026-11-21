@@ -1,4 +1,4 @@
-"""`poisson-upstream deploy`, the pipeline call (CS2 §7).
+"""`poisson-upstream deploy`, the pipeline call.
 
     poisson-upstream deploy --service NAME --environment NAME
                             [--commit REV] [--before REV] [--at TIME] [--id ID]
@@ -8,7 +8,7 @@
 It prints exactly one report line on standard output, and nothing else there; with `--out` it
 appends the same line to a file in one write; with `--to` it POSTs the same bytes, signed. What
 it says to a person goes to standard error, in plain words, and holds no path, URL, branch name,
-remote, secret or content (§4.6): only what the reader needs to act.
+remote, secret or content: only what the reader needs to act.
 
 Exit codes: 0 the report was made and delivered wherever it was asked to go, or nothing changed;
 2 the arguments are wrong; 3 a commit could not be resolved to one full id; 4 the report was made
@@ -106,7 +106,7 @@ def _say(line: str) -> None:
 
 
 def _is_local(host: str) -> bool:
-    """Whether a host, as it is written, is this machine: no name is looked up (ruling 11)."""
+    """Whether a host, as it is written, is this machine: no name is looked up."""
     if host == "localhost":
         return True
     try:
@@ -116,7 +116,7 @@ def _is_local(host: str) -> bool:
 
 
 def _check_to(url: str) -> None:
-    """§7: `https`, or plain `http` to this machine only."""
+    """`--to` must be `https`, or plain `http` to this machine only."""
     try:
         parts = urlsplit(url)
         scheme, host = parts.scheme.lower(), (parts.hostname or "")
@@ -167,7 +167,7 @@ def _inside_checkout(env: dict[str, str]) -> bool:
 
 
 def _resolve(name: str, inside: bool, env: dict[str, str], which: str) -> str:
-    """§7: a full id is taken as given (ruling 19); inside a checkout, any other name is
+    """A full id is taken as given; inside a checkout, any other name is
     resolved by git to one full id; outside one, only a full id will do. Never a short id."""
     if is_full_id(name):
         return name
@@ -188,8 +188,9 @@ def _resolve(name: str, inside: bool, env: dict[str, str], which: str) -> str:
 
 
 def _default_id(environment_name: str, service: str, after: str, when: datetime) -> str:
-    """§7, ruling 12: `dp-` and 16 hexadecimal characters of the SHA-256 of the environment,
-    the service, the later full id and the time to the microsecond, each followed by a zero byte."""
+    """The event id when none is given: `dp-` and 16 hexadecimal characters of the SHA-256 of
+    the environment, the service, the later full id and the time to the microsecond, each followed
+    by a zero byte."""
     digest = hashlib.sha256()
     for part in (environment_name, service, after, when.strftime("%Y-%m-%dT%H:%M:%S.%fZ")):
         digest.update(part.encode("utf-8") + b"\x00")
@@ -305,7 +306,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     """The `poisson-upstream` command. Its subcommands are `deploy` and `downstream`. Returns
     the exit code.
 
-    `downstream` is another package's (DWN1 §11). It is loaded by its name, and only when the
+    `downstream` is another package's. It is loaded by its name, and only when the
     first word is `downstream`: this module's own imports stay the standard library and Poisson
     Upstream's core (CS2.07), and `deploy` never loads it."""
     args = list(sys.argv[1:] if argv is None else argv)

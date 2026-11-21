@@ -1,16 +1,14 @@
-"""Shared builders for the frozen tests of the change record and the source interface (CS1).
+"""Shared builders for the tests of the change record and the source interface.
 
 Everything here reaches `poisson_upstream` through attribute lookups made when a test runs, never
 when a module is imported, so a missing name fails the test that needs it and nothing fails at
 collection.
 
-Readings this suite was frozen under. Each was raised to Taylor as a yes/no and ruled yes on
-2026-11-12; they are in the spec's "Rulings, 2026-11-12, on Session A's yes/nos" and in the session
-record (vault, change-attribution/log/cs1-a/README.md). The lines each one rests on:
+Two readings these tests rest on, and the line each one is held in:
 
 - `handle`: the `run_*` functions and `check_source` are given the `LoadedSource` that
-  `load_source` returned, not the bare implementation (the spec says both; CS1.16 forbids a
-  second `describe()`, so the checked `SourceInfo` has to travel with the source).
+  `load_source` returned, not the bare implementation (CS1.16 forbids a second `describe()`,
+  so the checked `SourceInfo` has to travel with the source).
 - `REJECTED_WORD`: the one line a failed verification leaves says "verification".
 """
 
@@ -29,7 +27,7 @@ import poisson_upstream as pu
 FIXTURES = Path(__file__).parent / "fixtures"
 SURFACE = json.loads((FIXTURES / "public_surface.json").read_text())
 
-#: 14:00:00 UTC on the day the spec's own example is dated.
+#: 14:00:00 UTC on the day the example change in tests/test_cs1_json.py is dated.
 T0 = datetime(2026, 11, 12, 14, 0, 0, tzinfo=UTC)
 RANK = {"exact": 0, "minute": 1, "approximate": 2}
 ALL_KINDS = frozenset(SURFACE["kinds"])
@@ -53,7 +51,7 @@ def kit() -> Any:
 
 
 def invalid() -> tuple[type[BaseException], ...]:
-    """A record built with a wrong value: `InvalidChange` (spec section 5, Errors)."""
+    """A record built with a wrong value: `InvalidChange`."""
     return (pu.InvalidChange,)
 
 
@@ -124,7 +122,7 @@ def change(
 
 
 def expected_key(*, environment: str, service: str, kind: str, after: str) -> str:
-    """Spec section 4.4, written out independently of the package."""
+    """The key's formula, written out independently of the package."""
     digest = hashlib.sha256()
     for part in (environment, service, kind, after):
         digest.update(part.encode("utf-8") + b"\x00")
@@ -132,12 +130,12 @@ def expected_key(*, environment: str, service: str, kind: str, after: str) -> st
 
 
 def sighting_order(s: Any) -> tuple[int, datetime, str, str]:
-    """Section 7.4: better precision, then earlier, then source, then id."""
+    """The order of sightings: better precision, then earlier, then source, then id."""
     return (RANK[s.precision], s.effective_at, s.source, s.id)
 
 
 def change_order(c: Any) -> tuple[datetime, str]:
-    """Section 7.4: effective time, then key."""
+    """The order of changes: effective time, then key."""
     return (c.effective_at, c.key)
 
 
@@ -154,7 +152,7 @@ def load(name: str = "Fake", /, **settings: Any) -> Any:
 
 
 def handle(loaded: Any) -> Any:
-    """What a `run_*` function is given for a loaded source. One line, so one ruling moves it."""
+    """What a `run_*` function is given for a loaded source. One line, so there is one place to change it."""
     return loaded
 
 

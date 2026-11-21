@@ -1,37 +1,33 @@
-"""A slow reference for the first pass of our own adapter (CS2): what the branch source and the
-setup source must report for a history, worked out from a plain model of that history and never
-from git. It is the oracle of the generated histories (CS2.17, CS2.41, CS2.42) and is itself held
-to every hand-written case by `tests/test_cs2_reference.py`, which needs no adapter and passes now.
+"""A slow reference for the branch source and the setup source: what they must report for a
+history, worked out from a plain model of that history and never from git. It is the oracle of
+the generated histories (CS2.17, CS2.41, CS2.42) and is itself held to every hand-written case by
+`tests/test_cs2_reference.py`, which needs no adapter.
 
 The model: for each registered repo, the entries of each watched ref's log as `(tip before, tip
 after, time)` in the log's order, the files at each commit, and the commits that can no longer be
-read. Everything else is the spec's rule, written out a second time:
+read. Everything else is the sources' own rules, written out a second time:
 
-- §4.3: an entry that created the ref, or whose two tips are equal, reports nothing.
-- §4.4: the event id, with its ordinal.
-- §5.1 to §5.3: touched, the record, `before` as the service's own previous version.
-- §9.2, §9.3: the version of a declared node, and its record.
+- an entry that created the ref, or whose two tips are equal, reports nothing;
+- the event id, with its ordinal;
+- touched, the record, `before` as the service's own previous version;
+- the version of a declared node, and its record.
 
-Readings this reference was frozen under, each raised as a yes/no in the session record (vault,
-change-attribution/log/cs2a-a/README.md) and ruled yes on 2026-11-13 (the spec's "Rulings,
-2026-11-13 (CS2 Session A first pass)", 6 and 7):
+How the version of a declared node is read:
 
 - a node declared over several files is `absent` when any one of them is missing at a tip;
 - a `read = "id"` value that is not an identifier is the hash of the value's own text;
 - a keyed hash uses the UTF-8 bytes of the variable's value as its key.
 
-Three more rulings of 2026-11-13 are written out here:
+Three more rules are written out here:
 
-- 15: the setup source reports nothing at a movement whose later tip cannot be read; the next
+- the setup source reports nothing at a movement whose later tip cannot be read; the next
   movement, whose earlier tip is that same commit, reports every node with no `before`;
-- 16: where a log with an entry missing from its middle would give a service a `before` equal to
+- where a log with an entry missing from its middle would give a service a `before` equal to
   its `after`, `before` is the movement's own earlier tip;
-- 20: a declared id whose value is neither text nor a whole number fails the poll (`Fails`).
+- a declared id whose value is neither text nor a whole number fails the poll (`Fails`).
 
-What a poll may reach back to (rulings 17 and 18) is not a matter of rows: `reaches` says whether
-a log lets a poll start at a given time.
-
-Frozen by Session A; Session B changes none.
+What a poll may reach back to is not a matter of rows: `reaches` says whether a log lets a poll
+start at a given time.
 """
 
 from __future__ import annotations
@@ -95,7 +91,7 @@ class Movement:
     id: str
 
 
-# --- §4.3, §4.4 ---------------------------------------------------------------------------------
+# --- movements and their ids ---------------------------------------------------------------------------------
 
 
 def movement_id(name: str, ref: str, old: str, new: str, when: datetime, ordinal: int = 0) -> str:
@@ -118,16 +114,16 @@ def movements(name: str, ref: str, entries: Iterable[Entry]) -> list[Movement]:
 
 
 def reaches(entries: Sequence[Entry], since: datetime) -> bool:
-    """Whether a poll that starts at `since` may be answered from this log (rulings 17 and 18 of
-    2026-11-13): the log holds an entry, and either its oldest entry created the ref, so the log
-    is whole, or the poll does not start before that oldest entry."""
+    """Whether a poll that starts at `since` may be answered from this log: the log holds an
+    entry, and either its oldest entry created the ref, so the log is whole, or the poll does not
+    start before that oldest entry."""
     if not entries:
         return False
     old, _, when = entries[0]
     return old is None or since >= when
 
 
-# --- §5 -----------------------------------------------------------------------------------------
+# --- the branch source -----------------------------------------------------------------------------------------
 
 
 def under(paths: Sequence[str], files: Files) -> dict[str, bytes]:
@@ -155,7 +151,7 @@ def branch_rows(model: Model) -> list[Row]:
                     continue
                 before = last.get(service.service, m.old)
                 if before == m.new:
-                    # Ruling 16: only a log with an entry missing from its middle gives this.
+                    # Only a log with an entry missing from its middle gives this.
                     before = m.old
                 last[service.service] = m.new
                 if service.deploys != "branch":
@@ -165,7 +161,7 @@ def branch_rows(model: Model) -> list[Row]:
     return rows
 
 
-# --- §9 -----------------------------------------------------------------------------------------
+# --- the setup source -----------------------------------------------------------------------------------------
 
 
 def is_identifier(text: str) -> bool:
@@ -183,7 +179,7 @@ def _named(digest: bytes, key: bytes | None) -> str:
 
 
 def hashed(files: Sequence[tuple[str, bytes]], key: bytes | None = None) -> str:
-    """§9.2: one file is the hash of its bytes; several are the hash of each path, a zero byte
+    """One file is the hash of its bytes; several are the hash of each path, a zero byte
     and that file's digest, in the paths' sorted order."""
     if len(files) == 1:
         return _named(_digest(files[0][1], key), key)
@@ -216,7 +212,7 @@ def setup_rows(model: Model, key: bytes | None = None) -> list[Row]:
     for ref, environment in model.watches:
         for m in movements(model.name, ref, model.entries[ref]):
             if m.new in model.gone:
-                continue  # ruling 15: nothing here; the next movement reports every node
+                continue  # nothing here; the next movement reports every node
             for node in model.declared:
                 after = version(node, model.trees[m.new], key)
                 before = None if m.old in model.gone else version(node, model.trees[m.old], key)
@@ -262,7 +258,7 @@ def key_of(r: Row) -> str:
 
 
 def ordered(rows: Iterable[Row]) -> list[Row]:
-    """CS1's order of changes (the time, then the key), then the event id."""
+    """The core's order of changes (the time, then the key), then the event id."""
     return sorted(rows, key=lambda r: (r["at"], key_of(r), r["id"]))
 
 

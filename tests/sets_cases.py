@@ -1,7 +1,7 @@
-"""Hand-written cases of the change sets spec's §5, each with what the set must list.
+"""Hand-written cases of the rules of change sets, each with what the set must list.
 
-Every case is written out by hand from the spec (with its rulings and its amendment of
-2026-11-12), not from the reference. Two kinds of test read them: the CS4 tests, which build the
+Every case is written out by hand from the rules, not from the reference. Two kinds of test read
+them: the change-set tests, which build the
 set with `poisson_upstream.sets` and compare, and `tests/test_cs4_reference.py`, which checks the
 slow reference against the same expectations so that the reference the generated tests lean on
 is held to the hand-written reading.
@@ -48,7 +48,7 @@ def case(*invariants: str) -> Callable[[Callable[[], Case]], Callable[[], Case]]
     return register
 
 
-# --- §5.1 steps, §5.2 the interval ---------------------------------------------------------------
+# --- steps, and the interval ---------------------------------------------------------------------
 
 
 @case("CS4.17")
@@ -104,7 +104,7 @@ def a_step_at_the_close_is_in_and_one_after_is_nowhere() -> Case:
     return Case([at_c, after_c], {"candidates": [dict(after="v1", steps=steps((at_c, 30)))]})
 
 
-# --- §5.3 late steps ---------------------------------------------------------------------------
+# --- late steps --------------------------------------------------------------------------------
 
 
 @case("CS4.20")
@@ -141,7 +141,7 @@ def a_late_step_and_a_step_inside_make_one_candidate() -> Case:
     )
 
 
-# --- §5.4 candidates, chains, breaks, rolled back -----------------------------------------------
+# --- candidates, chains, breaks, rolled back ----------------------------------------------------
 
 
 @case("CS4.23", "CS4.2")
@@ -243,7 +243,7 @@ def a_node_can_be_a_candidate_and_have_a_held_change() -> Case:
     )
 
 
-# --- §5.6 ties ------------------------------------------------------------------------------------
+# --- ties -----------------------------------------------------------------------------------------
 
 
 @case("CS4.29")
@@ -321,7 +321,7 @@ def a_three_way_tie_the_links_settle() -> Case:
     )
 
 
-# --- §5.5 approximate changes, as ruled and amended ------------------------------------------------
+# --- approximate changes ---------------------------------------------------------------------------
 
 
 @case("CS4.31", "CS4.33")
@@ -406,7 +406,7 @@ def approximate_wholly_after_the_close_is_later() -> Case:
     return Case([approx("v0", "v1", 40)], {}, before={PRICING: "v0"})
 
 
-# --- the amendment of 2026-11-12: CS4.53 ----------------------------------------------------------
+# --- CS4.53: an approximate change near a precise step --------------------------------------------
 
 
 @case("CS4.53", "CS4.31")
@@ -460,7 +460,7 @@ def approximate_with_an_unknown_before_never_links_after_a_step() -> Case:
     return Case([a, p], {"candidates": [dict(after="v1")], "held": [(a.key, "order_unknown")]}, before={PRICING: "v0"})
 
 
-# --- the anchor ruling of 2026-11-12: CS4.54 ------------------------------------------------------
+# --- CS4.54: the anchor of an approximate change --------------------------------------------------
 
 
 @case("CS4.54", "CS4.20")
@@ -499,7 +499,7 @@ def an_approximate_anchor_keeps_the_steps_before_it_out() -> Case:
 
 @case("CS4.3", "CS4.20")
 def an_approximate_change_never_makes_a_precise_step_late() -> Case:
-    # Precise steps have a precise anchor only (the ruling of 2026-11-12 as corrected): with no
+    # Precise steps have a precise anchor only: with no
     # precise step to v0, neither step after the approximate change is late.
     down = approx("v1", "v0", -10)
     after = ch("v0", "v3", -5)
@@ -523,19 +523,19 @@ def an_approximate_change_overlapping_an_approximate_anchor_is_held() -> Case:
     return Case([away, back], {"held": [(away.key, "order_unknown")]}, before={PRICING: "v0"})
 
 
-# --- the five cases ruled after the first freeze, 2026-11-12 ---------------------------------------
+# --- crossing both ends, sharing one place, and unsettled ties -------------------------------------
 
 
 @case("CS4.31")
 def approximate_crossing_both_ends_is_held_as_straddling_the_close() -> Case:
-    # (a): a twenty-minute width, so the uncertainty 15 +- 20 crosses both 0 and 30.
+    # A twenty-minute width, so the uncertainty 15 +- 20 crosses both 0 and 30.
     a = approx("v0", "v1", 15)
     return Case([a], {"held": [(a.key, "straddles_close")]}, before={PRICING: "v0"}, width=timedelta(minutes=20))
 
 
 @case("CS4.53", "CS4.31")
 def two_approximate_changes_placed_in_one_place_are_both_held() -> Case:
-    # (b): both link after the precise step at 15 and before nothing, so they share a place.
+    # Both link after the precise step at 15 and before nothing, so they share a place.
     p = ch("v0", "v1", 15)
     a1 = approx("v1", "v2", 14)
     a2 = approx("v1", "v3", 16)
@@ -572,7 +572,7 @@ def two_approximate_changes_that_would_both_be_the_first_late_step_are_both_held
 
 @case("CS4.30")
 def an_unsettled_tie_cuts_its_changes_runs() -> Case:
-    # (c): X is seen at 5 to the minute and at 40 exactly; at 40 it ties with Y and the versions do
+    # X is seen at 5 to the minute and at 40 exactly; at 40 it ties with Y and the versions do
     # not settle the tie. Cut at the tie, X's step in the set stays at 5.
     x_early = ch("v0", "v1", 5, source="git", precision="minute")
     x_tied = ch("v0", "v1", 40, source="otel")
@@ -586,7 +586,7 @@ def an_unsettled_tie_cuts_its_changes_runs() -> Case:
 
 @case("CS4.20")
 def an_anchor_inside_an_unsettled_tie_is_no_anchor() -> Case:
-    # (c): the last change to v1 ties with another at -10, so nothing after it is late.
+    # The last change to v1 ties with another at -10, so nothing after it is late.
     x = ch("v0", "v1", -10, source="git")
     y = ch("v0", "v2", -10, source="hud")
     after = ch("v1", "v3", -5)

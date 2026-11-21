@@ -1,11 +1,9 @@
 """Edges from spans and from partners, and how evidence combines: GR1.18 to GR1.23, GR1.66 to GR1.69,
 and what GR1.70 and GR1.74 say of `edges_from_spans` and `merge`.
 
-`tests/fixtures/map/platform/spans.json` is the spec's §12.7, span for span, and
-`platform/after-spans.json` what it says the batch gives. `spans/*.json` are further batches on the
+`tests/fixtures/map/platform/spans.json` is the platform example's batch of thirteen spans, and
+`platform/after-spans.json` what the batch gives. `spans/*.json` are further batches on the
 platform's map, each with what it gives written out by hand.
-
-Written by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -42,7 +40,7 @@ def origins(m: Any, dependent: str, dependency: str, relation: str) -> list[dict
     return e["origins"]
 
 
-# --- §12.7 ----------------------------------------------------------------------------------------------------
+# --- the thirteen spans ----------------------------------------------------------------------------------------
 
 
 def test_the_thirteen_spans_of_the_spec_give_the_edges_nodes_and_counts_it_says() -> None:
@@ -316,7 +314,7 @@ def test_gr1_18_merge_refuses_a_declared_edge_or_node_an_end_that_is_no_node_and
             merged(m, mh.seen_edge(dependent, dependency, relation))
 
 
-#: §5.1's table again, by hand, for merge: relation -> the dependent kinds and the dependency kinds of each row.
+#: The table of allowed pairs again, by hand, for merge: relation -> the dependent kinds and the dependency kinds of each row.
 ROWS = [("served_by", ("tool",), ("agent", "service", "memory", "index")), ("served_by", ("prompt", "index", "memory", "model"), ("service",)),
         ("calls", ("agent", "service", "job"), ("agent", "service", "model", "memory", "index")), ("reads", ("agent", "service", "job"), ("prompt", "index", "memory")),
         ("consumes", ("agent", "service", "job"), ("channel",)), ("fed_by", ("channel",), ("agent", "service", "job")),

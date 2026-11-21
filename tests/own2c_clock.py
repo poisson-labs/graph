@@ -1,9 +1,8 @@
-"""Run in a fresh interpreter by the tests of ruling L5 (CS2, "Rulings, 2026-11-17 (CS2 second
-pass, last six)"), started with `-I`: set the clock to a moment the job names, load the GitHub
-source by its import path, poll it over each interval the job gives, and print one line of JSON
-saying what was seen.
+"""Run in a fresh interpreter by the tests of the GitHub source's 90-day limit, started with `-I`:
+set the clock to a moment the job names, load the GitHub source by its import path, poll it over
+each interval the job gives, and print one line of JSON saying what was seen.
 
-Ruling L5 has the GitHub source refuse a poll whose interval starts more than 90 days back, so
+The GitHub source refuses a poll whose interval starts more than 90 days back, so
 the source reads a clock, and its tests must set that clock to the second. Before anything else is
 imported, this script:
 
@@ -26,8 +25,6 @@ connection it is asked to open, the fake GitHub's included.
 The job: `now_ns` (the clock, in nanoseconds since the epoch), `spec` and `settings` (the source),
 `polls` (each `[since, until]`, ISO 8601). With `reads` set, it loads no source and prints the
 clock as each way of asking reads it, for the fixtures' own test.
-
-Written by CS2's follow-up test session of 2026-11-18; Session B changes none.
 """
 
 from __future__ import annotations

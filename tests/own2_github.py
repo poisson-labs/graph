@@ -1,11 +1,10 @@
 """A fake of GitHub's REST API for deployments, served on this machine only (127.0.0.1), for the
-frozen tests of the second pass of our own adapter (CS2 §8, `GitHubSource`).
+tests of the GitHub source (`GitHubSource`).
 
 The source is pointed at it through its own `api` setting, so nothing about how the source makes
 its requests is assumed: it may follow the `Link` header or count pages itself, ask for any page
 size up to GitHub's 100, filter by environment or not. The fake answers the way GitHub's
-documentation says GitHub answers (the pages are named in the session record, vault,
-change-attribution/log/cs2b-a/README.md):
+REST API documentation says GitHub answers:
 
 - `GET /repos/{owner}/{repo}/deployments`: the repository's deployments, newest first, as JSON
   objects of the documented shape; `per_page` (default 30, at most 100) and `page` (default 1);
@@ -26,8 +25,6 @@ change-attribution/log/cs2b-a/README.md):
 
 A test can make any one request fail (`Fault`): a status and a body, a rate limit, a redirect, or
 a connection closed with no answer. Every request is kept, with its headers.
-
-Written by the second pass's Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -419,7 +416,7 @@ def succeeded(ids: Ids, sha: str, minutes: float, *, environment: str = "product
 
 
 def success_id(d: Deployment, nth: int = 0) -> str:
-    """`gh-<deployment id>-<status id>` of the deployment's nth `success` status (§8)."""
+    """`gh-<deployment id>-<status id>` of the deployment's nth `success` status."""
     return f"gh-{d.id}-{[s for s in d.statuses if s.state == 'success'][nth].id}"
 
 

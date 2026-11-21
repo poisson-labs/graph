@@ -1,8 +1,8 @@
 """The marker test of the system map: GR1.44, with what GR1.59 and GR1.60 say of the public form and
-the receipt (the plan's rule 3: no content leaves the customer's side).
+the receipt (no content leaves the customer's side).
 
 In the shape of CS2.2's. A marked prompt, payload, absolute path and key
-(`tests/fixtures/map/markers.json`, CS4's four) are planted everywhere content can reach the module:
+(`tests/fixtures/map/markers.json`, the change sets' four) are planted everywhere content can reach the module:
 
 - in a declaration's values: as the system's name, a table's name, a scenario's id, a tool's name, an
   alias, and as the value of every key of a table (`kind`, `repo`, `version_from`, `paths`, `files`,
@@ -22,14 +22,12 @@ were planted as names, in span facts and in run records, the full document with 
 holds none. (A declaration's own paths, files, config key and citations are held by the full form as
 they were given, and are dropped by the public form: GR1.59.)
 
-Two things the public form keeps as given, by the spec's §11.3, are left out of the search: a changed
+Two things the public form keeps as given are left out of the search: a changed
 item's change keys and its sightings' event ids. They are ids, and no marker is planted as a key.
 
 A refusal may name a word of a closed list when the word is an identifier (GR1.62), so a marker that
 is itself an identifier (the path, the key) is not planted as such a word; the prompt and the
 payload, which are not identifiers, are.
-
-Written by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -55,7 +53,7 @@ NAMES = (PATH, KEY)                  # identifiers: kept as names in the full fo
 NOT_IDENTIFIERS = (PROMPT, PAYLOAD)  # hashed wherever a name is made of them
 GOOD = mh.read("bad/_good.toml")
 T = "2026-11-12T11:00:00Z"
-#: Where a name is written in a full document (§11.3 lists them).
+#: Where a name is written in a full document.
 NAME_KEYS = {"id", "name", "names", "dependent", "dependency", "nodes", "node", "reached_from", "via", "serves", "waits_on", "dead_ends", "folded_into",
              "nearest", "cycles", "scenario", "system"}
 
@@ -261,7 +259,7 @@ def test_gr1_44_markers_in_what_is_asked_of_a_walk_are_in_no_public_walk_and_no_
     assert PATH in full and KEY in full and mh.doc(w)["input"]["unmatched_count"] == 3
     public = mh.doc(mod.public_walk(w, m=m))
     assert "unmatched_paths" not in public["input"] and public["input"]["unmatched_count"] == 3
-    public["input"]["items"] = [{**i, "events": []} for i in public["input"]["items"]]     # event ids are kept as given (§11.3)
+    public["input"]["items"] = [{**i, "events": []} for i in public["input"]["items"]]     # event ids are kept as given
     absent(json.dumps(public), mod.receipt(w, m=m))
     assert list(mod.nearest(m, name=PATH)) == ref.nearest(mh.doc(m), name=PATH)
 

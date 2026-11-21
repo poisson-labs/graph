@@ -1,13 +1,11 @@
-"""Reading the declaration (§7.5): GR1.1, GR1.8, GR1.11 to GR1.15, GR1.70, GR1.72, GR1.73, GR1.75,
-GR1.78, GR1.79 and GR1.80, the refusals of GR1.62, and the condition the proposal was ruled on:
-every `[depends]` table C2's frozen fixtures hold today loads unchanged.
+"""Reading the declaration: GR1.1, GR1.8, GR1.11 to GR1.15, GR1.70, GR1.72, GR1.73, GR1.75,
+GR1.78, GR1.79 and GR1.80, the refusals of GR1.62, and backward compatibility: every `[depends]`
+table written in the earlier form (no agent table) loads unchanged.
 
 The two worked declarations are `tests/fixtures/map/demo/declaration.toml` and
-`platform/declaration.toml` (the spec's §7.2, verbatim). `bad/*.toml` is one declaration per
-refusal of §7.5, each one fault away from `bad/_good.toml`; `bad/expect.json` says, by hand, which
-table and key each refusal names. `b2/*.toml` are C2's own tables.
-
-Written by Session A; Session B changes none.
+`platform/declaration.toml`. `bad/*.toml` is one declaration per refusal, each one fault away from
+`bad/_good.toml`; `bad/expect.json` says, by hand, which table and key each refusal names.
+`b2/*.toml` are tables in the earlier form.
 """
 
 from __future__ import annotations
@@ -322,7 +320,7 @@ def test_gr1_14_a_further_version_is_accepted_for_each_change_kind_the_node_kind
             m = good(edit)
             assert change_kind in [v["change_kind"] for v in node(m, f"{kind}:{table}")["versions"]]
         else:
-            message = refusal_of(edit)  # its primary kind, or one §4.1 does not list for the node kind
+            message = refusal_of(edit)  # its primary kind, or one the node kind does not carry
             assert table in message and "versions" in message
 
 
@@ -342,11 +340,11 @@ KIND_TABLES = {
 }
 EDGE_KEYS = {"calls": ("calls", True), "reads": ("reads", True), "consumes": ("consumes", True), "uses": ("uses", True),
              "uses_release": ("uses", True), "publishes": ("fed_by", False), "writes": ("fed_by", False), "serves": ("served_by", False)}
-#: §7.2's table: which kinds may carry each edge key at all.
+#: Which kinds may carry each edge key at all.
 MAY_CARRY = {"calls": ("agent", "service", "job"), "reads": ("agent", "service", "job"), "consumes": ("agent", "service", "job"),
              "publishes": ("agent", "service", "job"), "writes": ("agent", "service", "job"), "serves": ("service",),
              "uses": ("agent", "service", "job", "shared"), "uses_release": ("agent", "service", "job", "shared")}
-#: §5.1's table, written out again here by hand: relation -> the (dependent kind, dependency kind) pairs allowed.
+#: The allowed pairs, written out again here by hand: relation -> the (dependent kind, dependency kind) pairs allowed.
 PAIRS = {
     "served_by": {(a, "service") for a in ("prompt", "index", "memory", "model")},
     "calls": {(a, b) for a in ("agent", "service", "job") for b in ("agent", "service", "model", "memory", "index")},
@@ -357,8 +355,8 @@ PAIRS = {
 }
 CASES = [(key, a, b) for key in EDGE_KEYS for a in MAY_CARRY[key] for b in ("agent", *KIND_TABLES)
          if not (key == "publishes" and b in ("agent", "service", "memory", "index")) and not (key == "writes" and b == "channel")]
-# left out: `publishes` naming a node that is no channel, and `writes` naming a channel. §5.1 allows the pair either makes and says
-# which key declares it; whether the other key may is not frozen (the session record's "Not frozen" list).
+# left out: `publishes` naming a node that is no channel, and `writes` naming a channel. The relation allows the pair either
+# makes, but each key refuses it; the edge-case tests of `publishes` and `writes` hold those two cases.
 
 
 def pair_declaration(key: str, a: str, b: str) -> dict[str, Any]:
@@ -405,7 +403,7 @@ def test_gr1_15_a_tool_is_served_by_an_agent_a_service_a_memory_store_or_an_inde
         refusal_of(lambda d, table=table: d[table].__setitem__("tools", ["a_tool"]))
     for table in ("llm", "greeting"):
         refusal_of(lambda d, table=table: d[table].__setitem__("tools", ["a_tool"]))
-        good(lambda d, table=table: d[table].__setitem__("tools", []))  # B.2's key, still accepted
+        good(lambda d, table=table: d[table].__setitem__("tools", []))  # an empty `tools` is still accepted
 
 
 def test_gr1_15_a_node_that_names_itself_is_refused() -> None:
@@ -424,7 +422,7 @@ def test_gr1_15_publishes_writes_and_serves_make_edges_with_the_named_node_as_th
 
 
 def test_a_service_reached_only_from_another_service_serves_no_tool_and_loads() -> None:
-    # §7.2: "serves a tool or is an end of at least one edge" replaces B.2's "tools non-empty for service"
+    # a service need not serve a tool: it is enough to be an end of at least one edge
     m = mh.doc(mh.mod_map("platform"))
     assert not [e for e in m["edges"] if e["relation"] == "served_by" and e["dependency"] in ("service:rates", "service:ledger-worker")]
 
@@ -532,7 +530,7 @@ def test_gr1_78_any_other_node_is_core_only_with_core_true_and_the_agent_s_expor
         d["api"]["calls"] = ["llm2"]
         d["greeting2"] = {"kind": "prompt", "version_from": "git", "cited": ["api:prompts.py:1"]}   # read by a service, not by the agent
         d["llm2"] = {"kind": "model", "version_from": "measurement", "cited": ["api:llm.py:1"]}     # called by a service
-        d["free"] = {"kind": "model", "version_from": "measurement", "cited": ["api:free.py:1"]}    # called by nothing: the agent's (ruling 26)
+        d["free"] = {"kind": "model", "version_from": "measurement", "cited": ["api:free.py:1"]}    # called by nothing: the agent's
     m = good(edit)
     core = {n["id"]: n["core"] for n in m["nodes"]}
     assert core.pop("model:llm") and core.pop("prompt:greeting") and core.pop("model:free")
@@ -550,7 +548,7 @@ def test_a_harness_node_is_core_and_is_marked_and_one_declared_with_no_core_key_
     customer = node(demo, "model:customer-model")
     assert customer["role"] == "harness" and customer["core"] is True
     assert node(demo, "model:agent-model")["role"] is None
-    # §4.4 "A harness node is core"; GR1.78 "any other node is core only with core = true". Frozen under §4.4, which never under-scopes.
+    # a harness node is core even with no `core` key, which never under-scopes
     m = good(lambda d: d.__setitem__("judge", {"kind": "model", "role": "harness", "version_from": "measurement", "cited": ["shop:agent/judge.py:1"]}))
     assert node(m, "model:judge")["core"] is True and node(m, "model:judge")["role"] == "harness"
 
@@ -609,7 +607,7 @@ def test_gr1_80_when_it_does_not_the_table_takes_any_free_name_which_is_the_agen
     assert edge(m, f"agent:{name}", "model:llm", "calls") and node(m, "model:llm")["core"] is True
 
 
-# --- B.2's tables load unchanged (§7.2's condition) ---------------------------------------------------------------
+# --- tables in the earlier form load unchanged --------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("name", sorted(B2))
@@ -630,14 +628,14 @@ def test_a_model_and_a_prompt_table_may_still_carry_an_empty_tools_and_a_repo() 
 
 
 def test_a_declaration_with_no_agent_table_still_has_the_agent_s_node() -> None:
-    # §4.1: "exactly one per map". Every B.2 file today has no agent table.
+    # exactly one agent per map; none of the `b2/` files has an agent table
     d = made(mh.read("b2/amendment.toml"))
     (agent,) = [n for n in d["nodes"] if n["kind"] == "agent"]
     assert agent["id"] == "agent:cs-agents" and agent["versions"] == [] and agent["core"] is False and agent["code"] is False
     assert d["system"] == "cs-agents"
 
 
-# --- §7.2's keys: what each default is ------------------------------------------------------------------------------
+# --- a table's keys: what each default is ---------------------------------------------------------------------------
 
 
 def test_deploys_left_out_is_branch_when_the_version_is_read_by_git_and_recorded_otherwise() -> None:

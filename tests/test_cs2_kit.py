@@ -1,12 +1,10 @@
-"""CS2.1: each of the first pass's sources passes CS1's kit (`poisson_upstream.testing.check_source`),
-run against a fake of its upstream: a real git repository made in the test's temporary folder, a
-spool directory, a signed request. Every check that applies passes, the tenth included, and the
-rest are skipped with a reason. The eighth (a source's own judgement) applies to none of them:
-no source of this module judges (CS2.44).
+"""CS2.1: the branch, setup and pipeline sources each pass the core's kit
+(`poisson_upstream.testing.check_source`), run against a fake of its upstream: a real git
+repository made in the test's temporary folder, a spool directory, a signed request. Every check
+that applies passes, the tenth included, and the rest are skipped with a reason. The eighth (a
+source's own judgement) applies to none of them: no source of this module judges (CS2.44).
 
 Every socket call is patched to raise for the whole of each run, so no kit run opens a connection.
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations

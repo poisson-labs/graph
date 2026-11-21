@@ -1,25 +1,20 @@
-"""Shared pieces for the tests frozen by CS2's follow-up test session of 2026-11-18 (Session A,
-branch `cs2c-a`): two rulings of 2026-11-17 the second pass's build does not carry yet (L2, the
-API version on every request; L5, no poll that starts more than 90 days back), and two readings
-of the build ruled on 2026-11-18 (the lookback bound on `before`, and a 30-second timeout on each
-request). The rulings are in the CS2 spec's "Rulings, 2026-11-17 (CS2 second pass, last six)" and
-"Rulings, 2026-11-18 (CS2 second pass build, four)".
+"""Shared pieces for the tests of four rules of the GitHub source: the API version on every
+request; no poll that starts more than 90 days back; the lookback bound on `before`; and a
+30-second timeout on each request.
 
 What is here:
 
-- `Fake`: the second pass's fake GitHub (`tests/own2_github.py`, unchanged), which also keeps
+- `Fake`: the fake GitHub of `tests/own2_github.py`, unchanged, which also keeps
   every request's header lines as they were sent, repeats included, and can answer a request
   late, or not at all until the test ends.
 - `Sockets`: watches every connection the source opens from this process, and the timeout each
   socket has when it connects and each time it reads; and can make a chosen request time out.
-- `moved`: the second pass's hand-written cases, moved in time so that they sit in the day before
-  the suite runs. A GitHub source that keeps ruling L5 refuses a poll that starts more than 90
-  days before its clock, and the second pass's cases sit at the suite's zero (12 November 2026);
-  moved, these tests do not depend on the date they run on.
+- `moved`: the hand-written cases of `tests/own2_cases.py`, moved in time so that they sit in the
+  day before the suite runs. The GitHub source refuses a poll that starts more than 90 days before
+  its clock, and those cases sit at the suite's zero (12 November 2026); moved, these tests do not
+  depend on the date they run on.
 - `clock_poll`: polls the GitHub source in a fresh interpreter whose clock reads a moment the test
-  chooses (`tests/own2c_clock.py`), for ruling L5.
-
-Written by this session; Session B changes none.
+  chooses (`tests/own2c_clock.py`), for the 90-day limit.
 """
 
 from __future__ import annotations
@@ -55,13 +50,13 @@ NINETY_DAYS = timedelta(days=90)
 CLOCK_PROBE = Path(__file__).resolve().parent / "own2c_clock.py"
 
 #: Where the moved cases sit: the minute the suite started, a day back. `SHIFT` takes a time of
-#: the second pass's cases (around the suite's zero) to the same time of day here.
+#: the hand-written cases (around the suite's zero) to the same time of day here.
 HERE = datetime.now(UTC).replace(second=0, microsecond=0) - timedelta(days=1)
 SHIFT = HERE - gh.T0
 
 
 def here(minutes: float = 0, seconds: float = 0) -> datetime:
-    """`at()` of the second pass's helpers, moved to the day before the suite runs."""
+    """`own_helpers.at()`, moved to the day before the suite runs."""
     return oh.at(minutes, seconds) + SHIFT
 
 
@@ -86,7 +81,7 @@ class Sent:
 
 
 class Fake(gh.FakeGitHub):
-    """The second pass's fake GitHub, unchanged in how it answers, and also:
+    """The fake GitHub of `own2_github`, unchanged in how it answers, and also:
 
     - `sent`: every request's header lines, as the fake received them;
     - `late`: given the request's number (0 for the first) and what was sent, how many seconds to
@@ -186,7 +181,7 @@ class Sockets:
         monkeypatch.setattr(socket.socket, "recv", reading(recv))
 
 
-# --- the second pass's cases, moved to the day before the suite runs ----------------------------
+# --- the hand-written cases, moved to the day before the suite runs ------------------------------
 
 
 def moved(repos: Mapping[str, Sequence[gh.Deployment]]) -> dict[str, list[gh.Deployment]]:
@@ -210,7 +205,7 @@ def moved_rows(rows: Sequence[ref.Row]) -> list[ref.Row]:
 
 
 def moved_case(case: cases2.GHCase) -> cases2.GHCase:
-    """A hand-written case of the second pass, moved: what the fake holds, the rows, and its
+    """A hand-written case of `own2_cases`, moved: what the fake holds, the rows, and its
     `since` note."""
     notes = dict(case.notes)
     if "since" in notes:

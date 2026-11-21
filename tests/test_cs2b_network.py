@@ -1,16 +1,14 @@
-"""The network, what an import brings in, how git is run, and the agent's language, for the second
-pass's two sources: CS2.6, CS2.7, CS2.40 and CS2.43.
+"""The network, what an import brings in, how git is run, and the agent's language, for the GitHub
+and trace sources: CS2.6, CS2.7, CS2.40 and CS2.43.
 
 CS2.6: with every socket call patched to raise, `detect` works, and the GitHub source gives an
 intake with its error set and nothing vouched for, never an empty intake. CS2.7: in a fresh
 interpreter (`tests/own2_probe.py`), against the fake GitHub on this machine. CS2.40: through a
 scripted `git` that records every call (`tests/own_git.py`).
 
-Moved on 2026-11-18 (ruling F3 of CS2's follow-up Session A): the GitHub source is shown its
+The GitHub source is shown its
 deployments at dates counted from the day the suite runs, through `own2c_moved`, and what it
-returns is moved back before it is compared. No expectation changed.
-
-Written by the second pass's Session A; Session B changes none.
+returns is moved back before it is compared.
 """
 
 from __future__ import annotations

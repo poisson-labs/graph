@@ -1,4 +1,4 @@
-"""Our own adapter's setup source (CS2 §9): the versions the setup declares.
+"""Our own adapter's setup source: the versions the setup declares.
 
 `SetupSource` (`poisson_upstream_setup:SetupSource`) reads the files each registered repo declares
 as holding a prompt, a tool schema, a config, an index id or a memory id, as committed at the two

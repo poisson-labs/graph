@@ -1,4 +1,4 @@
-"""The setup source, `poisson_upstream_setup:SetupSource` (CS2 §9).
+"""The setup source, `poisson_upstream_setup:SetupSource`.
 
 Each registered repo's `declared` list names the files that hold a node's version: a prompt, a
 tool schema, a config, an index id or a memory id. The source reads those files as committed at
@@ -59,7 +59,7 @@ class Node:
 
 
 def read_nodes(repo: Repo, seen: set[tuple[str, str]]) -> tuple[Node, ...]:
-    """§9.4's refusals of a repo's declared entries, raised when the source is built."""
+    """Check a repo's declared entries; a bad one is refused when the source is built."""
     label = f"repo {repo.name}"
     nodes: list[Node] = []
     for raw in repo.declared:
@@ -96,7 +96,7 @@ def read_nodes(repo: Repo, seen: set[tuple[str, str]]) -> tuple[Node, ...]:
     return tuple(nodes)
 
 
-# --- §9.2: the version of a declared node ------------------------------------------------------
+# --- the version of a declared node ------------------------------------------------------------
 
 
 def _digest(data: bytes, key: bytes | None) -> bytes:
@@ -127,8 +127,8 @@ def _not_an_id() -> Failed:
 
 
 def _value_at(text: str, node: Node) -> str | None:
-    """The value at a node's key, as text, or None when the key is not there. Rulings 20 and 24:
-    a value that is neither text nor a whole number, as written, fails the poll."""
+    """The value at a node's key, as text, or None when the key is not there. A value
+    that is neither text nor a whole number, as written, fails the poll."""
     assert node.key is not None
     parsed: Any = None
     broken = False
@@ -148,7 +148,7 @@ def _value_at(text: str, node: Node) -> str | None:
 
 
 def version(node: Node, files: Mapping[str, bytes], key: bytes | None) -> str:
-    """§9.2, rulings 6 and 7. `files` holds the node's files that are there at the commit."""
+    """A node's version at a commit; `files` holds the node's files that are there at it."""
     if any(path not in files for path in node.files):
         return ABSENT
     if node.read == "hash":
@@ -218,7 +218,7 @@ class SetupSource:
         key = self._key()
         check_git(environment())
         found: list[Change] = []
-        for repo in self._repos:  # one repo's failure fails the whole poll (§5.5, §9.4)
+        for repo in self._repos:  # one repo's failure fails the whole poll
             clone = Clone(repo)
             logs = watched_logs(clone, since)
             nodes = self._nodes[repo.name]
@@ -243,7 +243,7 @@ class SetupSource:
         readable: set[str],
     ) -> list[Change]:
         if not nodes or m.new not in readable:
-            return []  # ruling 15: the version at a commit that cannot be read is not made up
+            return []  # the version at a commit that cannot be read is not made up
         after = versions.of(m.new)
         before = versions.of(m.old) if m.old in readable else None
         found: list[Change] = []
@@ -281,7 +281,7 @@ class SetupSource:
         return guarded(lambda: self._pin(change, side))
 
     def _pin(self, change: Change, side: str) -> Pin | None:
-        """§9.3: the movement whose id is the change's first setup sighting's, found again in the
+        """The movement whose id is the change's first setup sighting's, found again in the
         log; its later tip for "after", its earlier tip for "before"; None when the movement has
         left the log or the commit cannot be read."""
         event = next((s.id for s in change.sightings if s.source == "setup"), None)

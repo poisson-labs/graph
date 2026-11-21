@@ -1,13 +1,12 @@
-"""The setup source (`poisson_upstream_setup:SetupSource`, CS2 §9): the files the setup declares as
+"""The setup source (`poisson_upstream_setup:SetupSource`): the files the setup declares as
 holding a prompt, a tool schema, a config, an index id or a memory id, read as committed at the
 two tips of each movement of a watched ref, hashed on this machine.
 
-CS2.5 (its half), CS2.13, CS2.19, CS2.23 (its half), CS2.28 to CS2.31, and §9.4's refusals on a
-poll. What each hand-written case must give is in `tests/own_cases.py`, written with `hashlib`
-and `hmac` directly. Rulings 15 and 20 of 2026-11-13 are held at the end; rulings 16 to 18, which
-the setup source shares with the branch source, are in `tests/test_cs2_log.py`.
-
-Frozen by Session A; Session B changes none.
+CS2.5 (its half), CS2.13, CS2.19, CS2.23 (its half), CS2.28 to CS2.31, and what fails a poll.
+What each hand-written case must give is in `tests/own_cases.py`, written with `hashlib` and
+`hmac` directly. A declared id that is neither text nor a whole number, and a movement whose
+later tip cannot be read, are held at the end; a log that is not whole, which the setup source
+shares with the branch source, is in `tests/test_cs2_log.py`.
 """
 
 from __future__ import annotations
@@ -66,7 +65,7 @@ def versions(tmp_path: Path, *trees: dict[str, Any], declared: list[dict[str, An
 PROMPT = [decl("support-prompt", "prompt", ["prompts/system.md"])]
 
 
-# --- the record (§9.3) -------------------------------------------------------------------------------
+# --- the record -------------------------------------------------------------------------------
 
 
 def test_cs2_setup_reports_each_declared_node_whose_version_differs_between_a_movement_s_tips(tmp_path: Path) -> None:
@@ -125,7 +124,7 @@ def test_cs2_setup_only_movements_inside_the_interval_are_reported(tmp_path: Pat
 
 
 def test_cs2_setup_one_service_may_be_declared_under_two_kinds(tmp_path: Path) -> None:
-    # Two nodes: a service's prompt and the same service's config (CS4 §3: a node is a service and a kind).
+    # Two nodes: a service's prompt and the same service's config (a node is a service and a kind).
     declared = [decl("support", "prompt", ["prompts/system.md"]), decl("support", "config", ["config/app.toml"])]
     first = {"prompts/system.md": P0, "config/app.toml": b"limit = 50\n"}
     second = {"prompts/system.md": P1, "config/app.toml": b"limit = 60\n"}
@@ -240,7 +239,7 @@ def test_cs2_29_a_file_renamed_changes_the_version(tmp_path: Path) -> None:
     old = {"tools/a.json": cases.TOOL_A, "tools/b.json": cases.TOOL_B0}
     renamed = {"tools/a.json": cases.TOOL_A, "tools/renamed.json": cases.TOOL_B0}
     got = versions(tmp_path, old, renamed, declared=declared)
-    # A node whose files are not all there is `absent` (raised as a yes/no).
+    # A node whose files are not all there is `absent`.
     assert got == [(sha(cases.tools(cases.TOOL_A, cases.TOOL_B0)), "absent")]
 
 
@@ -341,7 +340,7 @@ def test_cs2_30_a_declared_id_that_is_not_an_identifier_is_emitted_as_a_hash(val
     ((before, after),) = got
     assert before == "snap-1"
     assert after.startswith("sha256:") and len(after) == len("sha256:") + 64 and value not in after
-    # The hash is of the value's own text (raised as a yes/no).
+    # The hash is of the value's own text.
     assert after == "sha256:" + hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
@@ -380,7 +379,7 @@ def test_cs2_30_a_file_with_a_key_that_does_not_parse_at_a_tip_is_an_instrument_
     oh.assert_failed(oh.intake(oh.setup(registry)))
 
 
-# --- ruling 20 of 2026-11-13: a declared id that is neither text nor a whole number --------------------
+# --- a declared id that is neither text nor a whole number --------------------
 
 NOT_AN_ID_JSON = {
     "true": b"true", "false": b"false", "a-fraction": b"1.5", "null": b"null", "a-list": b'["idx-481"]',
@@ -426,7 +425,7 @@ def test_cs2_ruling_20_the_failure_shows_nothing_of_the_file(monkeypatch: pytest
 
 
 def test_cs2_ruling_20_the_reference_fails_on_the_same_values() -> None:
-    # Needs no adapter: the oracle of the generated histories holds the ruling too.
+    # Needs no adapter: the oracle of the generated histories holds the rule too.
     node = ref.Declared("kb-index", "index", ("index/build.json",), read="id", key="index.build")
     for value in NOT_AN_ID_JSON.values():
         with pytest.raises(ref.Fails):
@@ -434,7 +433,7 @@ def test_cs2_ruling_20_the_reference_fails_on_the_same_values() -> None:
     assert ref.version(node, {"index/build.json": b'{"index": {"build": 481}}'}) == "481"
 
 
-# --- ruling 24 of 2026-11-13: a declared id written with a fractional part ------------------------------
+# --- a declared id written with a fractional part ------------------------------
 
 WITH_A_FRACTION = ["481.0", "480.00", "0.0", "-481.0", "481.5", "4.81e2"]
 
@@ -574,7 +573,7 @@ def test_cs2_13_cs2_23_a_clone_the_setup_source_cannot_read_fails_the_whole_poll
     oh.assert_failed(oh.intake(oh.setup(registry)))
 
 
-# --- ruling 15 of 2026-11-13: a movement whose later tip cannot be read --------------------------------
+# --- a movement whose later tip cannot be read --------------------------------
 
 
 def test_cs2_ruling_15_nothing_is_reported_at_a_movement_whose_later_tip_cannot_be_read_and_the_next_reports_every_node(tmp_path: Path) -> None:

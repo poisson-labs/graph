@@ -1,11 +1,9 @@
 """The scenario layer and staleness: GR1.24, GR1.25, GR1.26, GR1.64, GR1.74 and GR1.79.
 
-`run_reach` and `layer` take plain values (§6.2): a run's scenario, its time and the names of the
-tools it called. `mark_stale` takes what was touched and when, and when each node last changed
-(§5.8). The run records of the two worked examples are `demo/runs.json` and `platform/runs.json`,
-written to give exactly the rows the spec prints.
-
-Written by Session A; Session B changes none.
+`run_reach` and `layer` take plain values: a run's scenario, its time and the names of the
+tools it called. `mark_stale` takes what was touched and when, and when each node last changed.
+The run records of the two worked examples are `demo/runs.json` and `platform/runs.json`,
+written to give exactly the rows these tests expect.
 """
 
 from __future__ import annotations

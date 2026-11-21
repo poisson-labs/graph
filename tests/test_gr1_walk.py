@@ -1,13 +1,11 @@
-"""The walk (§8): GR1.2 to GR1.7, GR1.9, GR1.27 to GR1.37, GR1.40, GR1.41, GR1.46 to GR1.48, GR1.50 to
+"""The walk: GR1.2 to GR1.7, GR1.9, GR1.27 to GR1.37, GR1.40, GR1.41, GR1.46 to GR1.48, GR1.50 to
 GR1.58, GR1.65, GR1.71, GR1.76, GR1.77, and what GR1.62 says of the walk's arguments.
 
-Every walk written out by hand is a case of `tests/fixtures/map/<example>/walks.json`: the demo's
-(the spec's §12.4), the platform's (§12.5, A to L) and the lab's, a third declaration of the
-session's own in which every rule of §8 has a case. Each case is walked by the module and laid
-beside its expectation, and beside the reference's walk of the module's own map. The tests named
-for an invariant below then say, of those same walks, what the invariant says.
-
-Written by Session A; Session B changes none.
+Every walk written out by hand is a case of `tests/fixtures/map/<example>/walks.json`: the demo's,
+the platform's (A to L) and the lab's, a third, small declaration in which every rule of the walk
+has a case. Each case is walked by the module and laid beside its expectation, and beside the
+reference's walk of the module's own map. The tests named for an invariant below then say, of
+those same walks, what the invariant says.
 """
 
 from __future__ import annotations
@@ -288,7 +286,7 @@ def test_gr1_09_a_changed_name_that_matches_no_node_is_never_placed_on_the_neare
 
 
 def nearest_by_the_rule(m: dict[str, Any], name: str) -> list[str]:
-    """§8.2, by brute force with the suite's own Levenshtein."""
+    """The nearest names, by brute force with the suite's own Levenshtein."""
     def norm(text: str) -> str:
         return "".join(ch for ch in text.lower() if ch not in "-_.")
     kept = {}
@@ -872,8 +870,7 @@ def test_gr1_65_one_movement_reported_on_a_shared_node_and_its_users_folds_the_u
 
 def test_gr1_65_folding_is_by_the_items_placed_with_that_change_kind() -> None:
     # A node changed twice, its code with the shared node's movement and its config on its own: only the first is folded.
-    # §8.3 step 8 says "a changed node"; §5.6 says "a user whose change has a different event id is its own candidate".
-    # Frozen under the reading that folds less, so that no change loses its own arm (the session's yes/nos name this test).
+    # Folding is per (node, change kind): a change with a different event id stays its own, so no change loses its own arm.
     m = mh.mod_map("platform")
     w = mh.doc(mh.mod_walk(m, {"door": "changes", "items": [
         {"name": "common", "change_kind": "code_deploy", "environment": "production", "events": ["mv-1"]},

@@ -1,24 +1,24 @@
-"""The trace detector (CS2 §10.3 to §10.6): a pure function of the observations it is given.
+"""The trace detector: a pure function of the observations it is given.
 
 An observation is one fact from an imported span: at this time, in this environment, this
 service ran this version, or this request model was answered by this response model. `detect`
 reads nothing else: no clock, no file, no environment variable, no network.
 
-The nodes (§10.3):
+The nodes:
 
 - a service: an environment and a service name (after `names`); its version is
   `service.version`; kind `code_deploy`;
 - a model: an environment and a request model; its version is the response model that answered
   it; kind `model`. A change of request model is a different node, never a change.
 
-What is dropped, and counted, each observation in one count at most (§10.4, ruling S19): with no
-usable service name, `unnamed`, and it gives no node at all, a model node included (S20); named
+What is dropped, and counted, each observation in one count at most: with no
+usable service name, `unnamed`, and it gives no node at all, a model node included; named
 and with no environment (none given and no `environment_when_missing`), `no_environment`; named,
 with an environment, and with neither a version nor a model pair, `unversioned`. An empty text
-counts as none (S18). A name, version, environment or model that is not an identifier is
-`sha256:` and the SHA-256 of its UTF-8 text (S22).
+counts as none. A name, version, environment or model that is not an identifier is
+`sha256:` and the SHA-256 of its UTF-8 text.
 
-When a version has changed (§10.5): a node's established version starts as its first
+When a version has changed: a node's established version starts as its first
 observation's, which reports nothing; another version starts a run; once `settle` observations in
 a row carry it, it is established and reported, at the time of the run's first observation. Any
 other version before then ends the run, and one that is neither the established version nor the
@@ -45,7 +45,7 @@ _NONE: frozenset[str] = frozenset()
 
 
 def _is_identifier(value: object) -> bool:
-    """CS1 §4.3: 1 to 200 characters of printable ASCII, no space, no line break."""
+    """The core's identifier: 1 to 200 characters of printable ASCII, no space, no line break."""
     return (
         isinstance(value, str)
         and 1 <= len(value) <= _IDENTIFIER_MAX
@@ -61,15 +61,15 @@ def _ident(text: str) -> str:
 
 
 def _given(text: str | None) -> str | None:
-    """A fact that is missing or empty is not given (ruling S18)."""
+    """A fact that is missing or empty is not given."""
     return None if text is None or text == "" else text
 
 
 @dataclass(frozen=True, kw_only=True)
 class Observation:
-    """One fact from an imported span (§10). Every field is keyword-only and has no default.
+    """One fact from an imported span. Every field is keyword-only and has no default.
     `at` is the span's start, a timezone-aware time in UTC; a time with no zone, or with another
-    offset, is refused (ruling S17)."""
+    offset, is refused."""
 
     at: datetime
     environment: str | None  # deployment.environment.name
@@ -96,7 +96,7 @@ class Observation:
 
 @dataclass(frozen=True)
 class Detected:
-    """What `detect` found: the changes, in CS1's order, and the observations it dropped."""
+    """What `detect` found: the changes, in the core's order, and the observations it dropped."""
 
     changes: tuple[Change, ...]
     unnamed: int  # observations with no usable service name
@@ -113,8 +113,8 @@ class Settings:
 
 
 def read_settings(*, settle: Any, environment_when_missing: Any, only: Any, names: Any) -> Settings:
-    """Ruling S26: the settings are refused by `TraceSource` when it is built and by `detect`.
-    A refusal is one line and shows no name it was given (ruling S29)."""
+    """The settings, checked: refused by `TraceSource` when it is built and by `detect`.
+    A refusal is one line and shows no name it was given."""
     if isinstance(settle, bool) or not isinstance(settle, int):
         raise TypeError("settle is not a whole number")
     if settle < 1:
@@ -150,8 +150,8 @@ def read_settings(*, settle: Any, environment_when_missing: Any, only: Any, name
 
 def _arrival_free(o: Observation) -> tuple[Any, ...]:
     """The order observations are taken in: their time, then their facts, so that observations
-    that share an instant are taken in one fixed order whatever order they arrived in (ruling
-    S24). An empty fact sorts as a missing one, which it is (S18)."""
+    that share an instant are taken in one fixed order whatever order they arrived in.
+    An empty fact sorts as a missing one, which it is."""
     return (
         o.at,
         o.environment or "",
@@ -172,8 +172,8 @@ def _stamp(when: datetime) -> str:
 
 
 def event_id(environment: str, name: str, kind: str, before: str, after: str, at: datetime) -> str:
-    """§10.6: `ob-` and 16 hexadecimal characters of the SHA-256 of the environment, the node's
-    name, the kind, `before`, `after` and the run's first time (to the microsecond), each
+    """The event id: `ob-` and 16 hexadecimal characters of the SHA-256 of the environment, the
+    node's name, the kind, `before`, `after` and the run's first time (to the microsecond), each
     followed by one zero byte. The node is named by the name its change carries."""
     digest = hashlib.sha256()
     for part in (environment, name, kind, before, after, _stamp(at)):
@@ -182,7 +182,8 @@ def event_id(environment: str, name: str, kind: str, before: str, after: str, at
 
 
 def _settled(seq: list[tuple[datetime, str]], settle: int) -> list[tuple[str, str, datetime]]:
-    """§10.5 over one node's observations in order: each change as (before, after, at)."""
+    """The settling rule over one node's observations in order: each change as (before, after,
+    at)."""
     if not seq:
         return []
     established = seq[0][1]
@@ -272,7 +273,7 @@ def detect(
     only: str | Iterable[str],
     names: Mapping[str, str] | None = None,
 ) -> Detected:
-    """The changes a list of observations shows (§10.3 to §10.6), and what was dropped (§10.4).
+    """The changes a list of observations shows, and what was dropped.
     The same observations in any order of arrival give the same result (CS2.34)."""
     settings = read_settings(
         settle=settle, environment_when_missing=environment_when_missing, only=only, names=names

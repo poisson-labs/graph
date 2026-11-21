@@ -1,17 +1,12 @@
 """The slow reference is held to every case written out by hand, and its own claims are checked.
 
 `tests/map_reference.py` is the oracle the generated tests compare `poisson_upstream.map` against.
-These tests need no part of `poisson_upstream.map`: they check that the reference, written from the
-spec's words, gives the two documents the spec prints (§12.2, §12.3), every walk of §12.4 and §12.5,
-the tables of §12.6, the spans of §12.7, and every further case under `tests/fixtures/map/`; and
+These tests need no part of `poisson_upstream.map`: they check that the reference gives
+the demo's two printed documents (`demo/spec-12-2.json`, `demo/spec-12-3.json`), every walk, table
+and span batch of the two worked examples, and every further case under `tests/fixtures/map/`; and
 that over generated worlds it keeps what brute-force oracles written in `tests/map_helpers.py` say.
 They pass before the module exists. A test the reference fails here is a fault in the test tree,
 not in the module under test.
-
-The spec's examples were checked by hand only; this is their first mechanical check. The reference
-and the spec's worked examples agree on every case here.
-
-Written by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -34,7 +29,7 @@ B2 = mh.read("b2/expect.json")
 WALKS = {f"{example}-{case['id']}": (example, case) for example, case in mh.walk_cases()}
 
 
-# --- the two documents the spec prints ----------------------------------------------------------------
+# --- the demo's two printed documents -----------------------------------------------------------------
 
 
 def test_the_fixture_of_the_demo_s_map_is_the_spec_s_document_with_its_real_id() -> None:
@@ -107,7 +102,7 @@ def test_reference_agrees_with_the_thirteen_spans_and_walk_a_after_them() -> Non
         assert [o["origin"] for o in e["origins"]] == ["declared", "trace"]
     assert ref.hashed("audit worker") == expect["hashed"]["audit worker"].split(":", 1)[1]
     mh.expect_walk(mh.ref_walk(after, PLATFORM_WALKS["A"]), expect["walk_a"])
-    assert ref.edges_from_spans(after, spans=spans, origin="trace", source="trace") == after  # GR1.18, as §12.7 says
+    assert ref.edges_from_spans(after, spans=spans, origin="trace", source="trace") == after  # GR1.18: the same batch again changes nothing
 
 
 @pytest.mark.parametrize("name", mh.names("spans", ".json"))

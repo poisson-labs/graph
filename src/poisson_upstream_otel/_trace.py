@@ -1,10 +1,10 @@
-"""The trace source, `poisson_upstream_otel:TraceSource` (CS2 §10), the passive path.
+"""The trace source, `poisson_upstream_otel:TraceSource`, the passive path.
 
-It reads only what Trace keeps (§10.1). Until Trace keeps the six facts of an `Observation` for
-the spans it imports, the source loads and describes itself, and every `poll` raises, which CS1
-turns into an instrument error with one plain line: never an empty intake (§10.2, CS2.35). The
-rules it will apply are `detect`'s, built and tested now. Until Trace rules the form it keeps
-observations in, the source is given a list of `Observation`s (ruling S27).
+It reads only what Trace keeps. Until Trace keeps the six facts of an `Observation` for
+the spans it imports, the source loads and describes itself, and every `poll` raises, which the
+core turns into an instrument error with one plain line: never an empty intake (CS2.35). The
+rules it will apply are `detect`'s, built and tested now. Until Trace settles the form it keeps
+observations in, the source is given a list of `Observation`s.
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ class TraceSource:
         )
 
     def pin(self, *, change: Change, side: str) -> Pin | None:
-        """§10.6: a model change's side is the response model the provider said answered, as a
+        """A model change's side is the response model the provider said answered, as a
         `snapshot`; a service change offers nothing (CS2.36)."""
         if change.kind != "model":
             return None

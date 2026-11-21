@@ -1,5 +1,5 @@
-"""The marker test of the second pass: CS2.2 and CS2.39 for the GitHub source and for the trace
-source and its detector (the plan's rule 3).
+"""The marker test of the GitHub and trace sources: CS2.2 and CS2.39 for the GitHub source and for
+the trace source and its detector.
 
 GitHub: a marker is planted in the token, the repository's `owner/name`, a GitHub environment's
 name, the API's path, every field of a deployment and of a status that is not a version (its
@@ -11,11 +11,9 @@ OpenTelemetry SDK writes for want of one. No marker may appear in `to_json` of a
 `Pin`, in `to_json(public(c))`, in any log record at any level, in the text of any exception (with
 everything chained beneath it), or in anything printed.
 
-Moved on 2026-11-18 (ruling F3 of CS2's follow-up Session A): the GitHub source is shown its
+The GitHub source is shown its
 deployments at dates counted from the day the suite runs, through `own2c_moved`, and what it
-returns is moved back before it is compared. No expectation changed.
-
-Written by the second pass's Session A; Session B changes none.
+returns is moved back before it is compared.
 """
 
 from __future__ import annotations

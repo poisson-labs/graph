@@ -1,10 +1,10 @@
 """Generated changes for the property tests of CS1.13, CS1.14, CS1.36, CS1.39 and CS1.45.
 
-The spec (section 11, "Fixtures") says what the generated changes must include, or the
-properties hold trivially: changes that share three of the four key fields and differ in the
-fourth, sightings that tie on time, and a `before` of `None` on one side only. `reported()` draws
-every field from a pool of two or three values, so all three happen in most generated lists, and
-`tests/test_cs1_join.py` adds each as an explicit example as well.
+The generated changes must include three cases, or the properties hold trivially: changes that
+share three of the four key fields and differ in the fourth, sightings that tie on time, and a
+`before` of `None` on one side only. `reported()` draws every field from a pool of two or three
+values, so all three happen in most generated lists, and `tests/test_cs1_join.py` adds each as an
+explicit example as well.
 
 Nothing here touches `poisson_upstream` until a test draws from a strategy.
 """
@@ -161,7 +161,7 @@ TIMES = [h.T0, h.T0 + timedelta(minutes=1), h.T0 + timedelta(minutes=1), h.T0 + 
 
 #: What a source says about an event is fixed per (source, id): two copies of one sighting may
 #: differ in time and precision, never in evidence alone. Which copy is kept when they differ in
-#: evidence only was ruled on 2026-11-12 and has its own tests in tests/test_cs1_join.py
+#: evidence only has its own tests in tests/test_cs1_join.py
 #: (`test_cs1_32_*evidence*`); the generated lists leave that case to them.
 JUDGED = {
     ("hud", "e1"): ("Stable", {"checks": 3}),
@@ -234,7 +234,7 @@ def distinct_sightings() -> st.SearchStrategy[list[Any]]:
     ).map(lambda rows: [pooled_sighting(*row) for row in rows])
 
 
-# --- the three cases the spec says must be among the generated changes ------------------------
+# --- the three cases that must be among the generated changes ---------------------------------
 
 
 def differing_in_one_key_field() -> list[list[Any]]:

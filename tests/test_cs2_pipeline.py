@@ -1,11 +1,9 @@
-"""The pipeline source (`poisson_upstream_git:PipelineSource`, CS2 §6): report lines read from a
+"""The pipeline source (`poisson_upstream_git:PipelineSource`): report lines read from a
 spool directory or taken as a signed push, each rebuilt into the source's own change.
 
-CS2.3, CS2.5 (its half), CS2.18, CS2.20, CS2.21, CS2.25, CS2.26, CS2.27, and §6.5's refusals.
-A report line is CS1's own record on one line; the tests write them with CS1's `to_json`, and by
-hand where the line must be one the command would never write.
-
-Frozen by Session A; Session B changes none.
+CS2.3, CS2.5 (its half), CS2.18, CS2.20, CS2.21, CS2.25, CS2.26, CS2.27, and the refusals of a secret and of a body.
+A report line is the core's own record on one line; the tests write them with the core's
+`to_json`, and by hand where the line must be one the command would never write.
 """
 
 from __future__ import annotations
@@ -58,7 +56,7 @@ def w(tmp_path: Path) -> World:
     return World(tmp_path)
 
 
-# --- the spool (§6.2) ----------------------------------------------------------------------------------
+# --- the spool ----------------------------------------------------------------------------------
 
 
 def test_cs2_pipeline_reads_every_jsonl_file_of_the_spool_and_returns_the_changes_in_the_interval(w: World) -> None:
@@ -351,7 +349,7 @@ def test_cs2_03_a_recorded_service_s_deploy_has_only_the_pipeline_s_sighting(w: 
     assert change.sources == ("pipeline",) and change.before is None and change.pinnable == frozenset({"after"})
 
 
-# --- §6.3: the pin ---------------------------------------------------------------------------------------
+# --- the pin ---------------------------------------------------------------------------------------
 
 
 def test_cs2_pipeline_pin_names_the_side_s_commit_in_the_clone_of_the_repo_that_registers_the_service(w: World) -> None:
@@ -472,7 +470,7 @@ def test_cs2_26_a_rejected_push_leaves_nothing_of_the_request(w: World, monkeypa
     oh.assert_no_marker([marker], h.everything_in(got), repr(got), logs.text())
 
 
-# --- §6.5: the secret, and what a body may be ----------------------------------------------------------
+# --- the secret, and what a body may be ----------------------------------------------------------
 
 
 @pytest.mark.parametrize("value", [None, ""], ids=["unset", "empty"])

@@ -1,9 +1,7 @@
-"""The slow reference of our own adapter's first pass (`tests/own_reference.py`) held to every
+"""The slow reference of the branch and setup sources (`tests/own_reference.py`) held to every
 hand-written case, and the fixtures held to what they say they make. Nothing here needs the
-adapter, so these pass before it is built: they are what says the oracle of the generated
-histories, and the repositories the other tests are run against, are right.
-
-Frozen by Session A; Session B changes none.
+adapter: these tests are what says the oracle of the generated histories, and the repositories
+the other tests are run against, are right.
 """
 
 from __future__ import annotations
@@ -135,15 +133,15 @@ def test_a_log_emptied_of_its_entries_is_still_there_and_holds_none(tmp_path: Pa
 
 
 def test_git_s_own_expiry_leaves_the_oldest_entry_its_earlier_tip_and_its_rewrite_option_does_not(tmp_path: Path) -> None:
-    # What ruling 18 of 2026-11-13 turns on. As `git gc` expires a log, the oldest entry that stays
-    # keeps the earlier tip it was written with, so it does not read as the creation of the ref.
+    # How far back a poll may reach turns on this: as `git gc` expires a log, the oldest entry that
+    # stays keeps the earlier tip it was written with, so it does not read as the creation of the ref.
     case = cases.monorepo(tmp_path / "expired")
     r, ids = case.repos[0], case.ids
     assert r.entries()[0] == (None, ids["c0"], cases.CREATED)
     r.expire(at(3))
     assert r.entries()[0] == (ids["c2"], ids["c3"], at(3)) and len(r.entries()) == 4
     # With `--rewrite`, which nothing runs unless a person asks for it, the oldest entry that stays
-    # is rewritten with no earlier tip: it reads exactly as a creation, and by ruling 21 is read as one.
+    # is rewritten with no earlier tip: it reads exactly as a creation, and is read as one.
     other = cases.monorepo(tmp_path / "rewritten").repos[0]
     stamp = str(int(at(3).timestamp()))
     other.git("reflog", "expire", "--rewrite", f"--expire={stamp}", f"--expire-unreachable={stamp}", og.WATCHED)
@@ -221,7 +219,7 @@ def test_every_generated_history_builds_and_the_reference_s_answer_holds_the_spe
                 assert times.setdefault((ref.key_of(r), r["id"]), r["at"]) == r["at"]
             pointed_at = {built.ids[gen.MONO][t] for t in gen.tips(world.mono)} | {built.ids[gen.SOLO][t] for t in gen.tips(world.solo)}
             assert {r["after"] for r in rows} <= pointed_at
-            # The report lines are CS1's own records, and name their commits in full or by a prefix that is one commit's.
+            # The report lines are the core's own records, and name their commits in full or by a prefix that is one commit's.
             full, short = built.lines(), built.lines(short=True)
             assert len(full) == len(short) == len(world.deploys)
             for a, b in zip(full, short):
@@ -230,7 +228,7 @@ def test_every_generated_history_builds_and_the_reference_s_answer_holds_the_spe
                 if short_id != long_id:
                     repo = built.repos[gen.SOLO if oh.pu.from_json(a).service == "notifier" else gen.MONO]
                     assert repo.git("rev-parse", "--verify", f"{short_id}^{{commit}}", ok=False) in (long_id, "")
-            # Whatever was lost, the reference has an answer for the setup source (ruling 15 of 2026-11-13).
+            # Whatever was lost, the reference has an answer for the setup source.
             declared = ref.setup(built.models())
             assert declared == ref.ordered(declared)
             unreadable = built.models()[0].gone

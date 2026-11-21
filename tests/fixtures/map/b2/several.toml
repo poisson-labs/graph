@@ -1,6 +1,5 @@
-# One table of each of B.2's five kinds, as C2's frozen tests hold them (demo-stack
-# tests/test_c2_depends.py, SEVERAL): a node's name with a dot, a tool two nodes serve, and the model
-# and prompt tables with `tools = []` and a `repo`. It must load unchanged (GR1 spec §7.2).
+# One table of each of the earlier form's five kinds: a node's name with a dot, a tool two nodes
+# serve, and the model and prompt tables with `tools = []` and a `repo`. It must load unchanged.
 [system]
 name = "cs-agents"
 id = "cs-agents"

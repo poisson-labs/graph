@@ -1,12 +1,8 @@
-"""What `import poisson_upstream` brings in (CS1.19 and CS1.48), and what the core depends on
-(spec section 2). Each import check runs in a fresh interpreter, started with `-I` so that no
-environment variable and no current directory changes what is found.
+"""What `import poisson_upstream` brings in (CS1.19 and CS1.48), and what the core depends on.
+Each import check runs in a fresh interpreter, started with `-I` so that no environment variable
+and no current directory changes what is found.
 
-`NETWORK_MODULES` is this suite's own list. The spec points CS1.19 at "the list Prove's suite
-keeps as NETWORK_BLOCKED_MODULES"; that list names Prove's test modules, not network libraries,
-so there was nothing to copy (raised as a yes/no; ruled 2026-11-12 that this list is the suite's own).
-
-Frozen by Session A; Session B changes none.
+`NETWORK_MODULES` is this suite's own list.
 """
 
 from __future__ import annotations
@@ -158,7 +154,7 @@ def test_cs1_19_no_core_file_imports_a_network_module_anywhere() -> None:
 
 def test_cs1_19_no_core_file_names_the_environment() -> None:
     # CS1.20's other half, read from the source: the core never reads a key, a token or an
-    # environment variable (spec section 2).
+    # environment variable.
     assert hasattr(pu, "load_source")
     for path in core_files():
         tree = ast.parse(path.read_text(), filename=str(path))

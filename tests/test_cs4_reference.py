@@ -2,12 +2,10 @@
 
 `tests/sets_reference.py` is the oracle the generated tests of CS4.27, CS4.39 and CS4.54 compare
 `poisson_upstream.sets` against. These tests need no part of `poisson_upstream.sets`: they check
-that the reference, written from the spec, agrees with every case written out by hand in
+that the reference agrees with every case written out by hand in
 `tests/sets_cases.py`, and that over generated histories it keeps the invariants it is used to
 check. They pass before the module exists. A test the reference fails here is a fault in the test
 tree, not in the module under test.
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations

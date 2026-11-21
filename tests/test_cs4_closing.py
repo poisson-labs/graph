@@ -1,10 +1,8 @@
-"""Opening and closing a set (CS4 spec §5.7, §9.7, and the refusals of §9.2 about it: CS4.3,
-CS4.10, CS4.13, CS4.35, CS4.36, CS4.37).
+"""Opening and closing a set, and the refusals about it (CS4.3, CS4.10, CS4.13, CS4.35, CS4.36,
+CS4.37).
 
 The quiet period is ten minutes and the longest wait thirty unless a test says otherwise. Times
 are minutes from 14:00 UTC; the before point is at 0.
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -69,7 +67,7 @@ def test_cs4_03_an_approximate_change_neither_opens_nor_moves_a_close() -> None:
 
 def test_cs4_03_an_approximate_change_to_the_measured_version_never_opens_a_set_on_a_precise_step() -> None:
     # No precise step set the node to v0, so no earlier precise step is late, whatever an
-    # approximate change to v0 says (the ruling of 2026-11-12 as corrected).
+    # approximate change to v0 says.
     before = sh.before_point({PRICING: "v0"})
     after = ch("v0", "v3", -5)
     assert closing([after], before=before) is None

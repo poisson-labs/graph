@@ -1,25 +1,19 @@
-"""The GitHub source (CS2 §8) under four rulings of CS2's second pass, frozen by its follow-up test
-session of 2026-11-18 (branch `cs2c-a`):
+"""The GitHub source under four of its rules:
 
-- **Ruling L2** (2026-11-17): every request the GitHub source makes names the API version it was
-  written against, 2022-11-28, in the `X-GitHub-Api-Version` header. Not built yet: these tests
-  fail on the second pass's build.
-- **Ruling L5** (2026-11-17): the GitHub source refuses, as an instrument error, a poll whose
-  interval starts more than 90 days back, and nothing is asked of GitHub. Not built yet: these
-  tests fail on the second pass's build. They run the source in a fresh interpreter whose clock
-  reads a moment the test sets (`tests/own2c_clock.py`).
-- **Ruling 3 of 2026-11-18**: the deploy just before a poll's interval is looked for only among
-  deployments that succeeded within `lookback_s` of being made. The build's reading; these tests
-  pass on it.
-- **Ruling 4 of 2026-11-18**: each GitHub request has a 30-second timeout, and a timeout is an
+- **The API version**: every request the GitHub source makes names the API version it was
+  written against, 2022-11-28, in the `X-GitHub-Api-Version` header.
+- **The 90-day limit**: the GitHub source refuses, as an instrument error, a poll whose
+  interval starts more than 90 days back, and nothing is asked of GitHub. These tests run the
+  source in a fresh interpreter whose clock reads a moment the test sets (`tests/own2c_clock.py`).
+- **The lookback bound on `before`**: the deploy just before a poll's interval is looked for only
+  among deployments that succeeded within `lookback_s` of being made.
+- **The timeout**: each GitHub request has a 30-second timeout, and a timeout is an
   instrument error. This is per request, separate from the orchestrator's time limit around a
-  whole poll. The build's reading; these tests pass on it.
+  whole poll.
 
-The in-process tests use the second pass's hand-written cases moved to the day before the suite
-runs (`own2c_github.moved_case`), so that they hold whatever date they run on once ruling L5 is
-built. Every test lets a connection reach 127.0.0.1 and nothing else, and looks no name up.
-
-Written by CS2's follow-up test session of 2026-11-18; Session B changes none.
+The in-process tests use the hand-written cases of `own2_cases` moved to the day before the suite
+runs (`own2c_github.moved_case`), so that they hold whatever date they run on. Every test lets a
+connection reach 127.0.0.1 and nothing else, and looks no name up.
 """
 
 from __future__ import annotations
@@ -55,7 +49,7 @@ def local(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return gh.only_this_machine(monkeypatch)
 
 
-# --- ruling L2: the API version on every request ------------------------------------------------------------
+# --- the API version on every request -----------------------------------------------------------------------
 
 
 def _many(tmp_path: Path) -> cases2.GHCase:
@@ -107,10 +101,10 @@ def test_l2_every_request_to_github_names_api_version_2022_11_28(
     assert local == []
 
 
-# --- ruling L5: no poll that starts more than 90 days back --------------------------------------------------
+# --- no poll that starts more than 90 days back -------------------------------------------------------------
 
 #: The moment the fresh interpreter's clock reads: 90 days after the suite's zero, at which the
-#: second pass's `basic` case deploys at 2, 3 and 4 minutes.
+#: `basic` case deploys at 2, 3 and 4 minutes.
 NOW = gh.T0 + NINETY_DAYS
 
 
@@ -188,7 +182,7 @@ def test_l5_the_source_refuses_such_a_poll_whatever_its_registry_holds(tmp_path:
         assert fake.sent == [] and answered["connections"] == too_far["connections"] == []
 
 
-# --- ruling 3 of 2026-11-18: `before` among deployments that succeeded within `lookback_s` --------------------
+# --- `before` among deployments that succeeded within `lookback_s` --------------------------------------------
 
 #: Ten minutes: how long a deploy may take in these cases.
 R3_LOOKBACK = 600
@@ -254,7 +248,7 @@ def test_r3_a_deployment_that_took_longer_than_lookback_to_succeed_is_not_taken_
     assert local == []
 
 
-# --- ruling 4 of 2026-11-18: a 30-second timeout on each request, a timeout an instrument error ----------------
+# --- a 30-second timeout on each request, a timeout an instrument error ----------------------------------------
 
 
 def test_r4_every_request_to_github_is_made_with_a_30_second_timeout(

@@ -1,4 +1,4 @@
-"""Run in a fresh interpreter by the frozen tests of our own adapter (CS2), started with `-I`:
+"""Run in a fresh interpreter by the tests of our own adapter, started with `-I`:
 load one source by its import path, call it, and print one line of JSON saying what was seen.
 
 It imports nothing but the standard library until it imports the adapter, so the modules it
@@ -11,8 +11,6 @@ partner's module.
 The job: `spec` (an import path), `settings`, `calls` (each `{"poll": [since, until]}` or
 `{"receive": {"headers": ..., "body": <base64>}}`), and `pins` (ask for a pin of every side a
 returned change offers).
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations

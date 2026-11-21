@@ -1,28 +1,24 @@
-"""The kit for adapter authors, `poisson_upstream.testing` (spec section 9, CS1.46 and CS1.47).
+"""The kit for adapter authors, `poisson_upstream.testing` (CS1.46 and CS1.47).
 
 CS1.48 is in tests/test_cs1_imports.py.
 
-The spec names the kit's pieces and leaves four things about them unsaid. This file was frozen
-under one reading of each, raised to Taylor as yes/nos and ruled yes on 2026-11-12 (the spec's
-"Rulings, 2026-11-12, on Session A's yes/nos"). The tests that rest on each carry its letter.
+Four things about the kit's pieces are held here. The tests that rest on each carry its letter.
 
-  K1  What `ScriptedSource` is scripted with. Read as a fake upstream that answers by what it
+  K1  What `ScriptedSource` is scripted with. It is a fake upstream that answers by what it
       is asked, not by how many times: `polls` is the changes it holds, and `poll` returns those
       in the interval, in the order scripted; `pushes` is `(body, changes)` pairs, and `receive`
       returns the changes scripted for exactly those bytes and raises `Rejected` for any other;
       `pins` is `(change key, Pin)` pairs and `evidences` is `(change key, Evidence)` pairs,
       `None` where nothing was scripted; `raises` is an exception every one of the four raises.
-      (A script answered call by call cannot be written to pass `check_source`, whose calls the
-      spec does not number.)
+      (A script answered call by call cannot be written to pass `check_source`, which does not
+      say how many calls it makes.)
   K2  What a `Failure` holds: `check`, the check's number as text, as `passed` holds them, and
       `reason`, one line. A `skipped` entry begins with its check's number and gives a reason.
   K3  What `check_source` is told: `sample_push` is `(headers, body)`, `window` is
-      `(since, until)`, and a new keyword `markers` is the marked strings check 9 looks for,
-      skipped when there are none. (The spec's signature gives check 9 nothing to look for.)
+      `(since, until)`, and the keyword `markers` is the marked strings check 9 looks for,
+      skipped when there are none.
   K4  How check 1 sees a second `describe()` answer when it is handed one loaded source: the
       kit asks the source again itself.
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -287,7 +283,7 @@ def test_cs1_47_a_push_only_source_skips_the_poll_checks() -> None:
 
 
 # --- CS1.47: for each of the nine checks, a source that is wrong in that one way -------------
-# (the tenth check, added by the amendment of 2026-11-12, is CS1.50's, at the end of this file)
+# (the tenth check is CS1.50's, at the end of this file)
 
 
 def honest(n: int = 3) -> list[Any]:
@@ -432,7 +428,7 @@ def test_cs1_47_check_9_allows_a_marker_inside_detail_which_never_leaves() -> No
     assert report.failed == ()
 
 
-# --- CS1.50 (Amendment, 2026-11-12): the tenth check, an id names one event --------------------
+# --- CS1.50: the tenth check, an id names one event ---------------------------------------------
 #
 # Check 10: among the changes a poll over `window` returns, no two with the same key and the
 # same sighting id took effect at different times. A source that uses the version as its id

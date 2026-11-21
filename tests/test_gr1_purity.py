@@ -4,17 +4,15 @@ GR1.2 runs in a fresh interpreter in which `datetime` is the standard library's 
 implementation (the C one, `_datetime`, is kept out before anything imports it), because a method of
 the C type cannot be patched: there `datetime.datetime.now`, `utcnow` and `today` and
 `datetime.date.today` are made to raise, as are `time.time` and its kin, `os.environ`, `os.getenv`,
-`socket.socket` and `open`. Every one of the 21 functions of §10 is run on the same inputs before and
+`socket.socket` and `open`. Every one of the 21 public functions is run on the same inputs before and
 after, and the answers must be the same. The inputs are read from the fixtures before anything is
-patched. The same rule is also read from the module's source, as CS4's purity test reads CS4's:
-that test already scans every `_*.py` of the package that is not CS1's, so the map's private files
-fall under it too (the spec's §2), and GR1.45's test here holds them to the name `_map_*.py`.
+patched. The same rule is also read from the module's source, as the change sets' purity test reads
+theirs: that test already scans every `_*.py` of the package that is not the core's, so the map's
+private files fall under it too, and GR1.45's test here holds them to the name `_map_*.py`.
 
 GR1.45 and GR1.49 run `import poisson_upstream.map` and `import poisson_upstream` each in a fresh
-interpreter started with `-I`. The list of network modules is CS1's suite's own
-(`tests/test_cs1_imports.py`, ruled 2026-11-12).
-
-Written by Session A; Session B changes none.
+interpreter started with `-I`. The list of network modules is the core suite's own
+(`tests/test_cs1_imports.py`).
 """
 
 from __future__ import annotations
@@ -153,7 +151,7 @@ def test_gr1_02_no_function_reads_a_clock_a_file_a_socket_or_the_environment() -
     )
     assert done.returncode == 0, done.stderr[-3000:]
     seen = json.loads(done.stdout)
-    assert seen["ran"] == FUNCTIONS and len(FUNCTIONS) == 21, seen["ran"]     # every function of §10 was run
+    assert seen["ran"] == FUNCTIONS and len(FUNCTIONS) == 21, seen["ran"]     # every public function was run
     assert seen["touched"] == [], seen
     assert seen["error"] is None, seen
     assert seen["same"] is True and seen["outputs"] >= 21
@@ -164,7 +162,7 @@ def test_gr1_02_no_function_reads_a_clock_a_file_a_socket_or_the_environment() -
 
 def map_files() -> list[Path]:
     """The files `poisson_upstream.map` is made of: the module (or package) itself, and the private
-    files of the package the spec names `_map_*.py`."""
+    files of the package named `_map_*.py`."""
     mod = M()
     root = Path(pu.__file__).parent
     own = Path(mod.__file__)

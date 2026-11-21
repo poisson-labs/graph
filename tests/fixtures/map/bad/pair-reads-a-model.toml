@@ -1,4 +1,4 @@
-# A pair of kinds §5.1 does not allow: reads = ['llm'] on [depends.shop].
+# A pair of kinds the table of relations does not allow: reads = ['llm'] on [depends.shop].
 [system]
 name = "shop"
 id = "shop"

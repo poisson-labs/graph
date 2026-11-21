@@ -1,21 +1,17 @@
-"""One set after another (CS4 spec §5.3, §9.8 and §9.6: CS4.6, CS4.32, CS4.34, CS4.38, CS4.40,
-CS4.41), case by case. The generated forms of CS4.39, CS4.40, CS4.41 and CS4.54 are in
+"""One set after another (CS4.6, CS4.32, CS4.34, CS4.38, CS4.40, CS4.41), case by case. The generated forms of CS4.39, CS4.40, CS4.41 and CS4.54 are in
 `tests/test_cs4_properties.py`.
 
-Nothing here can express "the check has started" (CS4 §10, fixtures): it is stated as the caller
+Nothing here can express "the check has started": it is stated as the caller
 keeping the first set's value and building the next set from `next_before` of it, with every
 report it holds given again. The reports given are always the sources' own, never a set's
-embedded changes (the ruling of 2026-11-12 on CS4.1).
+embedded changes.
 
-CS4.6 holds for every function but `public` (ruled 2026-11-12): `public(s)` is the form of `s`
+CS4.6 holds for every function but `public`: `public(s)` is the form of `s`
 that may leave the customer's side, and keeps its id by design (CS4.49).
 
-CS4.40 is read as ruled on 2026-11-12: no candidate where `next_before(s)` knows the node's
-version. CS4.41 is read as ruled on 2026-11-12: the next set lists a change reported late wherever CS4.20
-makes it late, and a change superseded inside the earlier set, or to a node no before point
+CS4.40 claims no candidate where `next_before(s)` knows the node's version. CS4.41: the next
+set lists a change reported late wherever CS4.20 makes it late, and a change superseded inside the earlier set, or to a node no before point
 knows, is listed by no set.
-
-Frozen by Session A; Session B changes none.
 """
 
 from __future__ import annotations
@@ -221,7 +217,7 @@ def test_cs4_40_a_later_sighting_of_a_listed_change_makes_no_new_candidate(minut
     nxt = then(s, [*held, again])
     assert PRICING not in nodes(nxt.candidates)
     # Here no step moves past the next before point, so the node is not listed at all: the
-    # change is the anchor, and nothing after it is late (§5.3).
+    # change is the anchor, and nothing after it is late.
     assert PRICING not in nodes(nxt.rolled_back)
     assert c1.key not in [h.change.key for h in nxt.held]
     assert S().to_json(s) == text
@@ -250,10 +246,10 @@ def test_cs4_40_a_sighting_that_moves_the_step_after_the_before_point_lists_the_
 
 
 def test_cs4_40_where_the_next_before_point_forgot_the_node_a_moved_step_is_a_candidate() -> None:
-    # CS4.40 as ruled 2026-11-12: the claim holds where next_before(s) knows the node's version.
+    # CS4.40 holds where next_before(s) knows the node's version.
     # Here an approximate change near the step links nowhere and is held, so the node is
     # forgotten; a better-timed sighting moves the step into the next set, which tests it from
-    # the change's own before (§5.4).
+    # the change's own before.
     c1 = ch("v0", "v1", 5, source="git", precision="minute")
     unplaced = approx("v7", "v8", 6)
     s = first_set([c1, unplaced], {PRICING: "v0"})

@@ -1,4 +1,4 @@
-"""`poisson-upstream downstream`, the command (DWN1 §11).
+"""`poisson-upstream downstream`, the command.
 
 A thin wrapper: it reads its arguments, makes each path absolute against its own current folder,
 calls `downstream`, and prints `to_json` of the answer as one line. Standard output holds the
