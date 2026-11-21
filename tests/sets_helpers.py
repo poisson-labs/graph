@@ -315,7 +315,7 @@ def intake(source: str, *, covered: tuple[datetime, datetime] | None = None, err
     return pu.Intake(
         source=source,
         changes=tuple(changes),
-        refused=tuple(pu.Refused(reason=r, invariant="CS1.25") for r in refused),
+        refused=tuple(pu.Refused(reason=r, invariant="not_taken") for r in refused),
         error=None if error is None else pu.InstrumentError(error, source=source, during="poll"),
         covered=covered,
     )

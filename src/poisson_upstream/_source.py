@@ -207,10 +207,15 @@ def load_source(spec: str, *, settings: Mapping[str, Any] | None = None) -> Load
 
 @dataclass(frozen=True, kw_only=True)
 class Refused:
-    """Something a source returned that the package would not take."""
+    """Something a source returned that the package would not take.
+
+    `invariant` is one of two words: `not_taken` for a returned change that did not fit what
+    the source declared or the interval asked for, and `not_verified` for a pushed request
+    that failed the source's verification.
+    """
 
     reason: str  # one line, plain words
-    invariant: str  # which rule, for logs, never for a user
+    invariant: str  # which rule was broken: "not_taken" or "not_verified"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -331,7 +336,7 @@ def _take(
         if reason is None:
             kept.append(change)
         else:
-            refused.append(Refused(reason=reason, invariant="CS1.25"))
+            refused.append(Refused(reason=reason, invariant="not_taken"))
     return Intake(
         source=info.name,
         changes=tuple(sorted(kept, key=change_order)),
@@ -379,7 +384,7 @@ def run_receive(source: LoadedSource, *, headers: Mapping[str, str], body: bytes
     except Rejected:
         rejected = Refused(
             reason="the request failed verification and nothing of it was kept",
-            invariant="CS1.27",
+            invariant="not_verified",
         )
         return Intake(source=name, changes=(), refused=(rejected,), error=None, covered=None)
     if error is not None:

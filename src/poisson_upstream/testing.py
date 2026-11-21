@@ -226,7 +226,7 @@ def check_source(
             raise _Fail("the same request sent twice gave changes that do not join to one")
         flipped = body[:-1] + bytes([body[-1] ^ 0x01]) if body else b"\x01"
         tampered = run_receive(loaded, headers=headers, body=flipped)
-        rejected = [refusal for refusal in tampered.refused if refusal.invariant == "CS1.27"]
+        rejected = [refusal for refusal in tampered.refused if refusal.invariant == "not_verified"]
         if not rejected or tampered.changes or tampered.error is not None:
             raise _Fail("the sample push with one byte flipped was not rejected")
 

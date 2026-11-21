@@ -261,6 +261,9 @@ intake = run_poll(loaded, since=datetime(2026, 11, 12, tzinfo=UTC),
                   until=datetime(2026, 11, 13, tzinfo=UTC))
 intake.changes    # the valid changes, in order
 intake.refused    # what the source returned that was not taken, each with a one-line reason
+                  # and an invariant: "not_taken" (a change that did not fit what the source
+                  # declared or the interval asked for) or "not_verified" (a push that failed
+                  # the source's verification)
 intake.error      # set when the call itself failed
 intake.covered    # the interval this intake vouches for, or None
 

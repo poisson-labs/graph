@@ -244,7 +244,7 @@ def received(loaded: Any, body: bytes, headers: Mapping[str, str] | None = None)
 def assert_rejected(got: Any) -> None:
     """A push that failed verification (CS1.27): no change, no error, one line that says so."""
     assert got.changes == () and got.error is None
-    assert [r.invariant for r in got.refused] == ["CS1.27"]
+    assert [r.invariant for r in got.refused] == ["not_verified"]
     assert h.REJECTED_WORD in got.refused[0].reason
 
 

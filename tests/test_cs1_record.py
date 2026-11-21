@@ -32,7 +32,7 @@ POSITIONAL = {
         "acme", frozenset({"code_deploy"}), frozenset({"poll"}), "exact", False, False
     ),
     "Intake": lambda: pu.Intake("acme", (), (), None, None),
-    "Refused": lambda: pu.Refused("the kind is not one this source declared", "CS1.25"),
+    "Refused": lambda: pu.Refused("the kind is not one this source declared", "not_taken"),
 }
 
 
@@ -59,7 +59,7 @@ def one_of(name: str) -> Any:
     if name == "Intake":
         return pu.Intake(source="acme", changes=(), refused=(), error=None, covered=None)
     if name == "Refused":
-        return pu.Refused(reason="the kind is not one this source declared", invariant="CS1.25")
+        return pu.Refused(reason="the kind is not one this source declared", invariant="not_taken")
     if name == "LoadedSource":
         return h.load("PollOnly")
     if name == "Joined":

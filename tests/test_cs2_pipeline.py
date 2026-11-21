@@ -456,7 +456,7 @@ def test_cs2_26_the_comparison_is_hmac_compare_digest(w: World, tmp_path: Path) 
     assert seen["load_error"] is None, seen["load_error"]
     taken, turned_away = seen["results"]
     assert len(taken["changes"]) == 1 and taken["error"] is None
-    assert turned_away["changes"] == [] and [r[1] for r in turned_away["refused"]] == ["CS1.27"]
+    assert turned_away["changes"] == [] and [r[1] for r in turned_away["refused"]] == ["not_verified"]
     assert seen["compared"] >= 2, "each signature was compared with hmac.compare_digest"
 
 

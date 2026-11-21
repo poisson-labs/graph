@@ -282,7 +282,7 @@ def assert_refused_once(intake: Any) -> None:
     refused = intake.refused[0]
     assert isinstance(refused, pu.Refused)
     assert h.one_line(refused.reason)
-    assert refused.invariant == "CS1.25"
+    assert refused.invariant == "not_taken"
 
 
 @pytest.mark.parametrize("case", UNWANTED)
@@ -354,7 +354,7 @@ def test_cs1_25_every_bad_change_is_refused_and_every_good_one_kept() -> None:
     assert intake.error is None
     assert intake.changes == (first, second)
     assert len(intake.refused) == 6
-    assert all(r.invariant == "CS1.25" and h.one_line(r.reason) for r in intake.refused)
+    assert all(r.invariant == "not_taken" and h.one_line(r.reason) for r in intake.refused)
 
 
 def test_cs1_25_a_worse_precision_than_declared_is_kept() -> None:
@@ -445,7 +445,7 @@ def test_cs1_27_a_rejected_push_is_no_change_and_no_error_and_one_line_of_refusa
     assert len(intake.refused) == 1
     assert h.one_line(intake.refused[0].reason)
     assert h.REJECTED_WORD in intake.refused[0].reason.lower()
-    assert isinstance(intake.refused[0].invariant, str)
+    assert intake.refused[0].invariant == "not_verified"
 
 
 def test_cs1_27_nothing_of_the_rejected_request_is_in_the_intake() -> None:

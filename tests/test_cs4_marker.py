@@ -46,7 +46,7 @@ def inputs() -> dict[str, Any]:
         ],
         "before": sh.before_point({PRICING: "v0"}),
         "intakes": [
-            pu.Intake(source="hud", changes=(), refused=(pu.Refused(reason=f"refused {PAYLOAD} {KEY}", invariant="CS1.25"),),
+            pu.Intake(source="hud", changes=(), refused=(pu.Refused(reason=f"refused {PAYLOAD} {KEY}", invariant="not_taken"),),
                       error=pu.InstrumentError(line, source="hud", during="poll"), covered=None),
             sh.intake("git", covered=(at(-5), at(20)), refused=[f"bad record from {PATH}: {PROMPT}"]),
         ],
