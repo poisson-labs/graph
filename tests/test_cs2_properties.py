@@ -7,15 +7,16 @@ these properties run fewer examples than the suite's profile: 25 where the histo
 moving a ref, 8 where it is made by real clones and fetches. They are derandomised like the rest.
 
 The generator names the cases its histories are meant to hold (`own_strategies.CASES`). Each of the
-three properties that compare a source with the reference records the cases its own examples held,
-and fails when one that its source reads was in none of them.
+three properties that compare a source with the reference also compares, every run, the simplest
+world that holds each case its source reads, so no case depends on which examples were drawn.
 """
 
 from __future__ import annotations
 
+import functools
 import random
 import tempfile
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -94,21 +95,24 @@ OF_REPORTS = frozenset({"a deploy of a commit off the watched branch", "a deploy
 OF_DECLARED = frozenset({"a declared version reached twice"})
 
 
-def cases_of(world: gen.World) -> set[str]:
-    return {case for case, held in gen.CASES.items() if held(world)}
+#: The widest interval of the generators' grid, with its seam in the middle.
+WHOLE: Window = (at(-0.5), at(4), at(8))
 
 
-def assert_met(met: set[str], wanted: Iterable[str]) -> None:
-    missing = sorted(set(wanted) - met)
-    assert not missing, f"none of this property's own examples held: {missing}"
+@functools.cache
+def world_holding(case: str) -> gen.World:
+    """The simplest generated world that holds the named case, the same one every run."""
+    found: gen.World = find(gen.worlds(), gen.CASES[case], settings=settings(max_examples=5000, database=None, derandomize=True, deadline=None))
+    return found
 
 
 @pytest.mark.parametrize("case", sorted(gen.CASES))
 def test_the_generated_histories_hold_every_case(case: str) -> None:
     """The generator can make the case: `find` raises when none of up to 5000 worlds holds it.
-    That is more worlds than a property runs, so each property that compares a source with the
-    reference also checks the cases its own examples held (`assert_met`)."""
-    find(gen.worlds(), gen.CASES[case], settings=settings(max_examples=5000, database=None, derandomize=True, deadline=None))
+    That is more worlds than a property runs, and which worlds a property draws changes whenever
+    its text does, so each property that compares a source with the reference also compares the
+    simplest world of each named case (`world_holding`)."""
+    assert gen.CASES[case](world_holding(case))
 
 
 # --- the three sources against the reference -------------------------------------------------------
@@ -116,13 +120,9 @@ def test_the_generated_histories_hold_every_case(case: str) -> None:
 
 def test_cs2_branch_over_generated_histories_gives_what_the_reference_gives(tmp_path: Path) -> None:
     needs_the_adapter()
-    met: set[str] = set()
 
-    @MOVED
-    @given(world=gen.worlds(), window=gen.windows(), lost=st.one_of(st.none(), st.integers(0, 4)))
-    def holds(world: gen.World, window: Window, lost: int | None) -> None:
+    def compare(world: gen.World, window: Window, lost: int | None) -> None:
         since, _, until = window
-        met.update(cases_of(world))
         with folder(tmp_path) as root:
             built = gen.build(world, root)
             if lost is not None:  # one commit of the monorepo's pool can no longer be read (CS2.15)
@@ -133,19 +133,21 @@ def test_cs2_branch_over_generated_histories_gives_what_the_reference_gives(tmp_
             assert oh.rows(oh.polled(loaded)) == expected
             assert "billing" not in {c.service for c in oh.polled(loaded)}, "a recorded service is never reported (CS2.22)"
 
+    @MOVED
+    @given(world=gen.worlds(), window=gen.windows(), lost=st.one_of(st.none(), st.integers(0, 4)))
+    def holds(world: gen.World, window: Window, lost: int | None) -> None:
+        compare(world, window, lost)
+
     holds()
-    assert_met(met, set(gen.CASES) - OF_REPORTS - OF_DECLARED)
+    for case in sorted(set(gen.CASES) - OF_REPORTS - OF_DECLARED):
+        compare(world_holding(case), WHOLE, None)
 
 
 def test_cs2_setup_over_generated_histories_gives_what_the_reference_gives(tmp_path: Path) -> None:
     needs_the_adapter()
-    met: set[str] = set()
 
-    @MOVED
-    @given(world=gen.worlds(), window=gen.windows(), lost=st.one_of(st.none(), st.integers(0, 4)))
-    def holds(world: gen.World, window: Window, lost: int | None) -> None:
+    def compare(world: gen.World, window: Window, lost: int | None) -> None:
         since, _, until = window
-        met.update(cases_of(world))
         with folder(tmp_path) as root:
             built = gen.build(world, root)
             if lost is not None:
@@ -157,19 +159,21 @@ def test_cs2_setup_over_generated_histories_gives_what_the_reference_gives(tmp_p
             assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(expected, since, until)
             assert oh.rows(oh.polled(loaded)) == expected
 
+    @MOVED
+    @given(world=gen.worlds(), window=gen.windows(), lost=st.one_of(st.none(), st.integers(0, 4)))
+    def holds(world: gen.World, window: Window, lost: int | None) -> None:
+        compare(world, window, lost)
+
     holds()
-    assert_met(met, set(gen.CASES) - OF_REPORTS)
+    for case in sorted(set(gen.CASES) - OF_REPORTS):
+        compare(world_holding(case), WHOLE, None)
 
 
 def test_cs2_pipeline_over_generated_histories_gives_each_report_line_s_change(tmp_path: Path) -> None:
     needs_the_adapter()
-    met: set[str] = set()
 
-    @MOVED
-    @given(world=gen.worlds(), window=gen.windows())
-    def holds(world: gen.World, window: Window) -> None:
+    def compare(world: gen.World, window: Window) -> None:
         since, _, until = window
-        met.update(cases_of(world))
         with folder(tmp_path) as root:
             built = gen.build(world, root)
             expected = deploy_rows(built)
@@ -179,8 +183,14 @@ def test_cs2_pipeline_over_generated_histories_gives_each_report_line_s_change(t
             if body:
                 assert oh.rows(oh.received(loaded, body)) == expected
 
+    @MOVED
+    @given(world=gen.worlds(), window=gen.windows())
+    def holds(world: gen.World, window: Window) -> None:
+        compare(world, window)
+
     holds()
-    assert_met(met, OF_REPORTS)
+    for case in sorted(OF_REPORTS):
+        compare(world_holding(case), WHOLE)
 
 
 # --- CS2.17 ----------------------------------------------------------------------------------------
