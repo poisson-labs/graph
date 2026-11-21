@@ -13,7 +13,10 @@ The first release.
 - **The change record and the source interface** (`poisson_upstream`). `Change`, `Sighting`,
   `Scope`, `Evidence` and `Pin` are the one record every change source emits. `load_source` finds
   a source by its import path, and `run_poll`, `run_receive`, `run_pin` and `run_evidence` are the
-  only way a source is called. `join` makes one change from several sources' reports of it.
+  only way a source is called. Each returns an `Intake`: the changes taken, what was refused and
+  why (`Refused.invariant` is `not_taken` or `not_verified`), and an `InstrumentError` when the
+  call itself failed. An `InstrumentError` raised while loading a source carries the source's
+  import path. `join` makes one change from several sources' reports of it.
   `to_json`, `from_json` and `public` write and read one change per line of JSON; `public` is the
   form that may leave your side. The core uses the standard library only.
 - **A kit for adapter authors** (`poisson_upstream.testing`): `check_source` runs ten checks
@@ -40,5 +43,5 @@ The first release.
   connection. The working-tree and pull-request questions need a full clone; a partial clone
   needs git 2.44 or newer and is refused on older git.
 
-Python 3.11, 3.12 and 3.13. The git sources and the downstream questions that read git need
-git 2.24 or newer.
+Python 3.11, 3.12 and 3.13, tested on macOS and Linux. The git sources and the downstream
+questions that read git need git 2.24 or newer.

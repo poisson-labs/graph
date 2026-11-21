@@ -23,8 +23,8 @@ things about that:
   it: the GitHub source, a registered repo's `fetch` remote, and `deploy --to`. It runs no agent,
   no scenario and no model.
 - It reports that something changed and what that can reach. It never says what a change caused.
-- Python 3.11 to 3.13. The parts that read git need git 2.24 or newer. Developed and tested on
-  macOS. MIT licensed.
+- Python 3.11 to 3.13. The parts that read git need git 2.24 or newer. Tested on macOS and
+  Linux. MIT licensed.
 
 ## A first run
 
