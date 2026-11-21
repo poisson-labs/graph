@@ -4,24 +4,39 @@ build-backend = "hatchling.build"
 
 [project]
 name = "poisson-upstream"
-version = "0.0.0"
-description = "What changed under your agent, from every change source: one frozen change record, the interface a change source implements, and how reports of the same change become one record."
+version = "0.1.0"
+description = "What changed under your agent, and what that change can reach: one change record from every change source, a map of what the agent depends on, and a command that says what is downstream of a change."
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.11"
 authors = [{ name = "Poisson Labs", email = "work@poissonlabs.ai" }]
+maintainers = [{ name = "Poisson Labs", email = "work@poissonlabs.ai" }]
+keywords = ["agents", "llm", "change-tracking", "deployments", "git", "dependency-graph"]
 classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Version Control :: Git",
+    "Typing :: Typed",
 ]
-# The core depends on the standard library only (the spec's section 2), and on no other Poisson
-# package. tests/test_cs1_imports.py holds it to that.
+# The package depends on the standard library only, and on no other Poisson package.
+# tests/test_cs1_imports.py holds the core to that.
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/poisson-labs/poisson-upstream"
+Source = "https://github.com/poisson-labs/poisson-upstream"
+Changelog = "https://github.com/poisson-labs/poisson-upstream/blob/main/CHANGELOG.md"
+Issues = "https://github.com/poisson-labs/poisson-upstream/issues"
+
 [project.optional-dependencies]
-# Floors, not pins: the versions the frozen suite was first collected and run on.
+# Floors, not pins: the versions the suite was first collected and run on.
 dev = [
     "pytest>=9.2.0",
     "hypothesis>=6.170.15",
@@ -31,6 +46,9 @@ dev = [
 
 [project.scripts]
 poisson-upstream = "poisson_upstream_git:main"
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/README.md", "/CHANGELOG.md", "/LICENSE", "/NOTICE", "/pyproject.toml"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/poisson_upstream", "src/poisson_upstream_git", "src/poisson_upstream_setup", "src/poisson_upstream_otel", "src/poisson_upstream_downstream"]

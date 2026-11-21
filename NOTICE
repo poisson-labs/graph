@@ -1,0 +1,70 @@
+Poisson Upstream
+Copyright (c) 2026 Taylor Kolasinski / Poisson Labs
+
+Poisson Upstream is distributed under the MIT licence; see LICENSE.
+
+The installed package (the wheel) contains no third-party code, data or model weights and
+has no runtime dependency: it uses the Python standard library only. Two of its sources
+run the `git` program you have installed and one calls GitHub's REST API; neither is
+distributed with it.
+
+--------------------------------------------------------------------------------
+Names used in test fixtures
+
+Some files under tests/fixtures/ describe an example system whose repository name
+(cs-agents), tool names (for example faq_lookup_tool) and file paths (for example
+python-backend/airline/tools.py) are those of OpenAI's customer service agents demo. Only
+those names and paths appear. No code or other content of the demo is included.
+
+openai-cs-agents-demo
+https://github.com/openai/openai-cs-agents-demo
+Licence file: https://github.com/openai/openai-cs-agents-demo/blob/main/LICENSE
+(read 2026-11-21). Its first lines:
+
+    Copyright 2025 OpenAI
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy of
+    this software and associated documentation files (the “Software”), to deal in
+    the Software without restriction, including without limitation the rights to
+    use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+    the Software, and to permit persons to whom the Software is furnished to do so,
+    subject to the following conditions:
+
+--------------------------------------------------------------------------------
+Tools used to build and test, not distributed with the package
+
+Each line below is quoted from the project's own licence file, read 2026-11-21.
+
+hatchling (build backend)
+https://github.com/pypa/hatch/blob/master/LICENSE.txt
+
+    MIT License
+
+    Copyright (c) 2017-present Ofek Lev <oss@ofek.dev>
+
+pytest
+https://github.com/pytest-dev/pytest/blob/main/LICENSE
+
+    The MIT License (MIT)
+
+    Copyright (c) 2004 Holger Krekel and others
+
+hypothesis
+https://github.com/HypothesisWorks/hypothesis/blob/master/LICENSE.txt
+
+    Copyright (c) 2013, David R. MacIver
+
+    All code in this repository except where explicitly noted otherwise is released
+    under the Mozilla Public License v 2.0. You can obtain a copy at https://mozilla.org/MPL/2.0/.
+
+mypy
+https://github.com/python/mypy/blob/master/LICENSE
+
+    Mypy (and mypyc) are licensed under the terms of the MIT license, reproduced below.
+
+ruff
+https://github.com/astral-sh/ruff/blob/main/LICENSE
+
+    MIT License
+
+    Copyright (c) 2022 Charles Marsh

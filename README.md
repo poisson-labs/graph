@@ -1,24 +1,116 @@
-# poisson-upstream
+# Poisson Upstream
 
-Poisson Upstream: what changed under your agent, from every change source.
+[![PyPI version](https://img.shields.io/pypi/v/poisson-upstream?style=flat-square&color=3B5BDB)](https://pypi.org/project/poisson-upstream/) [![Python versions](https://img.shields.io/pypi/pyversions/poisson-upstream?style=flat-square&color=3B5BDB)](https://pypi.org/project/poisson-upstream/) [![Licence: MIT](https://img.shields.io/pypi/l/poisson-upstream?style=flat-square&color=3B5BDB)](https://github.com/poisson-labs/poisson-upstream/blob/main/LICENSE)
 
-A **change** is one thing that moved under an agent: a deploy of a service, a model snapshot, a
-prompt, a tool schema, a retrieval index, a memory store, a flag, a config value. A **change
-source** is anything that can tell you a change happened: git, a deploy hook, a flag service.
-This package is the one record every source emits, the interface a source implements, and how
-reports of the same change from several sources become one record.
+What changed under your agent, and what can that change reach?
 
-It is the standard library only. It makes no network call, reads no key and no environment
-variable, runs no daemon, and decides nothing about your agent: a source reports that something
-changed, never what it caused.
+An agent sits on top of things that move: a service is deployed, a model snapshot changes, a
+prompt or a tool schema is edited, an index is rebuilt, a flag flips. Poisson Upstream does two
+things about that:
 
-Not yet published. Install it from this repository:
+- It records each **change** as one small record, whichever **change source** reported it (git,
+  a deploy job, GitHub, your own adapter), and joins several sources' reports of the same change
+  into one.
+- It answers **what is downstream of a change**: given a node's name, some files, your
+  uncommitted work or a pull request, which parts of the system and which of your scenarios the
+  change can reach, worked out from a declaration in `poisson.toml` and your recorded runs.
+
+    python3 -m venv .venv && source .venv/bin/activate
+    pip install poisson-upstream
+
+- The standard library only: no dependency is installed with it.
+- It sends nothing anywhere on its own. Three things open a connection, each only when you set
+  it: the GitHub source, a registered repo's `fetch` remote, and `deploy --to`. It runs no agent,
+  no scenario and no model.
+- It reports that something changed and what that can reach. It never says what a change caused.
+- Python 3.11 to 3.13. The parts that read git need git 2.24 or newer. Developed and tested on
+  macOS. MIT licensed.
+
+## A first run
+
+This makes a small repository with an agent and one service, declares them in `poisson.toml`, and
+asks what a change to the service can reach. It needs `git` and the install above.
+
+    mkdir upstream-first-run && cd upstream-first-run
+    git init -q
+    mkdir -p agent services/pricing
+    echo 'print("agent")' > agent/main.py
+    echo 'print("pricing")' > services/pricing/app.py
+
+Save this as `poisson.toml` in that folder:
+
+```toml
+[system]
+name = "support-agent"
+id = "support-agent"
+
+[depends.support-agent]
+kind = "agent"
+repo = "support-agent"
+paths = ["agent"]
+version_from = "git"
+deploys = "branch"
+tools = ["lookup_order"]
+cited = ["support-agent:agent/main.py:1"]
+
+[depends.pricing]
+kind = "service"
+repo = "support-agent"
+paths = ["services/pricing"]
+tools = ["quote_refund"]
+version_from = "git"
+deploys = "branch"
+cited = ["support-agent:services/pricing/app.py:1"]
+
+[[scenarios]]
+id = "refund_request"
+
+[[scenarios]]
+id = "order_status"
+```
+
+Commit it, then ask about the node `pricing`:
+
+    git add . && git commit -q -m "first commit"
+    poisson-upstream downstream pricing
+
+Standard output is one line of JSON, the document `poisson.downstream/1`. To read it, print a part
+of it:
+
+    poisson-upstream downstream pricing | python3 -c "import json, sys; d = json.load(sys.stdin); print(json.dumps(d['counts']['reaches'])); print(json.dumps(d['counts']['scenarios']))"
+
+The first line printed says the change reaches one tool (`"tool": 1`: `quote_refund`, which the
+pricing service serves). The second says both scenarios read `unknown`, for the reason `no_runs`:
+no run has been recorded yet, so nothing shows whether a scenario calls that tool. The answer does
+not guess.
+
+Now change a file without committing it, and ask about your uncommitted work:
+
+    echo '# a change' >> services/pricing/app.py
+    poisson-upstream downstream --working-tree
+
+The file is under the pricing service's paths, so the answer is the same walk, found from the
+file this time. A deploy job reports a deploy with the other command. It prints one change record:
+
+    poisson-upstream deploy --service pricing --environment production
+
+## The downstream command
 
 ```
-pip install -e .
+poisson-upstream downstream NODE [--kind KIND]
+poisson-upstream downstream [--file PATH ...] [--path REPO:PATH ...]
+poisson-upstream downstream --working-tree [--since REV]
+poisson-upstream downstream --pr [--base REV] [--head REV] [--in REPO]
 ```
 
-Python 3.11 and up. MIT.
+One call takes one question: a node by its name, files, the working tree, or a pull request read
+from the local clone. It runs nothing, opens no network connection and writes nothing.
+
+- **The working-tree and pull-request questions need a full clone.**
+- **A partial clone needs git 2.44 or newer and is refused on older git.**
+
+Every option, the document it prints, the exit codes and the same thing as a Python function are
+under [What is downstream of a change](#what-is-downstream-of-a-change) below.
 
 ## What is in it
 
@@ -31,6 +123,7 @@ Python 3.11 and up. MIT.
 | `to_json`, `from_json`, `public` | one change per line of JSON; `public` is the form that may leave your side |
 | `poisson_upstream.testing` | the kit for adapter authors, below |
 | `poisson_upstream.sets` | change sets: the changes since your agent was last measured, as one frozen list of candidates, below |
+| `poisson_upstream.map` | the system map: what the agent depends on, read from the `[depends]` tables of a setup file and from recorded evidence (`from_setup`, `edges_from_spans`, `merge`), and `walk`, which goes from a change to the nodes and scenarios it can reach. The downstream command is built on it |
 | `poisson_upstream_downstream`, and `poisson-upstream downstream` | what one change can reach: a node, files, the working tree or a pull request, answered from `poisson.toml` and your recorded runs as one JSON document, below |
 
 Three things worth knowing before you use it:
@@ -377,7 +470,7 @@ def deploy(service, before, after, minute, *, source, event):
 # Every report you hold, as the sources gave them (the changes of your intakes).
 reports = [
     deploy("pricing", "v0", "v1", 5, source="git", event="push-1"),
-    deploy("pricing", "v1", "v2", 12, source="hud", event="dep-7"),
+    deploy("pricing", "v1", "v2", 12, source="deploys", event="dep-7"),
     deploy("search", "s0", "s1", 8, source="git", event="push-2"),
     deploy("search", "s1", "s0", 14, source="git", event="push-3"),
 ]
@@ -407,7 +500,7 @@ change_set = sets.build(reports, environment="production", before=last, close=cl
 (candidate,) = change_set.candidates
 candidate.service, candidate.before, candidate.after   # ("pricing", "v0", "v2")
 candidate.versions                                      # ("v1",): the version in between
-candidate.sources                                       # ("git", "hud")
+candidate.sources                                       # ("git", "deploys")
 
 (rolled,) = change_set.rolled_back
 rolled.service, rolled.version                          # ("search", "s0"): back where it was
@@ -425,9 +518,9 @@ last = sets.next_before(change_set)
 One candidate comes out, so one thing is tested: pricing, from `v0` to `v2`. Search is listed as
 rolled back and is not tested, because it ended where it was measured.
 
-## Our own adapter
+## Built-in sources
 
-Five sources that need no partner ship in this same distribution, in three modules beside the
+Five sources ship in this same distribution, in three modules beside the
 core (`import poisson_upstream` imports none of them), and one command. The git and setup
 modules need the `git` program, 2.24 or later, and nothing else; the trace module needs nothing
 but Python.
@@ -482,9 +575,10 @@ more than 90 days back is an instrument error, and nothing is asked of GitHub.
 
 The trace source takes `observations`, `settle` (how many observations in a row make a new
 version a change), `environment_when_missing`, `only` (`"all"`, or the names to report) and
-`names` (a span's service name to the setup's). Until Trace keeps service versions and models
-for the spans it imports, every poll of it is an instrument error. Its rules are
-`poisson_upstream_otel.detect`, which can be called today on a list of `Observation`s.
+`names` (a span's service name to the setup's). It reads its observations from Poisson Trace,
+which does not yet keep service versions and models for the spans it imports, so today every
+poll of it is an instrument error. Its rules are `poisson_upstream_otel.detect`, which can be
+called today on a list of `Observation`s.
 
 ### The clone's log, and how far back a poll reaches
 
@@ -527,10 +621,10 @@ log. Three things differ, all of them git's doing:
 A deploy job runs it after the step that put the new version live:
 
 ```
-poisson-upstream deploy --service pricing --environment production --out /var/spool/poisson/deploys.jsonl
+poisson-upstream deploy --service pricing --environment production --out deploys.jsonl
 ```
 
-It prints exactly one report line on standard output: CS1's change record with one `pipeline`
+It prints exactly one report line on standard output: one change record with one `pipeline`
 sighting at an exact time, the commit as a full id. `--commit` (default `HEAD`) and `--before` are
 resolved in the checkout it runs in. `--out` appends the line to a file; `--to URL --secret-env NAME`
 POSTs it, signed with `Poisson-Signature: v1=<HMAC-SHA256 of the body>`. Exit codes: 0 reported
@@ -559,13 +653,10 @@ console.log(JSON.stringify({
 Before you run or pay for anything, ask what a change can reach. The answer comes from what is
 already on your machine: the declaration in `poisson.toml`, and your recorded runs when there are
 any. It runs no agent, no scenario and no model, opens no network connection, and writes nothing.
+The four forms of the command are above, under [The downstream command](#the-downstream-command).
+Every form also takes:
 
 ```
-poisson-upstream downstream NODE [--kind KIND]
-poisson-upstream downstream [--file PATH ...] [--path REPO:PATH ...]
-poisson-upstream downstream --working-tree [--since REV]
-poisson-upstream downstream --pr [--base REV] [--head REV] [--in REPO]
-
     common:  [--setup FILE | --map FILE] [--environment NAME] [--as-of TIME]
              [--repo NAME=PATH ...] [--here NAME] [--layer FILE | --no-layer]
              [--core-changed-at TIME] [--min-runs N] [--json]
@@ -627,9 +718,10 @@ Things worth knowing before you use it:
   read-only commands, start no filter and no hook of the repo's, and write nothing under `.git`.
   A tracked file saved again with the same contents may be listed as changed; that errs toward
   reaching more.
-- **Use a full clone for a pull request ask.** It needs a clone that holds the history back to
-  the base. A partial clone needs git 2.44 or later and is refused on anything older, because an
-  older git could go to the network for a missing object.
+- **Use a full clone for the working-tree and pull-request asks.** A pull-request ask needs a
+  clone that holds the history back to the base. A partial clone (one made with `--filter`) needs
+  git 2.44 or newer and is refused on older git, because an older git could go to the network
+  for a missing object.
 - **A repo that is a folder inside a larger repository** is not read with git. Use the files ask
   for it.
 - **The document stays on your side.** It holds names, paths and citations. The part with no
@@ -637,9 +729,13 @@ Things worth knowing before you use it:
 
 ## Development
 
-```
-uv venv && uv pip install -e ".[dev]"
-python -m pytest -q
-ruff check .
-mypy
-```
+In a clone of this repository, with [uv](https://docs.astral.sh/uv/):
+
+    uv venv && source .venv/bin/activate
+    uv pip install -e ".[dev]"
+    python -m pytest -q
+    ruff check .
+    mypy
+
+The changes in each release are in
+[CHANGELOG.md](https://github.com/poisson-labs/poisson-upstream/blob/main/CHANGELOG.md).

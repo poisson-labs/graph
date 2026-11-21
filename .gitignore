@@ -5,6 +5,11 @@ __pycache__/
 .hypothesis/
 .mypy_cache/
 .ruff_cache/
+.coverage
 dist/
 build/
 *.egg-info/
+.DS_Store
+.vscode/
+.idea/
+devlog.md
