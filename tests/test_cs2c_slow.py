@@ -111,7 +111,7 @@ def _f1(tmp_path: Path, name: str) -> tuple[list[dict[str, Any]], dict[str, list
 
 
 @pytest.mark.parametrize("name", sorted(F1_CASES))
-def test_f1_a_deployment_that_took_longer_than_lookback_to_succeed_is_never_before(name: str, local: list[str], tmp_path: Path) -> None:
+def test_slow_deployment_a_deployment_that_took_longer_than_lookback_to_succeed_is_never_before(name: str, local: list[str], tmp_path: Path) -> None:
     case = F1_CASES[name]
     registry, repos, inside, commits = _f1(tmp_path, name)
     since, until = (oh.at(0, t) + o3.SHIFT for t in case["interval"])
@@ -168,7 +168,7 @@ def _folder(tmp_path: Path) -> Iterator[Path]:
         yield Path(made)
 
 
-def test_f1_over_generated_worlds_a_slow_deployment_is_never_before_and_the_rest_is_what_the_reference_gives(tmp_path: Path) -> None:
+def test_slow_deployment_over_generated_worlds_a_slow_deployment_is_never_before_and_the_rest_is_what_the_reference_gives(tmp_path: Path) -> None:
     """What the source reports over the interval is what the slow reference gives for the same
     world with every slow deployment left out."""
     oh.G().GitHubSource  # noqa: B018 - fail before a single history is built

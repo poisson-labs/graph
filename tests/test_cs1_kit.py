@@ -189,7 +189,7 @@ def test_cs1_46_it_is_built_with_keywords_only() -> None:
         h.kit().ScriptedSource(info())
 
 
-def test_cs1_46_driven_through_the_core_a_poll_satisfies_7_3() -> None:
+def test_cs1_46_driven_through_the_core_a_poll_keeps_the_source_rules() -> None:
     loaded = load_scripted()
     assert isinstance(loaded.source, h.kit().ScriptedSource)
     assert loaded.info == info()
@@ -199,7 +199,7 @@ def test_cs1_46_driven_through_the_core_a_poll_satisfies_7_3() -> None:
     assert (half.changes, half.covered) == ((c2(), c3()), (h.at(0), h.at(60)))
 
 
-def test_cs1_46_driven_through_the_core_a_push_satisfies_7_3() -> None:
+def test_cs1_46_driven_through_the_core_a_push_keeps_the_source_rules() -> None:
     loaded = load_scripted()
     intake = h.run_receive(loaded, headers=HEADERS, body=BODY)
     assert intake == pu.Intake(source="scripted", changes=(c2(),), refused=(), error=None, covered=None)
@@ -208,7 +208,7 @@ def test_cs1_46_driven_through_the_core_a_push_satisfies_7_3() -> None:
     assert len(rejected.refused) == 1
 
 
-def test_cs1_46_driven_through_the_core_pin_and_evidence_satisfy_7_3() -> None:
+def test_cs1_46_driven_through_the_core_pin_and_evidence_keep_the_source_rules() -> None:
     loaded = load_scripted()
     assert h.run_pin(loaded, change=c2(), side="after") == after_pin()
     assert h.run_pin(loaded, change=c1(), side="before") is None

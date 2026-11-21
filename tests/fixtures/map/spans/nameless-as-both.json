@@ -1,5 +1,5 @@
 {
- "about": "A nameless span between two services: the named ancestor depends on the named descendant, marked through_unnamed (rule 3, ruling N9).",
+ "about": "A nameless span between two services: the named ancestor depends on the named descendant, marked through_unnamed.",
  "spans": [
   {
    "trace_id": "t1",

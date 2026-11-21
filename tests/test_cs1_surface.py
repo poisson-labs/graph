@@ -24,7 +24,7 @@ S = h.SURFACE
 VERDICT_WORDS = ("verdict", "rate", "p_value", "pvalue", "caused", "cause", "blame", "rank", "score", "culprit", "suspect")
 
 
-def test_cs1_41_the_fixture_is_the_spec_s_list() -> None:
+def test_cs1_41_the_fixture_is_the_documented_list() -> None:
     assert len(S["names"]) == 33
     assert len(set(S["names"])) == 33
     assert len(S["testing_names"]) == 4
@@ -58,7 +58,7 @@ def test_cs1_41_every_public_name_is_there(name: str) -> None:
     assert hasattr(pu, name)
 
 
-def test_cs1_41_the_kit_s_public_names_are_exactly_the_spec_s() -> None:
+def test_cs1_41_the_kit_s_public_names_are_exactly_the_documented_ones() -> None:
     kit = h.kit()
     assert sorted(kit.__all__) == sorted(S["testing_names"])
     for name in S["testing_names"]:
@@ -72,7 +72,7 @@ def test_cs1_41_every_object_has_exactly_its_fields(name: str) -> None:
     assert h.public_attrs(obj) == expected
 
 
-def test_cs1_31_a_change_has_exactly_the_fields_of_4_2() -> None:
+def test_cs1_31_every_field_of_a_change_has_its_documented_type() -> None:
     c = one_of("Change")
     assert isinstance(c.key, str)
     assert isinstance(c.sources, tuple)
@@ -91,12 +91,12 @@ def test_cs1_31_nothing_public_carries_a_verdict_a_rate_or_a_ranking() -> None:
 
 
 @pytest.mark.parametrize("name", sorted(S["signatures"]))
-def test_cs1_41_every_function_takes_what_the_spec_says(name: str) -> None:
+def test_cs1_41_every_function_takes_what_is_documented(name: str) -> None:
     assert signature_of(getattr(pu, name)) == S["signatures"][name]
 
 
 @pytest.mark.parametrize("name", sorted(S["testing_signatures"]))
-def test_cs1_41_the_kit_s_callables_take_what_the_spec_says(name: str) -> None:
+def test_cs1_41_the_kit_s_callables_take_what_is_documented(name: str) -> None:
     assert signature_of(getattr(h.kit(), name)) == S["testing_signatures"][name]
 
 
@@ -140,7 +140,7 @@ def test_cs1_41_the_interface_has_the_five_keyword_only_methods(method: str) -> 
 
 
 @pytest.mark.parametrize("name", sorted(S["errors"]))
-def test_cs1_41_every_error_is_the_kind_of_error_the_spec_says(name: str) -> None:
+def test_cs1_41_every_error_is_the_documented_kind_of_error(name: str) -> None:
     error = getattr(pu, name)
     assert isinstance(error, type)
     assert issubclass(error, Exception)

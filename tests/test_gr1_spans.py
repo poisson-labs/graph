@@ -43,7 +43,7 @@ def origins(m: Any, dependent: str, dependency: str, relation: str) -> list[dict
 # --- the thirteen spans ----------------------------------------------------------------------------------------
 
 
-def test_the_thirteen_spans_of_the_spec_give_the_edges_nodes_and_counts_it_says() -> None:
+def test_the_thirteen_example_spans_give_the_documented_edges_nodes_and_counts() -> None:
     after = mh.doc(read_spans(mh.mod_map("platform"), SPANS))
     mh.expect_edges(after, AFTER)
     for dependent, dependency, relation in AFTER["second_origins"]:
@@ -311,7 +311,7 @@ SECOND = {"agent": None, "service": "service:api2", "job": "job:worker2", "chann
 
 
 @pytest.mark.parametrize("relation", ["served_by", "calls", "reads", "consumes", "fed_by", "uses"])
-def test_gr1_15_merge_accepts_each_pair_of_kinds_in_the_spec_s_table_and_refuses_every_other(relation: str) -> None:
+def test_gr1_15_merge_accepts_each_pair_of_kinds_in_the_documented_table_and_refuses_every_other(relation: str) -> None:
     decl = mh.read("bad/_good.toml")
     decl["scenarios"] = [{"id": "s1"}]
     m = M().from_setup(**mh.args_of(decl))

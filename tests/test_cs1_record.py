@@ -490,7 +490,7 @@ def test_cs1_11_what_detail_returns_cannot_change_the_object() -> None:
 # --- CS1.12 -------------------------------------------------------------------------------
 
 
-def test_cs1_12_sides_and_pin_kinds_are_the_spec_s() -> None:
+def test_cs1_12_sides_and_pin_kinds_are_the_documented_ones() -> None:
     assert pu.SIDES == ("before", "after")
     assert isinstance(pu.PIN_KINDS, frozenset)
     assert pu.PIN_KINDS == frozenset({"image", "commit", "snapshot", "variant", "hash", "recording"})
@@ -604,7 +604,7 @@ def test_cs1_14_ties_on_precision_and_time_fall_to_source_then_id() -> None:
 
 
 @given(sightings=gen.distinct_sightings())
-def test_cs1_14_sightings_are_always_in_the_order_of_7_4(sightings: Any) -> None:
+def test_cs1_14_sightings_are_always_in_their_documented_order(sightings: Any) -> None:
     c = h.change(sightings=tuple(sightings))
     ordered = tuple(sorted(sightings, key=h.sighting_order))
     assert c.sightings == ordered

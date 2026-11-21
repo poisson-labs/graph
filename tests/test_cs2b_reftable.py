@@ -63,7 +63,7 @@ SETUP_CASES = sorted(n for n in cases.CASES if n.startswith("declared"))
 
 
 @pytest.mark.parametrize("name", BRANCH_CASES)
-def test_b4_the_branch_source_reads_each_hand_written_history_in_a_reftable_as_the_first_pass_froze_it(
+def test_reftable_the_branch_source_reads_each_hand_written_history_in_a_reftable_as_in_the_files_format(
     name: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     case = made_in_a_reftable(monkeypatch, cases.CASES[name], tmp_path)
@@ -80,7 +80,7 @@ def test_b4_the_branch_source_reads_each_hand_written_history_in_a_reftable_as_t
 
 
 @pytest.mark.parametrize("name", SETUP_CASES)
-def test_b4_the_setup_source_reads_each_hand_written_history_in_a_reftable_as_the_first_pass_froze_it(
+def test_reftable_the_setup_source_reads_each_hand_written_history_in_a_reftable_as_in_the_files_format(
     name: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     case = made_in_a_reftable(monkeypatch, cases.CASES[name], tmp_path)
@@ -96,7 +96,7 @@ def test_b4_the_setup_source_reads_each_hand_written_history_in_a_reftable_as_th
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 @pytest.mark.parametrize("name", ["monorepo", "declared", "earlier_gone", "middle_missing", "two_repos"])
-def test_b4_a_reftable_and_its_files_twin_give_equal_changes_and_equal_pins(
+def test_reftable_a_reftable_and_its_files_twin_give_equal_changes_and_equal_pins(
     name: str, which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
@@ -111,7 +111,7 @@ def test_b4_a_reftable_and_its_files_twin_give_equal_changes_and_equal_pins(
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_b4_a_registry_of_a_reftable_clone_and_a_files_clone_is_read_in_one_poll(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_a_registry_of_a_reftable_clone_and_a_files_clone_is_read_in_one_poll(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     rt.files_only(monkeypatch)
     case = cases.two_repos(tmp_path / "files")
     table = made_in_a_reftable(monkeypatch, cases.two_repos, tmp_path / "reftable")
@@ -120,7 +120,7 @@ def test_b4_a_registry_of_a_reftable_clone_and_a_files_clone_is_read_in_one_poll
     assert oh.polled(SOURCES[which](mixed)) == oh.polled(SOURCES[which](case.registry))
 
 
-def test_b4_the_marked_history_in_a_reftable_leaves_no_marker(
+def test_reftable_the_marked_history_in_a_reftable_leaves_no_marker(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capfd: pytest.CaptureFixture[str],
 ) -> None:
     case = made_in_a_reftable(monkeypatch, cases.marked, tmp_path)
@@ -147,7 +147,7 @@ def moved(root: Path) -> tuple[og.Repo, list[str], dict[str, Any]]:
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_b4_cs2_13_a_watched_ref_that_a_reftable_does_not_hold_is_an_instrument_error(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_cs2_13_a_watched_ref_that_a_reftable_does_not_hold_is_an_instrument_error(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     with rt.reftable_git(monkeypatch):
         r, _, registered = moved(tmp_path)
         r.git("update-ref", "-d", og.WATCHED)
@@ -157,7 +157,7 @@ def test_b4_cs2_13_a_watched_ref_that_a_reftable_does_not_hold_is_an_instrument_
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_b4_ruling_17_a_reftable_log_that_is_there_and_holds_no_entry_is_an_instrument_error(
+def test_reftable_empty_log_a_reftable_log_that_is_there_and_holds_no_entry_is_an_instrument_error(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     with rt.reftable_git(monkeypatch):
@@ -169,7 +169,7 @@ def test_b4_ruling_17_a_reftable_log_that_is_there_and_holds_no_entry_is_an_inst
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_b4_ruling_18_a_poll_that_starts_before_the_oldest_entry_of_a_reftable_log_is_an_instrument_error(
+def test_reftable_log_start_a_poll_that_starts_before_the_oldest_entry_of_a_reftable_log_is_an_instrument_error(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     with rt.reftable_git(monkeypatch):
@@ -185,7 +185,7 @@ def test_b4_ruling_18_a_poll_that_starts_before_the_oldest_entry_of_a_reftable_l
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_b4_ruling_18_a_reftable_log_whose_oldest_entry_created_the_ref_is_whole(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_log_start_a_reftable_log_whose_oldest_entry_created_the_ref_is_whole(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     with rt.reftable_git(monkeypatch):
         r, ids, registered = moved(tmp_path)
     assert_reftable([r])
@@ -195,7 +195,7 @@ def test_b4_ruling_18_a_reftable_log_whose_oldest_entry_created_the_ref_is_whole
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_b4_ruling_21_git_s_rewrite_option_in_a_reftable_keeps_the_oldest_entry_s_earlier_commit_so_the_log_does_not_reach_back(
+def test_reftable_rewritten_log_git_s_rewrite_option_in_a_reftable_keeps_the_oldest_entry_s_earlier_commit_so_the_log_does_not_reach_back(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     with rt.reftable_git(monkeypatch):
@@ -209,7 +209,7 @@ def test_b4_ruling_21_git_s_rewrite_option_in_a_reftable_keeps_the_oldest_entry_
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_b4_ruling_16_a_reftable_log_with_entries_taken_from_its_middle(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_log_gap_a_reftable_log_with_entries_taken_from_its_middle(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     case = made_in_a_reftable(monkeypatch, cases.middle_missing, tmp_path)
     assert case.branch is not None
     loaded = SOURCES[which]([{**case.registry[0], "declared": [decl("pricing-code", "config", ["services/pricing/app.py"])]}])
@@ -234,7 +234,7 @@ def real_clone(root: Path) -> tuple[og.Repo, list[str]]:
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_b4_a_real_reftable_clone_gives_from_its_first_fetch_what_a_real_files_clone_gives(
+def test_reftable_a_real_reftable_clone_gives_from_its_first_fetch_what_a_real_files_clone_gives(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
@@ -250,7 +250,7 @@ def test_b4_a_real_reftable_clone_gives_from_its_first_fetch_what_a_real_files_c
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_b4_a_real_reftable_clone_s_log_begins_with_the_creation_git_wrote_and_is_read_as_whole(
+def test_reftable_a_real_reftable_clone_s_log_begins_with_the_creation_git_wrote_and_is_read_as_whole(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     # Git writes, in a reftable clone and not in a files one, an entry for the creation of the
@@ -265,7 +265,7 @@ def test_b4_a_real_reftable_clone_s_log_begins_with_the_creation_git_wrote_and_i
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_b4_a_reftable_clone_that_names_its_remote_is_fetched_at_every_poll(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_a_reftable_clone_that_names_its_remote_is_fetched_at_every_poll(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     with rt.reftable_git(monkeypatch, when=at(0, 30)):
         origin = og.Repo(tmp_path / "origin")
         c0, c1, c2 = origin.commits([Spec({"prompts/system.md": f"{n}\n"}, parent=None if n == 0 else n - 1) for n in range(3)])
@@ -283,7 +283,7 @@ def test_b4_a_reftable_clone_that_names_its_remote_is_fetched_at_every_poll(whic
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_b4_cs2_19_a_shallow_reftable_clone_reports_exactly_what_a_shallow_files_clone_and_a_whole_one_do(
+def test_reftable_cs2_19_a_shallow_reftable_clone_reports_exactly_what_a_shallow_files_clone_and_a_whole_one_do(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
@@ -311,7 +311,7 @@ def folder(tmp_path: Path) -> Iterator[Path]:
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_b4_over_generated_histories_a_reftable_gives_what_the_reference_gives(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_over_generated_histories_a_reftable_gives_what_the_reference_gives(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     needs_the_adapter()
 
     @MOVED

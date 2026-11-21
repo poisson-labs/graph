@@ -107,7 +107,7 @@
  },
  {
   "id": "side",
-  "shows": "GR1.4, GR1.33: every outcome of \u00a78.5 that needs no blind spot; not_seen carries its runs",
+  "shows": "GR1.4, GR1.33: every outcome that needs no blind spot; not_seen carries its runs",
   "door": "changes",
   "items": [
    {
@@ -1589,7 +1589,7 @@
  },
  {
   "id": "agent-and-lock",
-  "shows": "GR1.58: one core entry for each row of \u00a78.4 that holds",
+  "shows": "GR1.58: one core entry for each row of the core table that holds",
   "door": "changes",
   "items": [
    {

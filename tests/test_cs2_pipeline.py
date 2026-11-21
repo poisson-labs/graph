@@ -364,7 +364,7 @@ def test_cs2_pipeline_pin_names_the_side_s_commit_in_the_clone_of_the_repo_that_
 # --- CS2.26: the signed push ---------------------------------------------------------------------------
 
 
-def test_cs2_26_sign_gives_the_header_s_value_and_the_header_s_name_is_the_spec_s() -> None:
+def test_cs2_26_sign_gives_the_header_s_value_and_the_header_s_name_is_the_documented_one() -> None:
     body = b'{"any": "bytes"}\n'
     assert oh.G().SIGNATURE_HEADER == "Poisson-Signature"
     assert oh.G().sign(body, secret=SECRET.encode()) == signature(body)

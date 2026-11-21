@@ -202,7 +202,7 @@ def version(node: Declared, files: Files, key: bytes | None = None) -> str:
                 return "absent"
             value = value[part]
         if isinstance(value, bool) or not isinstance(value, (str, int)):
-            raise Fails("a declared id that is neither text nor a whole number (ruling 20)")
+            raise Fails("a declared id that is neither text nor a whole number")
         value = str(value)
     return value if is_identifier(value) else _named(_digest(value.encode("utf-8"), key), key)
 

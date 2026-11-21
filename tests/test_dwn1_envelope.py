@@ -52,7 +52,7 @@ def answers(tmp_path: Path) -> dict[str, Any]:
 
 # --- DWN1.24 ---------------------------------------------------------------------------------------
 
-def test_dwn1_24_the_envelope_s_keys_are_the_spec_s_in_their_order_at_every_level(tmp_path: Path) -> None:
+def test_dwn1_24_the_envelope_s_keys_are_the_documented_in_their_order_at_every_level(tmp_path: Path) -> None:
     for name, answer in answers(tmp_path).items():
         got = b.doc(answer)
         assert list(got) == K["envelope"], name

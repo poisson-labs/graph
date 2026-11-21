@@ -1,4 +1,4 @@
-# local-stack's two tables in today's form (copied from tests/fixtures/map/b2/local-stack.toml).
+# local-stack's two tables in today's form (copied from tests/fixtures/map/earlier-form/local-stack.toml).
 [system]
 name = "support-bot"
 id = "support-bot"

@@ -1,5 +1,5 @@
 {
- "about": "A producer's destination named like a declared service. \u00a75.1's table allows a service to be fed_by a service, so the edge is made (frozen under the table, which never under-scopes; the session's yes/nos name this case).",
+ "about": "A producer's destination named like a declared service. The table of allowed pairs lets a service be fed_by a service, so the edge is made: following the table never leaves a dependency out.",
  "spans": [
   {
    "trace_id": "t1",

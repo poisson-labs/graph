@@ -65,13 +65,13 @@ def info(name: str, kinds: set[str], modes: set[str], precision: str) -> Any:
 # --- CS2.8: loading and describing -----------------------------------------------------------------
 
 
-def test_cs2_08_the_branch_source_is_loaded_by_its_import_path_and_says_what_the_spec_says(tmp_path: Path) -> None:
+def test_cs2_08_the_branch_source_is_loaded_by_its_import_path_and_says_what_is_documented(tmp_path: Path) -> None:
     loaded = pu.load_source("poisson_upstream_git:BranchSource", settings={"repos": good(tmp_path)})
     assert loaded.info == info("git", {"code_deploy"}, {"poll"}, "approximate")
     assert loaded.source.describe() == loaded.info and type(loaded.source) is oh.G().BranchSource
 
 
-def test_cs2_08_the_setup_source_is_loaded_by_its_import_path_and_says_what_the_spec_says(tmp_path: Path) -> None:
+def test_cs2_08_the_setup_source_is_loaded_by_its_import_path_and_says_what_is_documented(tmp_path: Path) -> None:
     kinds = {"prompt", "tool_schema", "config", "index", "memory"}
     for settings in ({"repos": good(tmp_path)}, {"repos": good(tmp_path), "hash_key_env": HASH_KEY_ENV},
                      {"repos": good(tmp_path), "hash_key_env": None}):
@@ -222,7 +222,7 @@ def test_cs2_09_every_refusal_of_the_registry_is_raised_when_the_source_is_built
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 @pytest.mark.parametrize("where", sorted(UNLISTED_KEYS))
-def test_cs2_09_a_key_the_spec_does_not_list_is_refused_naming_the_key(where: str, which: str, tmp_path: Path) -> None:
+def test_cs2_09_an_unlisted_key_is_refused_naming_the_key(where: str, which: str, tmp_path: Path) -> None:
     repos = good(tmp_path)
     apply, key = UNLISTED_KEYS[where]
     apply(repos)

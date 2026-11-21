@@ -242,7 +242,7 @@ def imported_names(path: Path) -> list[str]:
 
 
 @pytest.mark.parametrize("module", ["poisson_upstream_git", "poisson_upstream_setup"])
-def test_cs2_07_no_file_of_a_module_imports_anything_but_the_standard_library_and_what_the_spec_allows(module: str) -> None:
+def test_cs2_07_no_file_of_a_module_imports_anything_but_the_standard_library_and_what_is_allowed(module: str) -> None:
     allowed = {"poisson_upstream_git": ("poisson_upstream", "poisson_upstream_git"),
                "poisson_upstream_setup": ("poisson_upstream", "poisson_upstream_git", "poisson_upstream_setup")}[module]
     for path in files_of(module):

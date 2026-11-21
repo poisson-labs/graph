@@ -1,5 +1,5 @@
 {
- "about": "A URL, a host name and an absolute path, each a valid CS1 identifier, planted four ways on the platform's map (GR1.59). The host name meets B.2's name rule and is hashed all the same, because nobody declared it.",
+ "about": "A URL, a host name and an absolute path, each a valid identifier, planted four ways on the platform's map (GR1.59). The host name meets the name rule and is hashed all the same, because nobody declared it.",
  "planted": [
   "https://sqs.example/123/orders",
   "sqs.eu-west-1.example.com",

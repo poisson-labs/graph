@@ -93,7 +93,7 @@ AUTH = ("Authorization", f"Bearer {gh.TOKEN}")
 AGENT = ("User-Agent", "a-test")
 
 
-def test_the_fake_answers_as_the_second_pass_s_fake_and_keeps_every_header_line_in_order(tmp_path: Path) -> None:
+def test_the_fake_answers_as_the_plain_fake_and_keeps_every_header_line_in_order(tmp_path: Path) -> None:
     case = cases2.basic(tmp_path)
     path = f"/repos/{cases2.SLUG}/deployments"
     with gh.FakeGitHub(case.repos) as plain, o3.Fake(case.repos) as fake:

@@ -124,7 +124,7 @@ def test_cs2_07_after_an_import_and_a_call_only_the_standard_library_and_our_own
 
 
 @pytest.mark.parametrize("which", ["github", "otel"])
-def test_cs2_07_no_partner_s_module_is_needed_or_looked_for_by_the_second_pass(which: str, tmp_path: Path) -> None:
+def test_cs2_07_no_partner_s_module_is_needed_or_looked_for_by_the_github_and_trace_sources(which: str, tmp_path: Path) -> None:
     seen = probed(which, tmp_path)
     assert seen["looked_for"] == []
     partners = ("hud", "datadog", "ddtrace", "sentry", "ldclient", "launchdarkly")
@@ -132,7 +132,7 @@ def test_cs2_07_no_partner_s_module_is_needed_or_looked_for_by_the_second_pass(w
 
 
 @pytest.mark.parametrize("which", ["github", "otel"])
-def test_cs2_07_importing_a_module_of_the_second_pass_loads_no_network_library(which: str, tmp_path: Path) -> None:
+def test_cs2_07_importing_the_github_or_trace_module_loads_no_network_library(which: str, tmp_path: Path) -> None:
     seen = probed(which, tmp_path)
     assert [n for n in seen["after_import"] if n in NETWORK] == []
     assert "poisson_upstream.testing" not in seen["after_calls"] and "poisson_upstream.sets" not in seen["after_calls"]

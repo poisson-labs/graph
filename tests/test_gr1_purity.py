@@ -234,7 +234,7 @@ def test_gr1_49_import_of_the_module_loads_only_the_standard_library_and_the_pac
     assert strangers == []
 
 
-def test_gr1_49_import_of_the_module_loads_no_adapter_no_network_module_and_not_the_kit() -> None:
+def test_gr1_49_import_of_the_module_loads_no_network_module() -> None:
     seen = fresh("poisson_upstream.map")
     assert seen["has_walk"] is True
     assert [n for n in seen["new"] if n in NETWORK_MODULES] == []
@@ -270,7 +270,7 @@ from tests import map_helpers as mh
 
 mod = mh.M()
 m = mh.mod_map("demo")
-printed = mh.read("demo/spec-12-3.json")
+printed = mh.read("demo/printed-walk.json")
 w = mh.mod_walk(m, {"door": "changes", "items": printed["input"]["items"], "change_set": printed["input"]["change_set"], "min_runs": 30,
                     "core_changed_at": printed["core_changed_at"]})
 sys.stdout.write(mod.to_json(w))

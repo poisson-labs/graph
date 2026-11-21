@@ -41,7 +41,7 @@ def public_names(module: Any) -> list[str]:
 
 
 @pytest.mark.parametrize("module", sorted(oh.SURFACE["names"]))
-def test_cs2_45_the_public_names_of_each_module_are_exactly_the_spec_s(module: str) -> None:
+def test_cs2_45_the_public_names_of_each_module_are_exactly_the_documented_ones(module: str) -> None:
     loaded = {"poisson_upstream_git": oh.G, "poisson_upstream_setup": oh.SU}[module]()
     assert sorted(loaded.__all__) == oh.SURFACE["names"][module]
     assert public_names(loaded) == oh.SURFACE["names"][module]

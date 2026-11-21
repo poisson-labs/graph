@@ -179,7 +179,7 @@ def test_dwn1_23_no_planted_filter_driver_hook_or_monitor_is_run_by_any_ask(worl
     assert world.marks() == []
 
 
-def test_the_planted_programs_do_leave_a_mark_when_git_is_asked_in_the_ways_the_spec_forbids(world: r.World) -> None:
+def test_the_planted_programs_do_leave_a_mark_when_git_is_asked_in_the_forbidden_ways(world: r.World) -> None:
     """The marks are worth something: `git status` and `git diff` in the planted repository run
     its clean filter, and without the two guards git starts its filesystem monitor."""
     solo = world.recipe("solo")["solo"]
@@ -204,7 +204,7 @@ def test_dwn1_22_after_any_ask_every_byte_of_every_checkout_is_as_it_was_and_not
     assert world.marks() == []
 
 
-def test_dwn1_22_the_git_folder_and_its_index_are_among_what_is_hashed_and_the_planted_repository_has_what_the_spec_lists(world: r.World) -> None:
+def test_dwn1_22_the_git_folder_and_its_index_are_among_what_is_hashed_and_the_planted_repository_has_what_is_listed(world: r.World) -> None:
     solo = world.recipe("solo")["solo"]
     state = r.tree_state(solo.root)
     assert ".git/index" in state and ".git/HEAD" in state and ".git/modules/vendor/dirty/index" in state and ".git/config" in state
@@ -543,7 +543,7 @@ def test_dwn1_22_every_byte_is_as_it_was_in_a_checkout_that_was_just_built(world
         assert os.listdir(world.temporary) == []  # type: ignore[attr-defined]
 
 
-def test_dwn1_23_the_read_of_tracked_changes_is_rows_g5a_and_g5_as_the_spec_writes_them(world: r.World) -> None:
+def test_dwn1_23_the_read_of_tracked_changes_is_rows_g5a_and_g5_as_documented(world: r.World) -> None:
     """Rows G5a and G5, argument for argument, for every ask that runs git: the planted
     repository (one driver, in it and in each submodule), three repos with no driver at all, and
     a planted checkout that was just written."""

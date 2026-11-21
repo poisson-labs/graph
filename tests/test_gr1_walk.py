@@ -78,8 +78,8 @@ def test_the_path_and_node_doors_give_the_items_the_reference_gives(name: str) -
     assert all(c.keys == () and c.events == () for c in got)   # a pull request and a question supply no key
 
 
-def test_gr1_02_the_demo_s_change_set_walk_is_the_spec_s_document_byte_for_byte() -> None:
-    printed = mh.read("demo/spec-12-3.json")
+def test_gr1_02_the_demo_s_change_set_walk_is_the_printed_document_byte_for_byte() -> None:
+    printed = mh.read("demo/printed-walk.json")
     case = {"door": "changes", "items": printed["input"]["items"], "change_set": printed["input"]["change_set"], "min_runs": printed["min_runs"],
             "core_changed_at": printed["core_changed_at"]}
     assert M().to_json(mh.mod_walk(mh.mod_map("demo"), case)) == (mh.FIX / "demo/walk-change-set.json").read_text()
@@ -187,7 +187,7 @@ def test_gr1_04_one_run_short_of_min_runs_is_too_few_and_exactly_min_runs_is_eno
         assert walked(name)[2]["min_runs"] == WALKS[name][1]["min_runs"]
 
 
-def test_gr1_33_each_outcome_follows_the_spec_s_table_in_its_order() -> None:
+def test_gr1_33_each_outcome_follows_the_documented_table_in_its_order() -> None:
     order = {  # which case shows which rule winning over the next that also holds
         "lab-stale-rows": ("s_few_none", "too_few_runs"),          # 4 before 5
         "lab-rule-5-before-6": ("s_front", "stale"),               # 5 before 6
@@ -225,7 +225,7 @@ def test_gr1_33_a_row_whose_scenario_the_setup_does_not_list_is_not_classified_a
 
 
 def test_gr1_34_reaching_is_the_number_of_runs_whose_signature_meets_the_set_never_a_sum_over_nodes() -> None:
-    printed = mh.read("demo/spec-12-3.json")
+    printed = mh.read("demo/printed-walk.json")
     _, _, both = walked("demo-5", door="changes", items=printed["input"]["items"])
     by = {s["scenario"]: s for s in both["scenarios"]}
     assert by["flight_cancellation"]["reaching"] == 22        # 13 + 9: the 9 runs that called both tools are counted once, not 22 + 9
@@ -302,7 +302,7 @@ ASKED = ["pricng", "pricing-svc", "PRICING", "quote.refund", "gpt4.1mini", "clau
 
 
 @pytest.mark.parametrize("example", ["demo", "platform", "lab"])
-def test_gr1_48_nearest_follows_the_rule_of_the_spec(example: str) -> None:
+def test_gr1_48_nearest_follows_the_documented_rule(example: str) -> None:
     mod, m = M(), mh.mod_map(example)
     d = mh.doc(m)
     for name in ASKED:
@@ -344,7 +344,7 @@ CORE_CASES = {"demo-1": [["model:agent-model", False, "changed"]], "demo-2": [["
 
 
 @pytest.mark.parametrize("name", sorted(CORE_CASES))
-def test_gr1_06_every_scenario_is_reached_with_reason_core_and_reaching_equal_to_runs_when_a_row_of_the_spec_s_table_holds(name: str) -> None:
+def test_gr1_06_every_scenario_is_reached_with_reason_core_and_reaching_equal_to_runs_when_a_row_of_the_documented_table_holds(name: str) -> None:
     _, _, w = walked(name)
     assert [[c["node"], c["harness"], c["how"]] for c in w["core"]] == CORE_CASES[name]
     assert w["scenarios"] and all((s["outcome"], s["reason"]) == ("reached", "core") and s["reaching"] == s["runs"] for s in w["scenarios"])
@@ -659,7 +659,7 @@ def test_gr1_32_a_walk_with_no_connected_or_dead_end_changed_node_and_no_unmatch
 
 
 @pytest.mark.parametrize("name", sorted(WALKS))
-def test_gr1_32_a_walk_is_connected_exactly_when_the_spec_says(name: str) -> None:
+def test_gr1_32_a_walk_is_connected_exactly_when_the_rule_says(name: str) -> None:
     m, _, w = walked(name)
     repos = {n["repo"] for n in mh.doc(m)["nodes"] if n["repo"]}
     by_path = any(p.split(":", 1)[0] in repos for p in w["input"]["unmatched_paths"])
@@ -760,7 +760,7 @@ STATUS = {"lab-deep": ("connected", False), "lab-side": ("connected", False), "l
 
 
 @pytest.mark.parametrize("name", sorted(STATUS))
-def test_gr1_56_each_changed_node_carries_one_status_by_the_spec_s_table_and_async_only_exactly_when_it_says(name: str) -> None:
+def test_gr1_56_each_changed_node_carries_one_status_by_the_documented_table_and_async_only_exactly_when_it_says(name: str) -> None:
     _, _, w = walked(name)
     assert {(c["status"], c["async_only"]) for c in w["changed"]} == {STATUS[name]}
 
@@ -817,7 +817,7 @@ def test_gr1_37_each_changed_node_s_per_change_entry_is_its_own_outcome_never_th
     assert [(p["node"], p["outcome"]) for p in ping["per_change"]] == [("service:pong", "reached"), ("service:side", "not_seen")] and ping["outcome"] == "reached"
 
 
-def test_gr1_40_a_walk_document_holds_every_key_of_the_spec_and_each_changed_node_s_keys_are_its_items() -> None:
+def test_gr1_40_a_walk_document_holds_every_documented_key_and_each_changed_node_s_keys_are_its_items() -> None:
     K = mh.SURFACE["keys"]
     case = {"door": "changes", "change_set": "c41f0a2e9b7d3355", "items": [
         {"name": "side", "change_kind": "code_deploy", "environment": "production", "keys": ["00000000000000c2"], "events": ["e2"]},

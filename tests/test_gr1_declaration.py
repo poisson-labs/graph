@@ -5,7 +5,7 @@ table written in the earlier form (no agent table) loads unchanged.
 The two worked declarations are `tests/fixtures/map/demo/declaration.toml` and
 `platform/declaration.toml`. `bad/*.toml` is one declaration per refusal, each one fault away from
 `bad/_good.toml`; `bad/expect.json` says, by hand, which table and key each refusal names.
-`b2/*.toml` are tables in the earlier form.
+`earlier-form/*.toml` are tables in the earlier form.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from tests import map_strategies as gen
 from tests.map_helpers import M
 
 BAD = mh.read("bad/expect.json")
-B2 = mh.read("b2/expect.json")
+B2 = mh.read("earlier-form/expect.json")
 GOOD = mh.read("bad/_good.toml")
 
 
@@ -62,7 +62,7 @@ def cited(e: dict[str, Any]) -> list[list[str]]:
 # --- the two worked declarations --------------------------------------------------------------------------
 
 
-def test_gr1_01_the_demo_s_declaration_gives_the_spec_s_map_byte_for_byte() -> None:
+def test_gr1_01_the_demo_s_declaration_gives_the_printed_map_byte_for_byte() -> None:
     assert M().to_json(mh.mod_map("demo")) == (mh.FIX / "demo/map.json").read_text()
 
 
@@ -92,7 +92,7 @@ def test_gr1_01_a_node_has_an_id_a_kind_and_a_name_and_an_edge_two_ends_a_relati
                 assert all(c["end"] in mod.ENDS for c in o["cited"])
 
 
-def test_gr1_01_the_platform_s_declaration_makes_the_fifteen_edges_of_the_spec() -> None:
+def test_gr1_01_the_platform_s_declaration_makes_its_fifteen_documented_edges() -> None:
     m = mh.doc(mh.mod_map("platform"))
     assert sorted([e["dependent"], e["dependency"], e["relation"], e["released"]] for e in m["edges"]) == sorted(mh.read("platform/edges.json"))
     assert all(e["class"] == {"served_by": "sync", "calls": "sync", "reads": "sync", "consumes": "async", "fed_by": "async", "uses": "shared_code"}[e["relation"]]
@@ -137,7 +137,7 @@ def test_gr1_72_a_node_whose_repo_was_not_granted_has_no_code_and_neither_has_th
 
 
 def test_gr1_72_a_tool_served_by_several_nodes_has_code_when_any_of_them_has() -> None:
-    decl = mh.read("b2/several.toml")
+    decl = mh.read("earlier-form/several.toml")
     for granted, expected in ((["pricing-service"], True), (["cs-agents"], True), ([], False)):
         m = made(decl, granted=granted)
         assert node(m, "tool:quote_refund")["code"] is expected, granted
@@ -362,7 +362,7 @@ def pair_declaration(key: str, a: str, b: str) -> dict[str, Any]:
 
 
 @pytest.mark.parametrize("key,a,b", CASES, ids=[f"{key}:{a}->{b}" for key, a, b in CASES])
-def test_gr1_15_each_pair_of_kinds_in_the_spec_s_table_is_accepted_and_every_other_is_refused_by_from_setup(key: str, a: str, b: str) -> None:
+def test_gr1_15_each_pair_of_kinds_in_the_documented_table_is_accepted_and_every_other_is_refused_by_from_setup(key: str, a: str, b: str) -> None:
     relation, declarer_depends = EDGE_KEYS[key]
     dependent, dependency = (a, b) if declarer_depends else (b, a)
     decl = pair_declaration(key, a, b)
@@ -589,25 +589,25 @@ def test_gr1_80_when_it_does_not_the_table_takes_any_free_name_which_is_the_agen
 
 
 @pytest.mark.parametrize("name", sorted(B2))
-def test_every_depends_table_c2_s_frozen_fixtures_hold_loads_unchanged(name: str) -> None:
+def test_every_depends_table_of_the_earlier_form_fixtures_loads_unchanged(name: str) -> None:
     mod = M()
-    m = mod.from_setup(**mh.args_of(mh.read(f"b2/{name}"), granted=["cs-agents"]))
+    m = mod.from_setup(**mh.args_of(mh.read(f"earlier-form/{name}"), granted=["cs-agents"]))
     d = mh.doc(m)
     assert sorted(n["id"] for n in d["nodes"]) == B2[name]["nodes"]
     assert sorted([e["dependent"], e["dependency"], e["relation"]] for e in d["edges"]) == B2[name]["edges"]
     assert [[v.node, v.change_kind, v.source] for v in mod.versioned(m)] == B2[name]["versioned"]
-    mh.same(d, ref.from_setup(**mh.args_of(mh.read(f"b2/{name}"), granted=["cs-agents"])))
+    mh.same(d, ref.from_setup(**mh.args_of(mh.read(f"earlier-form/{name}"), granted=["cs-agents"])))
 
 
 def test_a_model_and_a_prompt_table_may_still_carry_an_empty_tools_and_a_repo() -> None:
-    d = made(mh.read("b2/several.toml"), granted=["cs-agents"])
+    d = made(mh.read("earlier-form/several.toml"), granted=["cs-agents"])
     assert node(d, "model:agent-model")["repo"] == "cs-agents" and node(d, "prompt:triage_prompt")["repo"] == "cs-agents"
     assert node(d, "model:agent-model")["code"] is True
 
 
 def test_a_declaration_with_no_agent_table_still_has_the_agent_s_node() -> None:
-    # exactly one agent per map; none of the `b2/` files has an agent table
-    d = made(mh.read("b2/amendment.toml"))
+    # exactly one agent per map; none of the `earlier-form/` files has an agent table
+    d = made(mh.read("earlier-form/amendment.toml"))
     (agent,) = [n for n in d["nodes"] if n["kind"] == "agent"]
     assert agent["id"] == "agent:cs-agents" and agent["versions"] == [] and agent["core"] is False and agent["code"] is False
     assert d["system"] == "cs-agents"
@@ -632,7 +632,7 @@ def test_deploys_left_out_is_branch_when_the_version_is_read_by_git_and_recorded
     assert node(good(), "model:llm")["versions"][0]["deploys"] is None
 
 
-def test_how_is_the_spec_s_default_for_each_versioned_pair_and_run_overrides_it() -> None:
+def test_how_is_the_documented_default_for_each_versioned_pair_and_run_overrides_it() -> None:
     m = mh.doc(mh.mod_map("platform"))
     how = {(n["id"], v["change_kind"]): v["how"] for n in m["nodes"] for v in n["versions"]}
     assert how == {("agent:support-flow", "code_deploy"): "tree", ("job:rates-sync", "code_deploy"): "container",

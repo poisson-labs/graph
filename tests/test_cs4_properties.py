@@ -141,7 +141,7 @@ def test_cs4_02_no_set_has_two_candidates_for_one_node(inputs: dict[str, Any]) -
 
 
 @given(gen.one_set())
-def test_cs4_28_entries_are_in_the_spec_s_orders(inputs: dict[str, Any]) -> None:
+def test_cs4_28_entries_are_in_the_documented_orders(inputs: dict[str, Any]) -> None:
     made = one(inputs, environment=sh.ENV)
     assert [(c.at, c.key) for c in made.candidates] == sorted((c.at, c.key) for c in made.candidates)
     rolled = [(r.at, r.steps[-1].change.key) for r in made.rolled_back]

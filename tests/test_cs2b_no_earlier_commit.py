@@ -9,7 +9,7 @@ fails, whatever its interval: the interval that holds the entry, one before it a
 A log whose only entry with no earlier commit is its oldest is read as before.
 
 The reftable logs are real: git 2.48.1's own `git refs migrate --ref-format=reftable` writes every
-entry it migrates with no earlier commit (`test_b4_git_s_own_migration_loses_each_entry_s_earlier_commit`).
+entry it migrates with no earlier commit (`test_reftable_git_s_own_migration_loses_each_entry_s_earlier_commit`).
 Git writes no such entry in the files format (deleting a ref deletes its log, in either format, and
 its migration to the files format writes a wrong earlier commit, not none), so the files-format logs
 are git's own with one entry's earlier commit taken out by hand, as a log edited or damaged by
@@ -91,7 +91,7 @@ def assert_every_poll_fails(loaded: Any, windows: Any = WINDOWS) -> None:
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 @pytest.mark.parametrize("position", [1, 2, 4], ids=["second", "middle", "newest"])
-def test_ruling_31_a_files_log_with_an_entry_other_than_the_oldest_with_no_earlier_commit_is_an_instrument_error(
+def test_cs2_no_earlier_commit_a_files_log_with_an_entry_other_than_the_oldest_with_no_earlier_commit_is_an_instrument_error(
     which: str, position: int, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
@@ -103,7 +103,7 @@ def test_ruling_31_a_files_log_with_an_entry_other_than_the_oldest_with_no_earli
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_ruling_31_one_such_log_fails_the_whole_poll_of_a_registry_whose_other_clone_is_whole(
+def test_cs2_no_earlier_commit_one_such_log_fails_the_whole_poll_of_a_registry_whose_other_clone_is_whole(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
@@ -117,7 +117,7 @@ def test_ruling_31_one_such_log_fails_the_whole_poll_of_a_registry_whose_other_c
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_ruling_31_a_files_log_whose_only_entry_with_no_earlier_commit_is_its_oldest_is_read_as_before(
+def test_cs2_no_earlier_commit_a_files_log_whose_only_entry_with_no_earlier_commit_is_its_oldest_is_read_as_before(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
@@ -133,7 +133,7 @@ def test_ruling_31_a_files_log_whose_only_entry_with_no_earlier_commit_is_its_ol
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_ruling_31_a_reftable_made_by_git_refs_migrate_is_an_instrument_error(
+def test_cs2_no_earlier_commit_a_reftable_made_by_git_refs_migrate_is_an_instrument_error(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
@@ -149,7 +149,7 @@ def test_ruling_31_a_reftable_made_by_git_refs_migrate_is_an_instrument_error(
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_ruling_31_a_migrated_reftable_log_of_one_entry_is_read_as_before(
+def test_cs2_no_earlier_commit_a_migrated_reftable_log_of_one_entry_is_read_as_before(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
@@ -161,7 +161,7 @@ def test_ruling_31_a_migrated_reftable_log_of_one_entry_is_read_as_before(
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_ruling_31_a_migrated_reftable_that_moves_on_afterwards_is_still_an_instrument_error(
+def test_cs2_no_earlier_commit_a_migrated_reftable_that_moves_on_afterwards_is_still_an_instrument_error(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     # Git goes on writing whole entries once the clone keeps a reftable; the migrated entries
@@ -192,7 +192,7 @@ def window_of(start: int, length: int) -> tuple[datetime, datetime]:
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_ruling_31_over_generated_logs_any_entry_but_the_oldest_with_no_earlier_commit_fails_every_poll(
+def test_cs2_no_earlier_commit_over_generated_logs_any_entry_but_the_oldest_with_no_earlier_commit_fails_every_poll(
     which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     needs_the_adapter()

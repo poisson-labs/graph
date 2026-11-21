@@ -25,7 +25,7 @@ F = mh.SURFACE
 T = "2026-11-12T11:00:00Z"
 
 
-def test_gr1_81_the_fixture_is_the_spec_s_list() -> None:
+def test_gr1_81_the_fixture_is_the_documented_list() -> None:
     assert len(F["names"]) == len(set(F["names"])) == 67
     assert len(F["constants"]) == 18 and len(F["fields"]) == 26 and len(F["signatures"]) == 21
     assert F["fields"]["PinNode"] == ["service", "kind", "how", "units"]
@@ -33,7 +33,7 @@ def test_gr1_81_the_fixture_is_the_spec_s_list() -> None:
     assert len(F["constants"]["UNKNOWN_REASONS"]) == 8 and len(F["fields"]["Counts"]) == 10
 
 
-def test_gr1_81_the_public_names_are_exactly_the_spec_s() -> None:
+def test_gr1_81_the_public_names_are_exactly_the_documented_ones() -> None:
     mod = M()
     assert sorted(mod.__all__) == sorted(F["names"])
     assert len(mod.__all__) == len(set(mod.__all__))
@@ -51,7 +51,7 @@ def test_gr1_81_no_name_is_added_to_the_package_s_top_level() -> None:
 
 
 @pytest.mark.parametrize("name", sorted(F["constants"]))
-def test_gr1_81_every_constant_is_the_spec_s(name: str) -> None:
+def test_gr1_81_every_constant_is_the_documented_ones(name: str) -> None:
     value, want = getattr(M(), name), F["constants"][name]
     if isinstance(want, dict):
         assert isinstance(value, Mapping) and dict(value) == want
@@ -99,7 +99,7 @@ def test_gr1_81_every_object_has_exactly_its_fields(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", sorted(F["signatures"]))
-def test_gr1_81_every_function_takes_the_spec_s_arguments_after_the_first_by_keyword_and_none_has_a_default(name: str) -> None:
+def test_gr1_81_every_function_takes_the_documented_arguments_after_the_first_by_keyword_and_none_has_a_default(name: str) -> None:
     params = list(inspect.signature(getattr(M(), name)).parameters.values())
     assert [p.name for p in params] == F["signatures"][name]
     rest = params if name in F["all_keyword"] else params[1:]

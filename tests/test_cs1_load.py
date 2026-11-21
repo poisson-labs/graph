@@ -50,7 +50,7 @@ def info(**changed: Any) -> Any:
         pytest.param("tests.outside.sources:NoDescribe", id="a-class-with-no-describe"),
     ],
 )
-def test_cs1_15_what_cannot_be_found_is_refused_naming_the_spec(spec: str) -> None:
+def test_cs1_15_what_cannot_be_found_is_refused_naming_the_import_path(spec: str) -> None:
     with pytest.raises(pu.UnknownSource) as refused:
         pu.load_source(spec)
     assert isinstance(refused.value, pu.ChangeError)
@@ -60,7 +60,7 @@ def test_cs1_15_what_cannot_be_found_is_refused_naming_the_spec(spec: str) -> No
 
 
 @pytest.mark.parametrize("spec", [None, 7, b"tests.outside.sources:Fake"])
-def test_cs1_15_a_spec_that_is_not_text_is_refused(spec: Any) -> None:
+def test_cs1_15_an_import_path_that_is_not_text_is_refused(spec: Any) -> None:
     with pytest.raises(pu.UnknownSource):
         pu.load_source(spec)
 
@@ -235,7 +235,7 @@ def test_cs1_17_a_right_answer_is_held_as_given() -> None:
 
 @pytest.mark.parametrize("modes", [{"poll"}, {"push"}, {"poll", "push"}])
 @pytest.mark.parametrize("precision", ["exact", "minute", "approximate"])
-def test_cs1_17_every_mode_and_precision_the_spec_names_loads(modes: set[str], precision: str) -> None:
+def test_cs1_17_every_documented_mode_and_precision_loads(modes: set[str], precision: str) -> None:
     held = h.load("Fake", modes=modes, precision=precision).info
     assert (held.modes, held.precision) == (frozenset(modes), precision)
 

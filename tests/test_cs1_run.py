@@ -372,7 +372,7 @@ def test_cs1_25_what_a_capable_source_may_report_is_kept_whole() -> None:
     assert intake.changes == (c,)
 
 
-def test_cs1_25_the_changes_of_an_intake_are_in_the_order_of_7_4() -> None:
+def test_cs1_25_the_changes_of_an_intake_are_in_their_documented_order() -> None:
     same_time_a = h.change(after="a1", id="e1", when=h.at(2))
     same_time_b = h.change(after="b1", id="e2", when=h.at(2))
     earliest = h.change(after="z9", id="e3", when=h.at(-9))

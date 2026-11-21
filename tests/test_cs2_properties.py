@@ -342,7 +342,7 @@ def test_cs2_19_a_shallow_clone_and_a_whole_clone_of_any_history_give_the_same_c
 # --- a log that is not whole ----------------------------------
 
 
-def test_cs2_ruling_18_over_generated_histories_a_poll_is_answered_exactly_when_every_log_reaches_back_to_it(tmp_path: Path) -> None:
+def test_cs2_log_start_over_generated_histories_a_poll_is_answered_exactly_when_every_log_reaches_back_to_it(tmp_path: Path) -> None:
     needs_the_adapter()
 
     @MOVED
@@ -367,7 +367,7 @@ def test_cs2_ruling_18_over_generated_histories_a_poll_is_answered_exactly_when_
     holds()
 
 
-def test_cs2_ruling_16_over_generated_histories_a_log_with_entries_missing_from_its_middle_gives_what_the_reference_gives(tmp_path: Path) -> None:
+def test_cs2_log_gap_over_generated_histories_a_log_with_entries_missing_from_its_middle_gives_what_the_reference_gives(tmp_path: Path) -> None:
     needs_the_adapter()
 
     @MOVED
@@ -400,7 +400,7 @@ NAMES = st.text(alphabet="abcdefghijklmnopqrstuvwxyzABC0123456789-_. ", min_size
 CONTENTS = st.one_of(st.binary(max_size=64), st.sampled_from([b"", b"true", b"\r\n", b"a\r\nb\n", b"\xff\xfe\x00", b"x" * 5000]))
 
 
-def test_cs2_29_the_version_is_the_spec_s_byte_for_byte_over_generated_files(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_cs2_29_the_version_is_the_documented_hash_byte_for_byte_over_generated_files(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     needs_the_adapter()
 
     @MOVED

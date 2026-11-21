@@ -770,11 +770,11 @@ def test_dwn1_48_with_the_current_folder_changed_between_two_calls_the_answers_a
 
 # --- the worked examples that need no git -------------------------------------------------------
 
-CASES = b.read("asks/spec-12.json")
+CASES = b.read("asks/worked-examples.json")
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])
-def test_the_spec_s_worked_examples_that_need_no_git(case: dict[str, Any], tmp_path: Path) -> None:
+def test_the_worked_examples_that_need_no_git(case: dict[str, Any], tmp_path: Path) -> None:
     folders = {name: b.checkout(tmp_path / name) for name in case["checkouts"]}
     setup = b.place_setup(folders[case["in"]], case["setup"])
     if "name" in case:

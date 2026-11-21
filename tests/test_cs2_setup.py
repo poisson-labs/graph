@@ -389,7 +389,7 @@ NOT_AN_ID_TOML = {"true": b"true", "a-fraction": b"1.5", "a-date": b"2026-11-12"
 
 @pytest.mark.parametrize("where", ["at-the-earlier-tip", "at-the-later-tip"])
 @pytest.mark.parametrize("value", sorted(NOT_AN_ID_JSON))
-def test_cs2_ruling_20_a_declared_id_that_is_neither_text_nor_a_whole_number_is_an_instrument_error(value: str, where: str, tmp_path: Path) -> None:
+def test_cs2_declared_id_a_declared_id_that_is_neither_text_nor_a_whole_number_is_an_instrument_error(value: str, where: str, tmp_path: Path) -> None:
     good, bad = cases.index("idx-480"), b'{"index": {"build": ' + NOT_AN_ID_JSON[value] + b', "chunks": 512}}\n'
     trees = (bad, good) if where == "at-the-earlier-tip" else (good, bad)
     _, _, registry = history(tmp_path, {"index/build.json": trees[0]}, {"index/build.json": trees[1]}, declared=INDEX)
@@ -399,21 +399,21 @@ def test_cs2_ruling_20_a_declared_id_that_is_neither_text_nor_a_whole_number_is_
 
 
 @pytest.mark.parametrize("value", sorted(NOT_AN_ID_TOML))
-def test_cs2_ruling_20_the_same_in_a_toml_file(value: str, tmp_path: Path) -> None:
+def test_cs2_declared_id_the_same_in_a_toml_file(value: str, tmp_path: Path) -> None:
     declared = [decl("kb-index", "index", ["index/build.toml"], read="id", key="index.build")]
     good, bad = b'[index]\nbuild = "idx-480"\n', b"[index]\nbuild = " + NOT_AN_ID_TOML[value] + b"\n"
     _, _, registry = history(tmp_path, {"index/build.toml": good}, {"index/build.toml": bad}, declared=declared)
     oh.assert_failed(oh.intake(oh.setup(registry)))
 
 
-def test_cs2_ruling_20_text_and_a_whole_number_are_the_two_values_that_are_taken(tmp_path: Path) -> None:
+def test_cs2_declared_id_text_and_a_whole_number_are_the_two_values_that_are_taken(tmp_path: Path) -> None:
     # The control for the refusals above: the same file with the value as text, then as a whole number.
     got = versions(tmp_path, {"index/build.json": b'{"index": {"build": "idx-480"}}\n'}, {"index/build.json": b'{"index": {"build": 481}}\n'},
                    declared=INDEX)
     assert got == [("idx-480", "481")]
 
 
-def test_cs2_ruling_20_the_failure_shows_nothing_of_the_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_cs2_declared_id_the_failure_shows_nothing_of_the_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     marker = "MARK7NOTANID7Q"
     bad = ('{"index": {"build": ["' + marker + '"], "note": "' + marker + '"}}\n').encode()
     _, _, registry = history(tmp_path, {"index/build.json": cases.index("idx-480")}, {"index/build.json": bad}, declared=INDEX)
@@ -423,7 +423,7 @@ def test_cs2_ruling_20_the_failure_shows_nothing_of_the_file(monkeypatch: pytest
     oh.assert_no_marker([marker], oh.raised_text(got.error), logs.text(), oh.h.everything_in(got))
 
 
-def test_cs2_ruling_20_the_reference_fails_on_the_same_values() -> None:
+def test_cs2_declared_id_the_reference_fails_on_the_same_values() -> None:
     # Needs no adapter: the oracle of the generated histories holds the rule too.
     node = ref.Declared("kb-index", "index", ("index/build.json",), read="id", key="index.build")
     for value in NOT_AN_ID_JSON.values():
@@ -439,7 +439,7 @@ WITH_A_FRACTION = ["481.0", "480.00", "0.0", "-481.0", "481.5", "4.81e2"]
 
 @pytest.mark.parametrize("where", ["at-the-earlier-tip", "at-the-later-tip"])
 @pytest.mark.parametrize("written", WITH_A_FRACTION)
-def test_cs2_ruling_24_a_declared_id_written_with_a_fractional_part_is_an_instrument_error(written: str, where: str, tmp_path: Path) -> None:
+def test_cs2_fractional_id_a_declared_id_written_with_a_fractional_part_is_an_instrument_error(written: str, where: str, tmp_path: Path) -> None:
     # 481.0 included: what is written is not a whole number, whatever it is equal to.
     good, bad = cases.index("idx-480"), ('{"index": {"build": ' + written + "}}\n").encode()
     trees = (bad, good) if where == "at-the-earlier-tip" else (good, bad)
@@ -450,21 +450,21 @@ def test_cs2_ruling_24_a_declared_id_written_with_a_fractional_part_is_an_instru
 
 
 @pytest.mark.parametrize("written", ["481.0", "480.00", "4.81e2"])
-def test_cs2_ruling_24_the_same_in_a_toml_file(written: str, tmp_path: Path) -> None:
+def test_cs2_fractional_id_the_same_in_a_toml_file(written: str, tmp_path: Path) -> None:
     declared = [decl("kb-index", "index", ["index/build.toml"], read="id", key="index.build")]
     good, bad = b"[index]\nbuild = 480\n", f"[index]\nbuild = {written}\n".encode()
     _, _, registry = history(tmp_path, {"index/build.toml": good}, {"index/build.toml": bad}, declared=declared)
     oh.assert_failed(oh.intake(oh.setup(registry)))
 
 
-def test_cs2_ruling_24_the_same_number_written_whole_is_taken_and_never_given_a_fraction(tmp_path: Path) -> None:
+def test_cs2_fractional_id_the_same_number_written_whole_is_taken_and_never_given_a_fraction(tmp_path: Path) -> None:
     # The control: 480 and 481 as whole numbers are the ids "480" and "481".
     got = versions(tmp_path, {"index/build.json": b'{"index": {"build": 480}}\n'}, {"index/build.json": b'{"index": {"build": 481}}\n'},
                    declared=INDEX)
     assert got == [("480", "481")]
 
 
-def test_cs2_ruling_24_the_reference_fails_on_the_same_values() -> None:
+def test_cs2_fractional_id_the_reference_fails_on_the_same_values() -> None:
     # Needs no adapter.
     node = ref.Declared("kb-index", "index", ("index/build.json",), read="id", key="index.build")
     for written in WITH_A_FRACTION:
@@ -575,7 +575,7 @@ def test_cs2_13_cs2_23_a_clone_the_setup_source_cannot_read_fails_the_whole_poll
 # --- a movement whose later tip cannot be read --------------------------------
 
 
-def test_cs2_ruling_15_nothing_is_reported_at_a_movement_whose_later_tip_cannot_be_read_and_the_next_reports_every_node(tmp_path: Path) -> None:
+def test_cs2_lost_tip_nothing_is_reported_at_a_movement_whose_later_tip_cannot_be_read_and_the_next_reports_every_node(tmp_path: Path) -> None:
     case = cases.declared_later_gone(tmp_path)
     got = holds(case)
     assert [r for r in got if r["at"] == at(1)] == [], "the version at a commit that cannot be read is not known, and none is made up"
@@ -587,7 +587,7 @@ def test_cs2_ruling_15_nothing_is_reported_at_a_movement_whose_later_tip_cannot_
     assert all(r["before"] is not None for r in got if r["at"] > at(2)), "and every later change has its `before` again"
 
 
-def test_cs2_ruling_15_the_poll_succeeds_for_every_interval_before_at_and_after_the_lost_tip(tmp_path: Path) -> None:
+def test_cs2_lost_tip_the_poll_succeeds_for_every_interval_before_at_and_after_the_lost_tip(tmp_path: Path) -> None:
     case = cases.declared_later_gone(tmp_path)
     assert case.setup is not None
     loaded = oh.setup(case.registry)
@@ -596,14 +596,14 @@ def test_cs2_ruling_15_the_poll_succeeds_for_every_interval_before_at_and_after_
     assert oh.polled(loaded, at(1), at(2)) == ()
 
 
-def test_cs2_ruling_15_when_the_tip_the_ref_is_at_now_cannot_be_read_nothing_is_reported_there(tmp_path: Path) -> None:
+def test_cs2_lost_tip_when_the_tip_the_ref_is_at_now_cannot_be_read_nothing_is_reported_there(tmp_path: Path) -> None:
     case = cases.declared_last_gone(tmp_path)
     got = holds(case)
     assert [r for r in got if r["at"] == at(5)] == [] and len(got) == 5
     assert oh.polled(oh.setup(case.registry), at(5), oh.UNTIL) == ()
 
 
-def test_cs2_ruling_15_the_change_the_next_movement_reports_is_pinned_at_its_later_tip_only(tmp_path: Path) -> None:
+def test_cs2_lost_tip_the_change_the_next_movement_reports_is_pinned_at_its_later_tip_only(tmp_path: Path) -> None:
     case = cases.declared_later_gone(tmp_path)
     loaded = oh.setup(case.registry)
     (prompt,) = [c for c in oh.polled(loaded, at(2), at(3)) if c.kind == "prompt"]
@@ -611,7 +611,7 @@ def test_cs2_ruling_15_the_change_the_next_movement_reports_is_pinned_at_its_lat
     assert pu.run_pin(loaded, change=prompt, side="after") == pu.Pin(side="after", kind="commit", ref=case.ids["c2"])
 
 
-def test_cs2_ruling_15_a_shallow_clone_that_dropped_a_later_tip_reports_by_the_same_rule(tmp_path: Path) -> None:
+def test_cs2_lost_tip_a_shallow_clone_that_dropped_a_later_tip_reports_by_the_same_rule(tmp_path: Path) -> None:
     _, shallow, ids = cases.shallow_pair(tmp_path)
     shallow.drop(ids["c3"])  # the later tip of the second movement, the earlier tip of the third
     registered = entry(shallow, services=cases.SHALLOW_SERVICES, declared=cases.SHALLOW_DECLARED)

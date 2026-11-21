@@ -192,7 +192,7 @@ def _examples(n: int) -> settings:
     return settings(max_examples=n, deadline=None, derandomize=True, database=None, suppress_health_check=list(HealthCheck))
 
 
-def test_every_generated_history_builds_and_the_reference_s_answer_holds_the_spec_s_own_claims(tmp_path: Path) -> None:
+def test_every_generated_history_builds_and_the_reference_s_answer_holds_its_own_claims(tmp_path: Path) -> None:
     @_examples(40)
     @given(world=gen.worlds(), lost=st.one_of(st.none(), st.integers(0, 4)))
     def holds(world: gen.World, lost: int | None) -> None:

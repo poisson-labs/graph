@@ -68,7 +68,7 @@ def o2_class(spec: str) -> Any:
 # --- CS2.8 ------------------------------------------------------------------------------------------------
 
 
-def test_cs2_08_the_github_source_is_loaded_by_its_import_path_and_says_what_the_spec_says(tmp_path: Path) -> None:
+def test_cs2_08_the_github_source_is_loaded_by_its_import_path_and_says_what_is_documented(tmp_path: Path) -> None:
     for settings in ({}, {"api": "https://github.example.invalid/api/v3"}, {"lookback_s": 0}, {"lookback_s": 900.5}):
         loaded = pu.load_source("poisson_upstream_git:GitHubSource",
                                 settings={"repos": with_github(tmp_path), "token_env": gh.TOKEN_ENV, "lookback_s": 3600, **settings})
@@ -77,7 +77,7 @@ def test_cs2_08_the_github_source_is_loaded_by_its_import_path_and_says_what_the
         assert type(loaded.source) is oh.G().GitHubSource
 
 
-def test_cs2_08_the_trace_source_is_loaded_by_its_import_path_and_says_what_the_spec_says() -> None:
+def test_cs2_08_the_trace_source_is_loaded_by_its_import_path_and_says_what_is_documented() -> None:
     for settings in ({}, {"names": {"pricing-svc": "pricing"}}, {"only": ["pricing", "gpt-4o"]}, {"settle": 1, "environment_when_missing": "production"}):
         loaded = pu.load_source("poisson_upstream_otel:TraceSource", settings={**TRACE_SETTINGS, **settings})
         assert loaded.info == info("otel", {"code_deploy", "model"}, "approximate")
@@ -85,7 +85,7 @@ def test_cs2_08_the_trace_source_is_loaded_by_its_import_path_and_says_what_the_
         assert type(loaded.source) is o2.OT().TraceSource
 
 
-def test_cs2_08_each_second_pass_info_is_the_one_held_in_the_fixture(tmp_path: Path) -> None:
+def test_cs2_08_the_github_and_trace_infos_are_the_ones_held_in_the_fixture(tmp_path: Path) -> None:
     for loaded in (o2.github(with_github(tmp_path)), o2.trace_source()):
         held = oh.SURFACE["infos"][loaded.info.name]
         assert sorted(loaded.info.kinds) == held["kinds"] and sorted(loaded.info.modes) == held["modes"]
@@ -123,7 +123,7 @@ def test_cs2_09_every_refusal_of_the_registry_is_raised_when_the_github_source_i
 
 
 @pytest.mark.parametrize("where", sorted(UNLISTED_KEYS))
-def test_cs2_09_a_key_the_spec_does_not_list_is_refused_by_the_github_source_naming_the_key(where: str, tmp_path: Path) -> None:
+def test_cs2_09_an_unlisted_key_is_refused_by_the_github_source_naming_the_key(where: str, tmp_path: Path) -> None:
     repos = with_github(tmp_path)
     apply, key = UNLISTED_KEYS[where]
     apply(repos)
@@ -339,12 +339,12 @@ def public_names(module: Any) -> list[str]:
     )
 
 
-def test_cs2_45_the_fixture_holds_exactly_section_13_s_names() -> None:
+def test_cs2_45_the_fixture_holds_exactly_the_documented_names() -> None:
     assert {**oh.SURFACE["names"], **oh.SURFACE["otel_names"]} == SPEC_13
 
 
 @pytest.mark.parametrize("module", sorted(SPEC_13))
-def test_cs2_45_the_public_names_of_each_of_the_three_modules_are_exactly_the_spec_s(module: str) -> None:
+def test_cs2_45_the_public_names_of_each_of_the_three_modules_are_exactly_the_documented_ones(module: str) -> None:
     loaded = {"poisson_upstream_git": oh.G, "poisson_upstream_setup": oh.SU, "poisson_upstream_otel": o2.OT}[module]()
     assert sorted(loaded.__all__) == SPEC_13[module]
     assert public_names(loaded) == SPEC_13[module]
@@ -380,7 +380,7 @@ def test_cs2_45_detect_takes_the_observations_and_then_its_settings_by_keyword_o
     assert parameters["names"].default is None
 
 
-def test_cs2_45_observation_and_detected_have_exactly_the_spec_s_fields() -> None:
+def test_cs2_45_observation_and_detected_have_exactly_the_documented_fields() -> None:
     otel = o2.OT()
     observation = otel.Observation(at=oh.at(0), environment=None, service_name=None, service_version=None,
                                    request_model=None, response_model=None)

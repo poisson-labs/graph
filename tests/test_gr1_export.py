@@ -94,7 +94,7 @@ def none_first(value: Any) -> tuple[bool, str]:
 
 
 @pytest.mark.parametrize("name", ["map", "public-map", "demo-map", "platform-map", "empty-map"])
-def test_gr1_39_a_map_s_keys_and_lists_are_in_the_spec_s_order(name: str) -> None:
+def test_gr1_39_a_map_s_keys_and_lists_are_in_the_documented_order(name: str) -> None:
     mod = M()
     d, public = mh.doc(documents()[name]), name.startswith("public")
     absent = K["public_absent"] if public else {"node": [], "version": [], "origin": []}
@@ -120,7 +120,7 @@ def test_gr1_39_a_map_s_keys_and_lists_are_in_the_spec_s_order(name: str) -> Non
 
 
 @pytest.mark.parametrize("name", ["walk", "public-walk", "empty-walk"])
-def test_gr1_39_a_walk_s_keys_and_lists_are_in_the_spec_s_order(name: str) -> None:
+def test_gr1_39_a_walk_s_keys_and_lists_are_in_the_documented_order(name: str) -> None:
     w, public = mh.doc(documents()[name]), name.startswith("public")
     assert list(w) == K["walk"]
     assert list(w["input"]) == [k for k in K["input"] if not (public and k == "unmatched_paths")]
@@ -357,7 +357,7 @@ def without(document: dict[str, Any], where: str, key: str) -> dict[str, Any]:
     return out
 
 
-def test_gr1_62_the_documents_the_missing_key_tests_cut_from_hold_every_key_of_the_spec() -> None:
+def test_gr1_62_the_documents_the_missing_key_tests_cut_from_hold_every_documented_key() -> None:
     m, w = rich()
     map_keys, walk_keys = {k for _, k in every_key(mh.doc(m))}, {k for _, k in every_key(mh.doc(w))}
     assert map_keys >= {*K["map"], *K["node"], *K["version"], *K["edge"], *K["origin"], *K["cited"], *K["row"], *K["reach"], *mh.SURFACE["fields"]["Counts"]}
@@ -366,7 +366,7 @@ def test_gr1_62_the_documents_the_missing_key_tests_cut_from_hold_every_key_of_t
 
 
 @pytest.mark.parametrize("which", ["map", "walk", "public-map", "public-walk"])
-def test_gr1_62_a_file_that_lacks_any_key_the_spec_writes_is_refused(which: str) -> None:
+def test_gr1_62_a_file_that_lacks_any_documented_key_is_refused(which: str) -> None:
     mod = M()
     document = mh.doc(documents()[which])
     assert mod.from_json(sealed(document)) is not None
@@ -412,7 +412,7 @@ def test_gr1_62_a_full_document_whose_declared_origin_carries_no_citation_is_ref
 def test_gr1_59_the_demo_s_public_forms_and_receipt_are_the_fixtures_byte_for_byte() -> None:
     mod = M()
     m = mh.mod_map("demo")
-    printed = mh.read("demo/spec-12-3.json")
+    printed = mh.read("demo/printed-walk.json")
     w = mh.mod_walk(m, {"door": "changes", "items": printed["input"]["items"], "change_set": printed["input"]["change_set"], "min_runs": 30,
                         "core_changed_at": printed["core_changed_at"]})
     assert mod.to_json(mod.public_map(m)) == (mh.FIX / "public/demo-map.json").read_text()

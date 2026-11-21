@@ -1,5 +1,5 @@
 {
- "about": "The platform's map after edges_from_spans(origin=\"trace\", source=\"trace\") over spans.json, and walk A on it (\u00a712.7).",
+ "about": "The platform's map after edges_from_spans(origin=\"trace\", source=\"trace\") over spans.json, and walk A on it.",
  "hashed": {
   "audit worker": "service:sha256:c4b66b3b51791c41e9b58e5f29e84e440e6ae60aa2b918ac4135db08d39ed9a8"
  },

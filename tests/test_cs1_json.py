@@ -101,7 +101,7 @@ def test_cs1_39_a_file_of_changes_is_one_change_a_line_and_reads_back() -> None:
 # --- CS1.42 -------------------------------------------------------------------------------
 
 
-def test_cs1_42_the_first_key_is_schema_and_the_keys_are_in_the_spec_s_order() -> None:
+def test_cs1_42_the_first_key_is_schema_and_the_keys_are_in_the_documented_order() -> None:
     text = pu.to_json(spec_example())
     top = ordered_pairs(text)
     assert [k for k, _ in top] == TOP_KEYS
@@ -116,7 +116,7 @@ def test_cs1_42_the_first_key_is_schema_and_the_keys_are_in_the_spec_s_order() -
     assert text.lstrip()[1:].lstrip().startswith('"schema"')
 
 
-def test_cs1_42_the_spec_s_own_example_is_written_as_the_spec_writes_it() -> None:
+def test_cs1_42_the_worked_example_is_written_as_documented() -> None:
     c = spec_example()
     assert as_dict(c) == {
         "schema": "poisson.change/1",

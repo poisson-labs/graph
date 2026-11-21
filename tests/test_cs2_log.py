@@ -72,7 +72,7 @@ def times(changes: Any) -> list[datetime]:
 
 
 @BOTH
-def test_cs2_ruling_17_a_log_that_is_there_and_holds_no_entry_is_an_instrument_error_never_nothing_moved(which: str, tmp_path: Path) -> None:
+def test_cs2_empty_log_a_log_that_is_there_and_holds_no_entry_is_an_instrument_error_never_nothing_moved(which: str, tmp_path: Path) -> None:
     r, ids, registered = moved(tmp_path)
     loaded = SOURCES[which][0]([registered])
     assert times(oh.polled(loaded)) == [at(1), at(2), at(3), at(4)], "the control: the log as git wrote it is polled"
@@ -84,7 +84,7 @@ def test_cs2_ruling_17_a_log_that_is_there_and_holds_no_entry_is_an_instrument_e
 
 
 @BOTH
-def test_cs2_ruling_17_a_log_that_holds_no_entry_fails_a_poll_over_any_interval(which: str, tmp_path: Path) -> None:
+def test_cs2_empty_log_a_log_that_holds_no_entry_fails_a_poll_over_any_interval(which: str, tmp_path: Path) -> None:
     r, _, registered = moved(tmp_path)
     r.empty()
     loaded = SOURCES[which][0]([registered])
@@ -95,7 +95,7 @@ def test_cs2_ruling_17_a_log_that_holds_no_entry_fails_a_poll_over_any_interval(
 
 
 @BOTH
-def test_cs2_ruling_17_one_repo_whose_log_holds_no_entry_fails_the_whole_poll(which: str, tmp_path: Path) -> None:
+def test_cs2_empty_log_one_repo_whose_log_holds_no_entry_fails_the_whole_poll(which: str, tmp_path: Path) -> None:
     (_, _, good_entry), (bad, _, bad_entry) = moved(tmp_path, "alpha"), moved(tmp_path, "beta")
     loaded = SOURCES[which][0]([good_entry, bad_entry])
     assert len(oh.polled(loaded)) == 8
@@ -120,7 +120,7 @@ def expired(root: Path, name: str = "pricing-service") -> tuple[og.Repo, list[st
 @pytest.mark.parametrize("since", [oh.SINCE, CREATED, at(1), at(2), at(2, 59), at(3) - timedelta(microseconds=1)],
                          ids=["long-before", "at-the-creation-that-expired", "at-an-entry-that-expired", "a-minute-before",
                               "a-second-before", "a-microsecond-before"])
-def test_cs2_ruling_18_a_poll_that_starts_before_the_oldest_entry_of_a_log_is_an_instrument_error(
+def test_cs2_log_start_a_poll_that_starts_before_the_oldest_entry_of_a_log_is_an_instrument_error(
     since: datetime, which: str, tmp_path: Path,
 ) -> None:
     _, _, registered = expired(tmp_path)
@@ -130,7 +130,7 @@ def test_cs2_ruling_18_a_poll_that_starts_before_the_oldest_entry_of_a_log_is_an
 
 
 @BOTH
-def test_cs2_ruling_18_it_is_an_error_whatever_the_interval_holds_and_never_an_empty_poll_that_vouches(which: str, tmp_path: Path) -> None:
+def test_cs2_log_start_it_is_an_error_whatever_the_interval_holds_and_never_an_empty_poll_that_vouches(which: str, tmp_path: Path) -> None:
     _, _, registered = expired(tmp_path)
     loaded = SOURCES[which][0]([registered])
     # An interval that ends before the oldest entry, so no movement the log still holds is in it:
@@ -140,7 +140,7 @@ def test_cs2_ruling_18_it_is_an_error_whatever_the_interval_holds_and_never_an_e
 
 
 @BOTH
-def test_cs2_ruling_18_a_poll_that_starts_at_or_after_the_oldest_entry_goes_ahead(which: str, tmp_path: Path) -> None:
+def test_cs2_log_start_a_poll_that_starts_at_or_after_the_oldest_entry_goes_ahead(which: str, tmp_path: Path) -> None:
     r, ids, registered = expired(tmp_path)
     loaded = SOURCES[which][0]([registered])
     rows = expected(which, (r, registered))
@@ -156,7 +156,7 @@ def test_cs2_ruling_18_a_poll_that_starts_at_or_after_the_oldest_entry_goes_ahea
 
 
 @BOTH
-def test_cs2_ruling_18_a_log_whose_oldest_entry_created_the_ref_is_whole_and_a_poll_may_start_long_before_it(which: str, tmp_path: Path) -> None:
+def test_cs2_log_start_a_log_whose_oldest_entry_created_the_ref_is_whole_and_a_poll_may_start_long_before_it(which: str, tmp_path: Path) -> None:
     r, _, registered = moved(tmp_path)
     assert r.entries()[0][0] is None and r.entries()[0][2] == CREATED, "the oldest entry is the one that created the ref"
     loaded = SOURCES[which][0]([registered])
@@ -171,7 +171,7 @@ def test_cs2_ruling_18_a_log_whose_oldest_entry_created_the_ref_is_whole_and_a_p
 
 
 @BOTH
-def test_cs2_ruling_18_a_real_clone_s_log_begins_at_its_first_fetch_and_a_poll_from_before_it_is_an_instrument_error(which: str, tmp_path: Path) -> None:
+def test_cs2_log_start_a_real_clone_s_log_begins_at_its_first_fetch_and_a_poll_from_before_it_is_an_instrument_error(which: str, tmp_path: Path) -> None:
     origin = og.Repo(tmp_path / "origin")
     c0, c1, c2 = origin.commits([
         Spec({"prompts/system.md": "0\n"}), Spec({"prompts/system.md": "1\n"}, parent=0), Spec({"prompts/system.md": "2\n"}, parent=1),
@@ -190,7 +190,7 @@ def test_cs2_ruling_18_a_real_clone_s_log_begins_at_its_first_fetch_and_a_poll_f
 
 
 @BOTH
-def test_cs2_ruling_18_one_repo_whose_log_does_not_reach_back_fails_the_whole_poll(which: str, tmp_path: Path) -> None:
+def test_cs2_log_start_one_repo_whose_log_does_not_reach_back_fails_the_whole_poll(which: str, tmp_path: Path) -> None:
     (whole, _, whole_entry), (short, _, short_entry) = moved(tmp_path, "alpha"), expired(tmp_path, "beta")
     for registry in ([whole_entry, short_entry], [short_entry, whole_entry]):
         loaded = SOURCES[which][0](registry)
@@ -203,7 +203,7 @@ def test_cs2_ruling_18_one_repo_whose_log_does_not_reach_back_fails_the_whole_po
 
 
 @BOTH
-def test_cs2_ruling_18_one_watched_ref_of_two_whose_log_does_not_reach_back_fails_the_poll(which: str, tmp_path: Path) -> None:
+def test_cs2_log_start_one_watched_ref_of_two_whose_log_does_not_reach_back_fails_the_poll(which: str, tmp_path: Path) -> None:
     watch = ((og.WATCHED, "production"), (og.STAGING, "staging"))
     r, _, registered = moved(tmp_path, watch=watch)
     loaded = SOURCES[which][0]([registered])
@@ -219,7 +219,7 @@ def test_cs2_ruling_18_one_watched_ref_of_two_whose_log_does_not_reach_back_fail
 
 @BOTH
 @pytest.mark.parametrize("broken", ["holds-no-entry", "does-not-reach-back"])
-def test_cs2_rulings_17_and_18_the_failure_shows_no_path_and_nothing_the_log_holds(
+def test_cs2_empty_log_and_log_start_the_failure_shows_no_path_and_nothing_the_log_holds(
     broken: str, which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     # CS2.39 for these two failures: a marker in the clone's path and in what the log says of a movement.
@@ -238,7 +238,7 @@ def test_cs2_rulings_17_and_18_the_failure_shows_no_path_and_nothing_the_log_hol
 
 
 @BOTH
-def test_cs2_ruling_21_a_log_trimmed_with_git_s_rewrite_option_is_read_as_whole(which: str, tmp_path: Path) -> None:
+def test_cs2_rewritten_log_a_log_trimmed_with_git_s_rewrite_option_is_read_as_whole(which: str, tmp_path: Path) -> None:
     # `git reflog expire --rewrite` leaves an oldest entry with no earlier
     # commit, which reads exactly as the entry that created the ref: the clone cannot tell, so the
     # log is read as whole, a poll may start before that entry, and the entry reports nothing.
@@ -267,7 +267,7 @@ def test_the_reference_says_how_far_back_each_log_reaches(tmp_path: Path) -> Non
 # --- an entry missing from the middle of a log ----------------------------------------------
 
 
-def test_cs2_ruling_16_where_the_rule_would_give_a_before_equal_to_after_before_is_the_movement_s_own_earlier_tip(tmp_path: Path) -> None:
+def test_cs2_log_gap_where_the_rule_would_give_a_before_equal_to_after_before_is_the_movement_s_own_earlier_tip(tmp_path: Path) -> None:
     case = cases.middle_missing(tmp_path)
     assert case.branch is not None
     c1, c2, c3 = case.ids["c1"], case.ids["c2"], case.ids["c3"]
@@ -285,7 +285,7 @@ def test_cs2_ruling_16_where_the_rule_would_give_a_before_equal_to_after_before_
     assert "search" not in {r["service"] for r in got}
 
 
-def test_cs2_ruling_16_a_log_with_an_entry_missing_from_its_middle_is_polled_over_any_interval(tmp_path: Path) -> None:
+def test_cs2_log_gap_a_log_with_an_entry_missing_from_its_middle_is_polled_over_any_interval(tmp_path: Path) -> None:
     case = cases.middle_missing(tmp_path)
     assert case.branch is not None
     loaded = oh.branch(case.registry)
@@ -295,7 +295,7 @@ def test_cs2_ruling_16_a_log_with_an_entry_missing_from_its_middle_is_polled_ove
     assert oh.polled(loaded, at(2), at(3)) == () and oh.polled(loaded, at(5), at(6)) == ()
 
 
-def test_cs2_ruling_16_each_change_is_pinned_at_the_commits_it_names(tmp_path: Path) -> None:
+def test_cs2_log_gap_each_change_is_pinned_at_the_commits_it_names(tmp_path: Path) -> None:
     case = cases.middle_missing(tmp_path)
     loaded = oh.branch(case.registry)
     (change,) = [c for c in oh.polled(loaded, at(3), at(4)) if c.service == "pricing"]
@@ -304,7 +304,7 @@ def test_cs2_ruling_16_each_change_is_pinned_at_the_commits_it_names(tmp_path: P
     assert pu.run_pin(loaded, change=change, side="after") == pu.Pin(side="after", kind="commit", ref=case.ids["c1"])
 
 
-def test_cs2_ruling_16_the_setup_source_reads_each_remaining_movement_at_its_own_two_tips(tmp_path: Path) -> None:
+def test_cs2_log_gap_the_setup_source_reads_each_remaining_movement_at_its_own_two_tips(tmp_path: Path) -> None:
     r, ids, registered = moved(tmp_path, moves=5)
     r.forget(at(2)); r.forget(at(4))
     assert [(old, new) for old, new, _ in r.entries()[1:]] == [(ids[0], ids[1]), (ids[2], ids[3]), (ids[4], ids[5])]

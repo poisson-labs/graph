@@ -103,7 +103,7 @@ def test_cs1_48_import_does_not_load_the_kit() -> None:
     assert h.kit().ScriptedSource is not None  # and the kit is there when asked for
 
 
-def test_cs1_31_the_public_names_in_a_fresh_interpreter_are_exactly_the_spec_s() -> None:
+def test_cs1_31_the_public_names_in_a_fresh_interpreter_are_exactly_the_documented_ones() -> None:
     seen = fresh_import()
     assert seen["declared"] == sorted(h.SURFACE["names"])
     extra = {

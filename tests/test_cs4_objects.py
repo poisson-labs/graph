@@ -266,7 +266,7 @@ def test_cs4_11_a_step_s_precision_is_one_of_cs1_s() -> None:
 # --- CS4.12 --------------------------------------------------------------------------------------
 
 
-def test_cs4_12_the_three_lists_of_words_are_the_spec_s() -> None:
+def test_cs4_12_the_three_lists_of_words_are_the_documented_ones() -> None:
     sets = S()
     assert sets.CLOSED_BY == ("quiet", "longest_wait", "measurement")
     assert sets.HELD_REASONS == ("straddles_before", "straddles_close", "order_unknown", "late")

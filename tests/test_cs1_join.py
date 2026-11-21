@@ -389,7 +389,7 @@ def shuffled(items: list[Any], seed: int) -> list[Any]:
     return out
 
 
-def test_cs1_36_the_generated_reports_include_the_three_cases_the_spec_names() -> None:
+def test_cs1_36_the_generated_reports_include_the_three_named_cases() -> None:
     for pair in gen.differing_in_one_key_field():
         assert len({c.key for c in pair}) == 2
         assert len(pu.join(pair).changes) == 2

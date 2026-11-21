@@ -232,7 +232,7 @@ def test_dwn1_31_an_error_names_a_repo_only_by_its_registered_name(planted: dict
     with pytest.raises(ValueError) as nested:
         b.ask(b.node("x"), setup=planted["setup"], home="cs-agents", repos={"pricing-service": folder, "booking-service": folder / "sub"})
     assert "pricing-on-disk" not in str(nested.value) and str(home.root) not in str(nested.value)
-    assert "pricing-service" in str(nested.value) and "booking-service" in str(nested.value), "§5.1: the refusal names the repos"
+    assert "pricing-service" in str(nested.value) and "booking-service" in str(nested.value), "the refusal names the repos"
 
 
 def test_dwn1_31_nothing_the_command_says_on_standard_error_holds_a_marker_and_on_a_failure_standard_output_is_empty(planted: dict[str, Any], capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:

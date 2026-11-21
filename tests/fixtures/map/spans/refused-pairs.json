@@ -1,5 +1,5 @@
 {
- "about": "A consumer of a destination named like a declared service, a producer to one named like a declared job, and a service named like a declared shared node: pairs \u00a75.1 does not allow give no edge and no node, and are counted (rule 7).",
+ "about": "A consumer of a destination named like a declared service, a producer to one named like a declared job, and a service named like a declared shared node: pairs of kinds the table does not allow give no edge and no node, and are counted (rule 7).",
  "spans": [
   {
    "trace_id": "t1",

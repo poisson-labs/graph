@@ -306,7 +306,7 @@ def test_cs2_21_two_repos_moving_in_the_same_second_give_two_changes_with_two_id
     changes = oh.polled(oh.branch(case.registry))
     assert len(changes) == 2 and changes[0].effective_at == changes[1].effective_at == at(1)
     assert len({c.key for c in changes}) == 2 and len({c.sightings[0].id for c in changes}) == 2
-    assert list(changes) == sorted(changes, key=lambda c: (c.effective_at, c.key)), "in CS1's order"
+    assert list(changes) == sorted(changes, key=lambda c: (c.effective_at, c.key)), "ordered by time, then by key"
 
 
 def test_cs2_21_two_identical_movements_of_one_ref_in_one_second_have_different_ids(tmp_path: Path) -> None:

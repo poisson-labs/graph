@@ -43,7 +43,7 @@ print(json.dumps(sorted(
 """
 
 
-def test_cs4_52_no_partner_s_module_is_installed_and_the_core_holds_no_scripted_source() -> None:
+def test_cs4_52_the_core_holds_no_scripted_source() -> None:
     package = Path(pu.__file__).parent
     assert not [p for p in package.rglob("*") if "sets_sources" in p.name or "monitor" in p.name.lower()]
 

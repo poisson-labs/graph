@@ -99,7 +99,7 @@ def text_of(doc: dict[str, Any], *, reid: bool = True) -> str:
 # --- CS4.46 ---------------------------------------------------------------------------------------
 
 
-def test_cs4_46_the_id_is_the_spec_s_formula() -> None:
+def test_cs4_46_the_id_is_the_documented_formula() -> None:
     s = rich()
     assert re.fullmatch(r"[0-9a-f]{16}", s.id)
     assert s.id == sh.expected_id(s)
