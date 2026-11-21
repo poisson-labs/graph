@@ -172,6 +172,7 @@ def reftable_git(monkeypatch: pytest.MonkeyPatch, when: datetime | None = None) 
     """While in force, every repository and clone the fixtures make keeps its refs in a reftable.
     `when` fixes the time a clone records for creating its remote branch, which git writes in a
     reftable clone and not in one of the files format."""
+    needs_reftable_git()
     real = og.environment
 
     def environment(at: datetime | None = None) -> dict[str, str]:
@@ -197,6 +198,17 @@ def files_only(monkeypatch: pytest.MonkeyPatch) -> None:
         return env
 
     monkeypatch.setattr(og, "environment", environment)
+
+
+REFTABLE_FROM = (2, 45)
+
+
+def needs_reftable_git() -> None:
+    """Skip the test on a git that cannot make a reftable repository. The sources read a
+    reftable themselves, whatever git is installed; only the fixtures need git to write one."""
+    version = git_version()
+    if version < REFTABLE_FROM:
+        pytest.skip(f"this machine's git ({'.'.join(map(str, version))}) cannot make a reftable repository; that needs git 2.45 or later")
 
 
 def git_version() -> tuple[int, ...]:

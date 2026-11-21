@@ -109,6 +109,15 @@ def real_git() -> str:
     raise AssertionError("this suite needs the git program")
 
 
+def reads_partial_clones() -> bool:
+    """Whether this machine's git can read a partial clone without fetching (git 2.44 and
+    later). On an older git the package refuses every partial clone it would have to read."""
+    said = subprocess.run([real_git(), "version"], capture_output=True, check=True).stdout.decode()
+    found = re.search(r"(\d+)\.(\d+)", said)
+    assert found is not None, said
+    return (int(found[1]), int(found[2])) >= (2, 44)
+
+
 def tree_state(top: Path) -> dict[str, tuple[str, int, int]]:
     """Every file, link and folder under a folder: its bytes' hash, its time and its size."""
     out: dict[str, tuple[str, int, int]] = {}

@@ -304,7 +304,12 @@ def test_dwn1_41_on_a_git_older_than_2_44_a_partial_clone_is_refused_before_any_
     b.ask(b.files(full.root / "docs/a.md"), setup=setup)
     assert world.marks() == []
     world.pretend_version(None)
-    assert D().to_json(b.ask(b.tree(), setup=setup)) == plain, "on this machine's git a partial clone with nothing missing is read"
+    if r.reads_partial_clones():
+        assert D().to_json(b.ask(b.tree(), setup=setup)) == plain, "on this machine's git a partial clone with nothing missing is read"
+    else:
+        with pytest.raises(D().RepoError) as caught:
+            b.ask(b.tree(), setup=setup)
+        assert caught.value.reason == "partial_clone", "this machine's git is older than 2.44 too"
 
 
 def test_dwn1_41_on_an_older_git_a_partial_clone_among_the_other_known_repos_is_refused_too(world: r.World) -> None:
@@ -339,8 +344,13 @@ def test_dwn1_41_a_partial_clone_that_lacks_a_blob_the_answer_needs_is_refused_a
     setup = blobless.root / "poisson.toml"
     world.clear_marks()
     before = r.tree_state(blobless.root)
-    tree = b.ask(b.tree(), setup=setup)
-    assert tree.walk.changed == () and b.doc(tree)["asked"]["repos"][0]["compared_from"] == origin.id("three")
+    if r.reads_partial_clones():
+        tree = b.ask(b.tree(), setup=setup)
+        assert tree.walk.changed == () and b.doc(tree)["asked"]["repos"][0]["compared_from"] == origin.id("three")
+    else:
+        with pytest.raises(D().RepoError) as caught:
+            b.ask(b.tree(), setup=setup)
+        assert caught.value.reason == "partial_clone", "a git older than 2.44 reads no partial clone, even one that lacks nothing"
     with pytest.raises(D().RepoError) as caught:
         b.ask(b.pull(base=origin.id("one"), head=origin.id("three")), setup=setup)
     assert caught.value.reason == "partial_clone", "the setup file at the merge base is a blob this clone never fetched"

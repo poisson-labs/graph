@@ -188,7 +188,7 @@ def test_the_fake_fails_the_request_it_is_told_to_and_no_other(tmp_path: Path) -
 
 
 def test_reftable_this_machine_s_git_makes_reftable_repositories(tmp_path: Path) -> None:
-    assert rt.git_version() >= (2, 45), "reftable needs git 2.45 or later"
+    rt.needs_reftable_git()
     assert rt.makes_reftable(tmp_path / "probe")
     assert not (tmp_path / "probe" / ".git" / "logs").exists()
 
@@ -307,8 +307,10 @@ def test_reftable_the_fixtures_make_the_files_format_when_told_to_whatever_git_w
     rt.files_only(monkeypatch)
     r = og.Repo(tmp_path / "r")
     assert not rt.is_reftable(r.path)
-    done = subprocess.run([og.REAL_GIT, "rev-parse", "--show-ref-format"], cwd=r.path, env=og.environment(), capture_output=True, check=False)
-    assert done.stdout.decode().strip() == "files"
+    assert not (r.dot_git / "reftable").exists()
+    if rt.git_version() >= (2, 44):  # the first git that can say which format a repository is in
+        done = subprocess.run([og.REAL_GIT, "rev-parse", "--show-ref-format"], cwd=r.path, env=og.environment(), capture_output=True, check=False)
+        assert done.stdout.decode().strip() == "files"
 
 
 # --- the generated histories hold every case ---------------------------------------------------------
