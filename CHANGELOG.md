@@ -36,6 +36,8 @@ The first release.
   nodes and scenarios it can reach.
 - **`poisson-graph deploy`**: a deploy job runs it to report one code deploy as one line, which
   it can append to a file or POST, signed.
+- **`poisson-graph --version`** prints the distribution's name and its installed version on one
+  line, `poisson-graph 0.1.0`, and exits 0.
 - **`poisson-graph downstream`** and `poisson_graph.downstream`: what one change can reach,
   asked by a node's name, by files, by the working tree's uncommitted changes or by a pull
   request read from the local clone. The answer is one JSON document, `poisson.downstream/1`. It
