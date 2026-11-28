@@ -2,18 +2,21 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/poisson-graph?style=flat-square&color=3B5BDB)](https://pypi.org/project/poisson-graph/) [![Python versions](https://img.shields.io/pypi/pyversions/poisson-graph?style=flat-square&color=3B5BDB)](https://pypi.org/project/poisson-graph/) [![Licence: MIT](https://img.shields.io/pypi/l/poisson-graph?style=flat-square&color=3B5BDB)](https://github.com/poisson-labs/graph/blob/main/LICENSE)
 
-What changed under your agent, and what can that change reach?
+One change record from git, GitHub and deploy jobs; a map of the agent and its services; what is
+downstream of a change.
 
 An agent sits on top of things that move: a service is deployed, a model snapshot changes, a
-prompt or a tool schema is edited, an index is rebuilt, a flag flips. Poisson Graph does two
-things about that:
+prompt or a tool schema is edited, an index is rebuilt, a flag flips. Poisson Graph keeps track of
+those changes and of what each one reaches:
 
-- It records each **change** as one small record, whichever **change source** reported it (git,
-  a deploy job, GitHub, your own adapter), and joins several sources' reports of the same change
-  into one.
-- It answers **what is downstream of a change**: given a node's name, some files, your
-  uncommitted work or a pull request, which parts of the system and which of your scenarios the
-  change can reach, worked out from a declaration in `poisson.toml` and your recorded runs.
+- **One change record.** Each change is one small record, whichever **change source** reported it
+  (git, a deploy job, GitHub, your own adapter), and several sources' reports of the same change
+  are joined into one.
+- **A map of the agent and its services.** The models, prompts, tools, services, indexes and
+  memory stores the agent depends on, declared in `poisson.toml`, with what your recorded runs
+  show.
+- **What is downstream of a change.** Given a node's name, some files, your uncommitted work or a
+  pull request: which parts of the system and which of your scenarios the change reaches.
 
     python3 -m venv .venv && source .venv/bin/activate
     pip install poisson-graph

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "poisson-graph"
 version = "0.1.0"
-description = "What changed under your agent, and what that change can reach: one change record from every change source, a map of what the agent depends on, and a command that says what is downstream of a change."
+description = "One change record from git, GitHub and deploy jobs; a map of the agent and its services; what is downstream of a change."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
