@@ -21,7 +21,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import own2_cases as cases2
 from tests import own2_github as gh
 from tests import own2_helpers as o2
@@ -83,7 +83,7 @@ def test_cs2_06_the_detector_works_and_the_trace_source_fails_as_it_always_does_
 
 
 def github_probe(tmp_path: Path, fake: gh.FakeGitHub, case: cases2.GHCase, **more: Any) -> dict[str, Any]:
-    job = {"module": "poisson_upstream_git", "spec": o2.GITHUB, "pins": True, "polls": [mv.poll_window()],
+    job = {"module": "poisson_graph.git", "spec": o2.GITHUB, "pins": True, "polls": [mv.poll_window()],
            "settings": {"repos": case.registry, "token_env": gh.TOKEN_ENV, "lookback_s": gh.LOOKBACK, "api": fake.api}}
     seen = o2.probe(tmp_path, job, env={gh.TOKEN_ENV: gh.TOKEN}, **more)
     assert seen["import_error"] is None and seen["load_error"] is None, (seen["import_error"], seen["load_error"])
@@ -94,7 +94,7 @@ def github_probe(tmp_path: Path, fake: gh.FakeGitHub, case: cases2.GHCase, **mor
 def trace_probe(tmp_path: Path) -> dict[str, Any]:
     case = cases2.alias()
     settings = {"settle": 2, "environment_when_missing": None, "only": "all"}
-    job = {"module": "poisson_upstream_otel", "spec": o2.TRACE, "polls": [o2.poll_window()],
+    job = {"module": "poisson_graph.otel", "spec": o2.TRACE, "polls": [o2.poll_window()],
            "settings": {"observations": o2.obs_json(case.observations), **settings},
            "detect": {"observations": o2.obs_json(case.observations), **settings}}
     seen = o2.probe(tmp_path, job)
@@ -119,7 +119,7 @@ def test_cs2_07_after_an_import_and_a_call_only_the_standard_library_and_our_own
     for stage in ("after_import", "after_calls"):
         assert [n for n in seen[stage] if top(n) not in stdlib and top(n) not in o2.OURS] == [], stage
     assert not any(top(n) == "tests" for n in seen["after_calls"])
-    expected = {"github": "poisson_upstream_git", "otel": "poisson_upstream_otel"}[which]
+    expected = {"github": "poisson_graph.git", "otel": "poisson_graph.otel"}[which]
     assert any(top(n) == expected for n in seen["after_import"])
 
 
@@ -135,21 +135,21 @@ def test_cs2_07_no_partner_s_module_is_needed_or_looked_for_by_the_github_and_tr
 def test_cs2_07_importing_the_github_or_trace_module_loads_no_network_library(which: str, tmp_path: Path) -> None:
     seen = probed(which, tmp_path)
     assert [n for n in seen["after_import"] if n in NETWORK] == []
-    assert "poisson_upstream.testing" not in seen["after_calls"] and "poisson_upstream.sets" not in seen["after_calls"]
+    assert "poisson_graph.testing" not in seen["after_calls"] and "poisson_graph.sets" not in seen["after_calls"]
 
 
 def test_cs2_07_the_trace_module_loads_no_network_library_even_once_it_is_used(tmp_path: Path) -> None:
     seen = trace_probe(tmp_path)
     assert [n for n in seen["after_calls"] if n in NETWORK_MODULES] == []
-    assert not any(top(n) in ("subprocess", "poisson_upstream_git", "poisson_upstream_setup") for n in seen["after_calls"])
+    assert not any(top(n) in ("subprocess", "poisson_graph.git", "poisson_graph.setup") for n in seen["after_calls"])
 
 
 def test_cs2_07_no_file_of_the_trace_module_imports_anything_but_the_standard_library_and_the_core() -> None:
     o2.OT()
-    for path in files_of("poisson_upstream_otel"):
+    for path in files_of("poisson_graph.otel"):
         for name in imported_names(path):
-            assert top(name) in sys.stdlib_module_names or top(name) == "poisson_upstream", f"{path.name} imports {name}"
-            assert name not in ("poisson_upstream.testing", "poisson_upstream.sets"), f"{path.name} imports {name}"
+            assert top(name) in sys.stdlib_module_names or top(name) == "poisson_graph", f"{path.name} imports {name}"
+            assert name not in ("poisson_graph.testing", "poisson_graph.sets"), f"{path.name} imports {name}"
             assert top(name) not in ("socket", "ssl", "http", "urllib", "subprocess"), f"{path.name} imports {name}"
 
 

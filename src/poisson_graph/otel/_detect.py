@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from poisson_upstream import Change, Scope, Sighting
+from poisson_graph import Change, Scope, Sighting
 
 _ZERO = timedelta(0)
 _ALL = "all"

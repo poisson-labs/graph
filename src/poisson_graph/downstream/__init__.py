@@ -10,15 +10,15 @@ is the caller's.
 - `downstream`, with `AskNode`, `AskFiles`, `AskWorkingTree` and `AskPullRequest`.
 - `Answer`, with `Asked`, `LayerUse` and `Tally`; `to_json` and `from_json`.
 - The run layer, `poisson.run_layer/1`: `RunLayer`, `LayerRun`, `read_layer`, `write_layer`.
-- `run`: the `poisson-upstream downstream` subcommand.
+- `run`: the `poisson-graph downstream` subcommand.
 - `DownstreamError`, with `SetupError`, `RepoError` and `LayerError`, each carrying a `reason`.
 
-Nothing here is imported by `import poisson_upstream` or `import poisson_upstream.map`. The
-package depends on the standard library, Poisson Upstream's core and its map, and, for the
+Nothing here is imported by `import poisson_graph` or `import poisson_graph.map`. The
+package depends on the standard library, Poisson Graph's core and its map, and, for the
 working-tree and pull-request asks only, the `git` program (2.24 or later; a partial clone needs
 2.44 or later). It opens no network connection, and answering a question writes nothing.
 
-Import it as `import poisson_upstream_downstream as downstream_of`, or its names directly.
+Import it as `import poisson_graph.downstream as downstream_of`, or its names directly.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""The branch source (`poisson_upstream_git:BranchSource`): movements of a watched
+"""The branch source (`poisson_graph.git:BranchSource`): movements of a watched
 ref read from the clone's own log, and what each gives for each service.
 
 CS2.5 (its half), CS2.12 to CS2.17, CS2.19 to CS2.23, and the pin and the refusals.
@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import own_cases as cases
 from tests import own_git as og
 from tests import own_helpers as oh

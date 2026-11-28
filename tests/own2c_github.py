@@ -37,7 +37,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import own2_cases as cases2
 from tests import own2_github as gh
 from tests import own2_helpers as o2

@@ -20,7 +20,7 @@ from typing import Any
 from hypothesis import assume, find, given
 from hypothesis import strategies as st
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import sets_helpers as sh
 from tests import sets_reference as ref
 from tests import sets_strategies as gen

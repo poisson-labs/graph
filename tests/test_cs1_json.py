@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from hypothesis import example, given
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 from tests import strategies as gen
 

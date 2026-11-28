@@ -26,7 +26,7 @@ import pytest
 from hypothesis import HealthCheck, assume, find, given, settings
 from hypothesis import strategies as st
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import own_git as og
 from tests import own_helpers as oh
 from tests import own_reference as ref

@@ -3,9 +3,9 @@ requires = ["hatchling>=1.27.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "poisson-upstream"
+name = "poisson-graph"
 version = "0.1.0"
-description = "What changed under your agent, and what that change can reach: one change record from every change source, a map of what the agent depends on, and a command that says what is downstream of a change."
+description = "One change record from git, GitHub and deploy jobs; a map of the agent and its services; what is downstream of a change."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
@@ -30,10 +30,10 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/poisson-labs/poisson-upstream"
-Source = "https://github.com/poisson-labs/poisson-upstream"
-Changelog = "https://github.com/poisson-labs/poisson-upstream/blob/main/CHANGELOG.md"
-Issues = "https://github.com/poisson-labs/poisson-upstream/issues"
+Homepage = "https://github.com/poisson-labs/graph"
+Source = "https://github.com/poisson-labs/graph"
+Changelog = "https://github.com/poisson-labs/graph/blob/main/CHANGELOG.md"
+Issues = "https://github.com/poisson-labs/graph/issues"
 
 [project.optional-dependencies]
 # Floors, not pins: the versions the suite was first collected and run on.
@@ -45,13 +45,13 @@ dev = [
 ]
 
 [project.scripts]
-poisson-upstream = "poisson_upstream_git:main"
+poisson-graph = "poisson_graph.cli:main"
 
 [tool.hatch.build.targets.sdist]
 include = ["/src", "/tests", "/README.md", "/CHANGELOG.md", "/LICENSE", "/NOTICE", "/pyproject.toml"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/poisson_upstream", "src/poisson_upstream_git", "src/poisson_upstream_setup", "src/poisson_upstream_otel", "src/poisson_upstream_downstream"]
+packages = ["src/poisson_graph"]
 
 [tool.ruff]
 line-length = 100

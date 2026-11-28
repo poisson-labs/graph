@@ -7,7 +7,7 @@ of the C type cannot be patched: there `datetime.datetime.now`, `utcnow` and `to
 `os.getenv`, `socket.socket` and `open`. Every public function is run on the same inputs before and
 after, and the answers must be the same. The same rule is also read from the module's source.
 
-CS4.16 runs `import poisson_upstream.sets` and `import poisson_upstream` each in a fresh
+CS4.16 runs `import poisson_graph.sets` and `import poisson_graph` each in a fresh
 interpreter started with `-I`. The list of network modules is the one
 `tests/test_cs1_imports.py` holds.
 """
@@ -21,9 +21,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests.sets_helpers import S
 from tests.test_cs1_imports import NETWORK_MODULES
+from tests.test_cs1_imports import top as unit_of
 
 ROOT = Path(__file__).resolve().parent.parent
 CS1_FILES = {"__init__.py", "_join.py", "_json.py", "_record.py", "_source.py", "testing.py"}
@@ -37,7 +38,7 @@ import builtins, datetime, io, json, os, socket, time
 
 from tests import sets_helpers as sh
 from tests.sets_helpers import PRICING, SEARCH, approx, at, ch
-import poisson_upstream as pu
+import poisson_graph as pu
 
 sets = sh.S()
 assert datetime.datetime.__module__ in ("datetime", "_pydatetime"), datetime.datetime.__module__
@@ -130,7 +131,7 @@ def test_cs4_15_no_function_reads_a_clock_the_environment_a_file_or_a_socket() -
 
 
 def set_files() -> list[Path]:
-    """The files `poisson_upstream.sets` is made of: the module itself, and any private module
+    """The files `poisson_graph.sets` is made of: the module itself, and any private module
     of the package that is not CS1's."""
     root = Path(pu.__file__).parent
     files = [Path(S().__file__)]
@@ -151,13 +152,13 @@ def test_cs4_15_the_module_s_source_names_no_clock_no_environment_and_no_network
                 assert node.func.id not in ("open", "input", "exec", "eval"), f"{path.name} line {node.lineno}"
             if isinstance(node, ast.Import):
                 for alias in node.names:
-                    top = alias.name.split(".")[0]
+                    top = unit_of(alias.name)
                     assert alias.name not in NETWORK_MODULES and top not in ("time", "socket"), f"{path.name} imports {alias.name}"
-                    assert top in sys.stdlib_module_names or top == "poisson_upstream", f"{path.name} imports {alias.name}"
+                    assert top in sys.stdlib_module_names or top == "poisson_graph", f"{path.name} imports {alias.name}"
             if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-                top = node.module.split(".")[0]
+                top = unit_of(node.module)
                 assert node.module not in NETWORK_MODULES and top not in ("time", "socket"), f"{path.name} imports {node.module}"
-                assert top in sys.stdlib_module_names or top == "poisson_upstream", f"{path.name} imports {node.module}"
+                assert top in sys.stdlib_module_names or top == "poisson_graph", f"{path.name} imports {node.module}"
                 if node.module == "os":
                     assert not {a.name for a in node.names} & {"environ", "environb", "getenv"}
 
@@ -169,7 +170,7 @@ import json, sys
 before = set(sys.modules)
 import {what}
 after = set(sys.modules)
-sets = sys.modules.get("poisson_upstream.sets")
+sets = sys.modules.get("poisson_graph.sets")
 print(json.dumps({{
     "new": sorted(after - before),
     "stdlib": sorted(sys.stdlib_module_names),
@@ -188,21 +189,21 @@ def fresh(what: str) -> dict[str, Any]:
 
 
 def test_cs4_16_import_of_the_module_loads_only_the_standard_library_and_the_package() -> None:
-    seen = fresh("poisson_upstream.sets")
+    seen = fresh("poisson_graph.sets")
     assert seen["has_build"] is True
     stdlib = set(seen["stdlib"])
-    strangers = [n for n in seen["new"] if n.split(".")[0] not in stdlib and n.split(".")[0] != "poisson_upstream"]
+    strangers = [n for n in seen["new"] if unit_of(n) not in stdlib and unit_of(n) != "poisson_graph"]
     assert strangers == []
 
 
 def test_cs4_16_import_of_the_module_loads_no_network_module_and_not_the_kit() -> None:
-    seen = fresh("poisson_upstream.sets")
+    seen = fresh("poisson_graph.sets")
     assert [n for n in seen["new"] if n in NETWORK_MODULES] == []
-    assert "poisson_upstream.testing" not in seen["new"]
-    assert [n for n in seen["new"] if n.startswith("poisson_upstream_")] == []
+    assert "poisson_graph.testing" not in seen["new"]
+    assert [n for n in seen["new"] if unit_of(n).startswith("poisson_graph.")] == []
 
 
 def test_cs4_16_import_of_the_package_alone_does_not_load_the_module() -> None:
-    seen = fresh("poisson_upstream")
-    assert "poisson_upstream.sets" not in seen["new"]
+    seen = fresh("poisson_graph")
+    assert "poisson_graph.sets" not in seen["new"]
     assert seen["has_build"] is False

@@ -1,8 +1,8 @@
-"""Poisson Upstream: what changed under your agent, from every change source.
+"""Poisson Graph: what changed under your agent, from every change source.
 
 One frozen change record, the interface a change source implements, how a source is found by
 its import path, how reports of the same change become one record, and the JSON form. The kit an
-adapter author runs against their own source is `poisson_upstream.testing`; it is not imported
+adapter author runs against their own source is `poisson_graph.testing`; it is not imported
 here.
 
 The core is the standard library only. It makes no network call, reads no key and no

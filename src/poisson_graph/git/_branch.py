@@ -1,4 +1,4 @@
-"""The branch source, `poisson_upstream_git:BranchSource`.
+"""The branch source, `poisson_graph.git:BranchSource`.
 
 For each registered repo, each watched ref, each movement of the ref in the interval, and each
 service of that repo whose `deploys` is `"branch"` and which the movement touched: one change,
@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
-from poisson_upstream import Change, Pin, Scope, Sighting, SourceInfo
+from poisson_graph import Change, Pin, Scope, Sighting, SourceInfo
 
 from ._git import (
     Clone,

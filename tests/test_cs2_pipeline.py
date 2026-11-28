@@ -1,4 +1,4 @@
-"""The pipeline source (`poisson_upstream_git:PipelineSource`): report lines read from a
+"""The pipeline source (`poisson_graph.git:PipelineSource`): report lines read from a
 spool directory or taken as a signed push, each rebuilt into the source's own change.
 
 CS2.3, CS2.5 (its half), CS2.18, CS2.20, CS2.21, CS2.25, CS2.26, CS2.27, and the refusals of a secret and of a body.
@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 from tests import own_cases as cases
 from tests import own_git as og

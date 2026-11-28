@@ -21,14 +21,14 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import own_cases as cases
 from tests import own_git as og
 from tests import own_helpers as oh
 from tests import own_reference as ref
 from tests.own_git import Spec
 from tests.own_helpers import SECRET, SECRET_ENV, at, body_of, decl, deploy, entry, iso, line, signed, spool_of
-from tests.test_cs1_imports import NETWORK_MODULES
+from tests.test_cs1_imports import NETWORK_MODULES, top
 
 
 @pytest.fixture(autouse=True)
@@ -38,7 +38,7 @@ def _hermetic(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 #: The core's list, less the two modules `subprocess` itself loads, which open no connection.
 NETWORK = tuple(name for name in NETWORK_MODULES if name not in ("select", "selectors"))
-OURS = ("poisson_upstream", "poisson_upstream_git", "poisson_upstream_setup", "poisson_upstream_otel")
+OURS = ("poisson_graph", "poisson_graph.git", "poisson_graph.setup", "poisson_graph.otel")
 PROMPT = [decl("support-prompt", "prompt", ["prompts/system.md"])]
 
 
@@ -172,10 +172,6 @@ def test_cs2_06_one_repo_whose_fetch_fails_fails_the_poll_for_the_repos_that_nee
 # --- CS2.7: what an import brings in -------------------------------------------------------------------
 
 
-def top(name: str) -> str:
-    return name.split(".", 1)[0]
-
-
 def probed(which: str, tmp_path: Path) -> dict[str, Any]:
     case = cases.marked(tmp_path / "w")
     lines = [line(case.ids["c1"][:12], 1, service="agent", before=case.ids["c0"])]
@@ -200,7 +196,7 @@ def test_cs2_07_after_an_import_and_a_call_only_the_standard_library_and_our_own
     for stage in ("after_import", "after_calls"):
         strangers = [name for name in seen[stage] if top(name) not in stdlib and top(name) not in OURS]
         assert strangers == [], stage
-    assert any(top(name) in ("poisson_upstream_git", "poisson_upstream_setup") for name in seen["after_import"])
+    assert any(top(name) in ("poisson_graph.git", "poisson_graph.setup") for name in seen["after_import"])
     assert not any(top(name) == "tests" for name in seen["after_calls"])
 
 
@@ -221,7 +217,7 @@ def test_cs2_07_importing_a_module_loads_no_network_library(which: str, tmp_path
 @pytest.mark.parametrize("which", ["branch", "setup", "pipeline"])
 def test_cs2_07_importing_a_module_loads_neither_the_kit_nor_change_sets(which: str, tmp_path: Path) -> None:
     seen = probed(which, tmp_path)
-    assert "poisson_upstream.testing" not in seen["after_calls"] and "poisson_upstream.sets" not in seen["after_calls"]
+    assert "poisson_graph.testing" not in seen["after_calls"] and "poisson_graph.sets" not in seen["after_calls"]
 
 
 def files_of(module: str) -> list[Path]:
@@ -241,11 +237,11 @@ def imported_names(path: Path) -> list[str]:
     return names
 
 
-@pytest.mark.parametrize("module", ["poisson_upstream_git", "poisson_upstream_setup"])
+@pytest.mark.parametrize("module", ["poisson_graph.git", "poisson_graph.setup"])
 def test_cs2_07_no_file_of_a_module_imports_anything_but_the_standard_library_and_what_is_allowed(module: str) -> None:
-    allowed = {"poisson_upstream_git": ("poisson_upstream", "poisson_upstream_git"),
-               "poisson_upstream_setup": ("poisson_upstream", "poisson_upstream_git", "poisson_upstream_setup")}[module]
+    allowed = {"poisson_graph.git": ("poisson_graph", "poisson_graph.git"),
+               "poisson_graph.setup": ("poisson_graph", "poisson_graph.git", "poisson_graph.setup")}[module]
     for path in files_of(module):
         for name in imported_names(path):
             assert top(name) in sys.stdlib_module_names or top(name) in allowed, f"{path.name} imports {name}"
-            assert name not in ("poisson_upstream.testing", "poisson_upstream.sets"), f"{path.name} imports {name}"
+            assert name not in ("poisson_graph.testing", "poisson_graph.sets"), f"{path.name} imports {name}"

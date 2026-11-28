@@ -1,4 +1,4 @@
-"""The setup source (`poisson_upstream_setup:SetupSource`): the files the setup declares as
+"""The setup source (`poisson_graph.setup:SetupSource`): the files the setup declares as
 holding a prompt, a tool schema, a config, an index id or a memory id, read as committed at the
 two tips of each movement of a watched ref, hashed on this machine.
 
@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import own_cases as cases
 from tests import own_git as og
 from tests import own_helpers as oh

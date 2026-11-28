@@ -2,7 +2,7 @@
 
 The product writes one list, `repos`, and gives it to each source. Every source checks the whole
 list when it is built, whether or not it reads a key; the checks of a
-declared entry that only the setup source needs are in `poisson_upstream_setup`.
+declared entry that only the setup source needs are in `poisson_graph.setup`.
 
 A refusal is a `ValueError` with one line that names the repo by its registered name and never
 by its path. It never shows a path, a ref's name or a value that is not an identifier: any of

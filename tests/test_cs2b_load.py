@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 from tests import own2_cases as cases2
 from tests import own2_github as gh
@@ -70,7 +70,7 @@ def o2_class(spec: str) -> Any:
 
 def test_cs2_08_the_github_source_is_loaded_by_its_import_path_and_says_what_is_documented(tmp_path: Path) -> None:
     for settings in ({}, {"api": "https://github.example.invalid/api/v3"}, {"lookback_s": 0}, {"lookback_s": 900.5}):
-        loaded = pu.load_source("poisson_upstream_git:GitHubSource",
+        loaded = pu.load_source("poisson_graph.git:GitHubSource",
                                 settings={"repos": with_github(tmp_path), "token_env": gh.TOKEN_ENV, "lookback_s": 3600, **settings})
         assert loaded.info == info("github", {"code_deploy"}, "exact")
         assert loaded.source.describe() == loaded.info
@@ -79,7 +79,7 @@ def test_cs2_08_the_github_source_is_loaded_by_its_import_path_and_says_what_is_
 
 def test_cs2_08_the_trace_source_is_loaded_by_its_import_path_and_says_what_is_documented() -> None:
     for settings in ({}, {"names": {"pricing-svc": "pricing"}}, {"only": ["pricing", "gpt-4o"]}, {"settle": 1, "environment_when_missing": "production"}):
-        loaded = pu.load_source("poisson_upstream_otel:TraceSource", settings={**TRACE_SETTINGS, **settings})
+        loaded = pu.load_source("poisson_graph.otel:TraceSource", settings={**TRACE_SETTINGS, **settings})
         assert loaded.info == info("otel", {"code_deploy", "model"}, "approximate")
         assert loaded.source.describe() == loaded.info
         assert type(loaded.source) is o2.OT().TraceSource
@@ -326,9 +326,9 @@ def test_cs2_44_neither_source_judges_and_no_change_carries_evidence(tmp_path: P
 # --- CS2.45 --------------------------------------------------------------------------------------------------
 
 DOCUMENTED_NAMES = {
-    "poisson_upstream_git": ["BranchSource", "GitHubSource", "PipelineSource", "SIGNATURE_HEADER", "main", "sign"],
-    "poisson_upstream_setup": ["SetupSource"],
-    "poisson_upstream_otel": ["Detected", "Observation", "TraceSource", "detect"],
+    "poisson_graph.git": ["BranchSource", "GitHubSource", "PipelineSource", "SIGNATURE_HEADER", "main", "sign"],
+    "poisson_graph.setup": ["SetupSource"],
+    "poisson_graph.otel": ["Detected", "Observation", "TraceSource", "detect"],
 }
 
 
@@ -345,7 +345,7 @@ def test_cs2_45_the_fixture_holds_exactly_the_documented_names() -> None:
 
 @pytest.mark.parametrize("module", sorted(DOCUMENTED_NAMES))
 def test_cs2_45_the_public_names_of_each_of_the_three_modules_are_exactly_the_documented_ones(module: str) -> None:
-    loaded = {"poisson_upstream_git": oh.G, "poisson_upstream_setup": oh.SU, "poisson_upstream_otel": o2.OT}[module]()
+    loaded = {"poisson_graph.git": oh.G, "poisson_graph.setup": oh.SU, "poisson_graph.otel": o2.OT}[module]()
     assert sorted(loaded.__all__) == DOCUMENTED_NAMES[module]
     assert public_names(loaded) == DOCUMENTED_NAMES[module]
 
@@ -353,7 +353,7 @@ def test_cs2_45_the_public_names_of_each_of_the_three_modules_are_exactly_the_do
 def test_cs2_45_nothing_of_the_trace_module_is_added_to_the_core_s_own_names() -> None:
     o2.OT()
     assert sorted(pu.__all__) == sorted(h.SURFACE["names"])
-    assert not any(name in dir(pu) for name in DOCUMENTED_NAMES["poisson_upstream_otel"] + ["GitHubSource"])
+    assert not any(name in dir(pu) for name in DOCUMENTED_NAMES["poisson_graph.otel"] + ["GitHubSource"])
 
 
 def test_cs2_45_the_github_source_takes_its_settings_by_keyword_only() -> None:

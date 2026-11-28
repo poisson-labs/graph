@@ -9,7 +9,7 @@ sets; none has a default.
 A set decides nothing about the agent. It computes no statistic, applies no policy and starts
 no check.
 
-These names are public here and are not re-exported from `poisson_upstream`.
+These names are public here and are not re-exported from `poisson_graph`.
 """
 
 from __future__ import annotations

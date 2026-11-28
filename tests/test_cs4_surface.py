@@ -1,4 +1,4 @@
-"""The public surface of `poisson_upstream.sets`, held as a fixture (CS4.51).
+"""The public surface of `poisson_graph.sets`, held as a fixture (CS4.51).
 
 `tests/fixtures/sets_surface.json` is the list of public names, the fields of every object
 (`Step` with its field `late`), the derived fields, the three lists of words, and each function's
@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 from tests import sets_helpers as sh
 from tests.sets_helpers import S, at, ch

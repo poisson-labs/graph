@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-import poisson_upstream as pu
-from poisson_upstream.testing import ScriptedSource
+import poisson_graph as pu
+from poisson_graph.testing import ScriptedSource
 
 T0 = datetime(2026, 11, 12, 14, 0, 0, tzinfo=UTC)
 PUSH_BODY = b'{"deployment": "dep-81c2", "service": "pricing", "commit": "v2"}'

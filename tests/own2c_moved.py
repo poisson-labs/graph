@@ -24,7 +24,7 @@ import dataclasses
 from datetime import datetime
 from typing import Any
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import own2_github as gh
 from tests import own_helpers as oh
 from tests.own2c_github import SHIFT

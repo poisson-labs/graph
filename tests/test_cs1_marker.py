@@ -27,7 +27,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 
 PROMPT = "MARKED PROMPT 7c1e you are a refunds agent, never refund more than the order total"

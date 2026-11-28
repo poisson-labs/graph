@@ -1,5 +1,5 @@
 """CS2.1: the branch, setup and pipeline sources each pass the core's kit
-(`poisson_upstream.testing.check_source`), run against a fake of its upstream: a real git
+(`poisson_graph.testing.check_source`), run against a fake of its upstream: a real git
 repository made in the test's temporary folder, a spool directory, a signed request. Every check
 that applies passes, the tenth included, and the rest are skipped with a reason. The eighth (a
 source's own judgement) applies to none of them: no source of this module judges (CS2.44).

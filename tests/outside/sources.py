@@ -1,4 +1,4 @@
-"""Test-only change sources, written outside `poisson_upstream` and found by import path.
+"""Test-only change sources, written outside `poisson_graph` and found by import path.
 
 `Fake` does whatever the test that loads it says, and writes down every call it receives, so a
 test can show the core called it, or did not. The small classes below it are each wrong in one
@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from typing import Any
 
-import poisson_upstream as pu
+import poisson_graph as pu
 
 DEFAULT_KINDS = ("code_deploy", "model", "prompt", "tool_schema", "index", "memory", "flag", "config")
 

@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-PACKAGE = "poisson_upstream_downstream"
+PACKAGE = "poisson_graph.downstream"
 KIT = Path(__file__).parent
 FIX = KIT.parent.parent / "fixtures" / "downstream"
 SURFACE = json.loads((KIT / "surface.json").read_text())
@@ -34,7 +34,7 @@ def D() -> Any:
 
 def G() -> Any:
     """The system map's module, which every expected walk is worked out with."""
-    return importlib.import_module("poisson_upstream.map")
+    return importlib.import_module("poisson_graph.map")
 
 
 def at(text: str | None) -> datetime | None:
@@ -57,7 +57,7 @@ def refusals() -> tuple[type[BaseException], ...]:
     """What a reader may raise for a document it refuses: the system map's `InvalidMap` (a
     `ValueError`) or one of this package's own errors. No one class is fixed for the envelope's
     reader."""
-    import poisson_upstream as pu
+    import poisson_graph as pu
 
     return (ValueError, pu.ChangeError)
 
@@ -109,7 +109,7 @@ def place_setup(folder: Path, example: str = "demo", *, name: str = SETUP_NAME) 
 
 RUNNER = (
     "import sys\n{guard}"
-    "from poisson_upstream_git import main\n"
+    "from poisson_graph.cli import main\n"
     "sys.exit(main())\n"
 )
 GUARD = (
@@ -122,7 +122,7 @@ GUARD = (
 
 
 def command(*args: Any, cwd: Path, env: Mapping[str, str] | None = None, socket_log: Path | None = None) -> Any:
-    """Run `poisson-upstream downstream` as its console script would: the dispatcher's `main`, in a
+    """Run `poisson-graph downstream` as its console script would: the dispatcher's `main`, in a
     fresh interpreter, with the environment the test set."""
     guard = "" if socket_log is None else GUARD.format(log=str(socket_log))
     full = dict(os.environ)

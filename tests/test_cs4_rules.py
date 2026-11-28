@@ -2,7 +2,7 @@
 CS4.28 to CS4.31, CS4.33, CS4.53, CS4.54).
 
 Each case is written out by hand in `tests/sets_cases.py` with what the set must list. Here each
-is built with `poisson_upstream.sets` and compared, and the invariant it stands for is checked on
+is built with `poisson_graph.sets` and compared, and the invariant it stands for is checked on
 the set's own fields.
 
 CS4.18 depends on a sighting's id naming the event. That is the rule for every source (CS1.49),
@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import sets_cases as cases
 from tests import sets_helpers as sh
 from tests.sets_helpers import PRICING, SEARCH, S, approx, at, ch

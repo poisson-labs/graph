@@ -1,5 +1,5 @@
 """An adapter for a made-up deploy service, "acme", written the way a third party would write
-one: outside `poisson_upstream`, importing only its public names, found by its import path
+one: outside `poisson_graph`, importing only its public names, found by its import path
 (`tests.outside.acme:AcmeDeploys`). It is the acceptance source of CS1.40.
 
 Its upstream is a list of deploys the test hands in, each a dict:
@@ -13,7 +13,7 @@ import hashlib
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-import poisson_upstream as pu
+import poisson_graph as pu
 
 
 def sign(secret: str, body: bytes) -> str:

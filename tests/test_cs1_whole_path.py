@@ -1,4 +1,4 @@
-"""The whole path (CS1.40): a source written in the test tree, outside `poisson_upstream`, is
+"""The whole path (CS1.40): a source written in the test tree, outside `poisson_graph`, is
 found by its import path and driven through every `run_*` function and `join`, with no file of
 the package changed, and the result is what the test scripted.
 
@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 from tests.outside import acme
 
@@ -39,7 +39,7 @@ PARTNERS = ("ddtrace", "datadog", "sentry_sdk", "ldclient", "launchdarkly")
 ROOT = Path(__file__).resolve().parent.parent
 
 #: Run in a fresh interpreter: the whole path, then the name of every module it loaded that is a
-#: partner's or an adapter's (any top-level module beside the core whose name begins with the core's).
+#: partner's or an adapter's (any module of the core's four subpackages).
 FRESH = """
 import json, sys
 sys.path.insert(0, {root!r})
@@ -48,7 +48,7 @@ path.whole_path()
 partners = {partners!r}
 print(json.dumps(sorted(
     name for name in sys.modules
-    if name.split(".")[0] in partners or name.split(".")[0].startswith("poisson_upstream_")
+    if name.split(".")[0] in partners or ".".join(name.split(".")[:2]) in ("poisson_graph.git", "poisson_graph.setup", "poisson_graph.otel", "poisson_graph.downstream")
 )))
 """
 

@@ -4,7 +4,7 @@
 modules that sit above the change record. `check_source` runs ten checks against a loaded
 source pointed at a fake of its upstream; it runs nothing against a real service.
 
-This module is not imported by `import poisson_upstream`.
+This module is not imported by `import poisson_graph`.
 """
 
 from __future__ import annotations

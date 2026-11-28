@@ -1,4 +1,4 @@
-"""`poisson-upstream downstream`, the command.
+"""`poisson-graph downstream`, the command.
 
 A thin wrapper: it reads its arguments, makes each path absolute against its own current folder,
 calls `downstream`, and prints `to_json` of the answer as one line. Standard output holds the
@@ -6,10 +6,10 @@ envelope and nothing else, and is empty on exit 2 to 5. Standard error holds pla
 person: the command's own, which never repeat an argument, a path, a value read from a file or
 anything git printed. The command words nothing about the result.
 
-    poisson-upstream downstream NODE [--kind KIND]
-    poisson-upstream downstream [--file PATH ...] [--path REPO:PATH ...]
-    poisson-upstream downstream --working-tree [--since REV]
-    poisson-upstream downstream --pr [--base REV] [--head REV] [--in REPO]
+    poisson-graph downstream NODE [--kind KIND]
+    poisson-graph downstream [--file PATH ...] [--path REPO:PATH ...]
+    poisson-graph downstream --working-tree [--since REV]
+    poisson-graph downstream --pr [--base REV] [--head REV] [--in REPO]
 
     common:  [--setup FILE | --map FILE] [--environment NAME] [--as-of TIME]
              [--repo NAME=PATH ...] [--here NAME] [--layer FILE | --no-layer]
@@ -24,8 +24,8 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
-from poisson_upstream import NewerFormat
-from poisson_upstream.map import InvalidMap
+from poisson_graph import NewerFormat
+from poisson_graph.map import InvalidMap
 
 from ._answer import downstream
 from ._envelope import to_json
@@ -68,7 +68,7 @@ _VALUED = {
 }
 _FLAGS = ("--working-tree", "--pr", "--no-layer", "--json")
 USAGE = (
-    "usage: poisson-upstream downstream (NODE [--kind KIND] | [--file PATH ...] "
+    "usage: poisson-graph downstream (NODE [--kind KIND] | [--file PATH ...] "
     "[--path REPO:PATH ...] | --working-tree [--since REV] | --pr [--base REV] [--head REV] "
     "[--in REPO]) [--setup FILE | --map FILE] [--environment NAME] [--as-of TIME] "
     "[--repo NAME=PATH ...] [--here NAME] [--layer FILE | --no-layer] "
@@ -82,7 +82,7 @@ class _Wrong(Exception):
 
 def _say(line: str) -> None:
     try:
-        sys.stderr.write(f"poisson-upstream downstream: {line}\n")
+        sys.stderr.write(f"poisson-graph downstream: {line}\n")
         sys.stderr.flush()
     except (OSError, ValueError):
         pass

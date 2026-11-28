@@ -4,7 +4,7 @@ Two `ScriptedSource`s of the source kit, written in the test tree (`tests/outsid
 found by their import paths and driven through `run_poll` and `run_receive`. Their intakes'
 changes go through `close_time`, `build`, `next_before` and `to_json`, twice, and the result is
 what the test scripted, built by hand from the scripts. The path loads no partner's module and
-no adapter, and no file of `poisson_upstream` is changed.
+no adapter, and no file of `poisson_graph` is changed.
 
 The purpose of CS4.52 is that change sets work with no partner's adapter loaded. Our
 own adapter ships in the core's own distribution, so its modules can be found once it is
@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import sets_helpers as sh
 from tests.outside import sets_sources as scripted
 from tests.sets_helpers import S, at
@@ -29,7 +29,7 @@ PARTNERS = ("datadog", "ddtrace", "sentry_sdk", "ldclient", "launchdarkly", "lau
 ROOT = Path(__file__).resolve().parent.parent
 
 #: Run in a fresh interpreter: the whole path, then the name of every module it loaded that is a
-#: partner's or an adapter's (any top-level module beside the core whose name begins with the core's).
+#: partner's or an adapter's (any module of the core's four subpackages).
 FRESH = """
 import json, sys
 sys.path.insert(0, {root!r})
@@ -38,7 +38,7 @@ path.whole_path()
 partners = {partners!r}
 print(json.dumps(sorted(
     name for name in sys.modules
-    if name.split(".")[0] in partners or name.split(".")[0].startswith("poisson_upstream_")
+    if name.split(".")[0] in partners or ".".join(name.split(".")[:2]) in ("poisson_graph.git", "poisson_graph.setup", "poisson_graph.otel", "poisson_graph.downstream")
 )))
 """
 

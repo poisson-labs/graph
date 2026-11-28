@@ -14,11 +14,11 @@ from collections.abc import Iterable, Mapping
 from datetime import datetime
 from typing import Any
 
-import poisson_upstream as pu
+import poisson_graph as pu
 
 
 def _otel() -> Any:
-    return importlib.import_module("poisson_upstream_otel")
+    return importlib.import_module("poisson_graph.otel")
 
 
 class DetectedSource:

@@ -1,4 +1,4 @@
-"""What `import poisson_upstream` brings in (CS1.19 and CS1.48), and what the core depends on.
+"""What `import poisson_graph` brings in (CS1.19 and CS1.48), and what the core depends on.
 The import checks read one fresh interpreter, started with `-I` so that no environment variable
 and no current directory changes what is found.
 
@@ -15,10 +15,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 
-#: Modules that open a connection, or exist to. None may be loaded by `import poisson_upstream`,
+#: Modules that open a connection, or exist to. None may be loaded by `import poisson_graph`,
 #: and none may be imported anywhere in the core, at the top of a file or inside a function.
 NETWORK_MODULES = (
     "socket", "ssl", "select", "selectors", "socketserver", "asyncio",
@@ -28,22 +28,26 @@ NETWORK_MODULES = (
     "grpc", "boto3", "botocore", "pycurl", "paramiko",
 )
 
+#: The core's four subpackages. Each counts as a unit of its own: the core imports none of them,
+#: and `import poisson_graph` loads none of them.
+SUBPACKAGES = ("poisson_graph.git", "poisson_graph.setup", "poisson_graph.otel", "poisson_graph.downstream")
+
 PROBE = """
 import json, sys
 before = set(sys.modules)
-import poisson_upstream
+import poisson_graph
 after = set(sys.modules)
 print(json.dumps({
     "new": sorted(after - before),
     "all": sorted(after),
     "stdlib": sorted(sys.stdlib_module_names),
-    "has_change": hasattr(poisson_upstream, "Change"),
-    "has_load_source": hasattr(poisson_upstream, "load_source"),
-    "public": sorted(n for n in dir(poisson_upstream) if not n.startswith("_")),
-    "declared": sorted(getattr(poisson_upstream, "__all__", [])),
+    "has_change": hasattr(poisson_graph, "Change"),
+    "has_load_source": hasattr(poisson_graph, "load_source"),
+    "public": sorted(n for n in dir(poisson_graph) if not n.startswith("_")),
+    "declared": sorted(getattr(poisson_graph, "__all__", [])),
     "kinds_of_public": {
-        n: type(getattr(poisson_upstream, n)).__name__
-        for n in dir(poisson_upstream) if not n.startswith("_")
+        n: type(getattr(poisson_graph, n)).__name__
+        for n in dir(poisson_graph) if not n.startswith("_")
     },
 }))
 """
@@ -60,6 +64,10 @@ def fresh_import() -> dict[str, Any]:
 
 
 def top(name: str) -> str:
+    """The unit a module belongs to: one of `SUBPACKAGES`, or else its top-level package."""
+    for sub in SUBPACKAGES:
+        if name == sub or name.startswith(sub + "."):
+            return sub
     return name.split(".", 1)[0]
 
 
@@ -76,7 +84,7 @@ def test_cs1_19_import_loads_only_the_standard_library_and_the_package() -> None
     stdlib = set(seen["stdlib"])
     strangers = [
         name for name in seen["new"]
-        if top(name) != "poisson_upstream" and top(name) not in stdlib
+        if top(name) != "poisson_graph" and top(name) not in stdlib
     ]
     assert strangers == []
 
@@ -91,14 +99,14 @@ def test_cs1_19_import_loads_no_source() -> None:
     seen = fresh_import()
     adapters = [
         name for name in seen["all"]
-        if top(name).startswith("poisson_upstream_") or top(name) == "tests"
+        if top(name).startswith("poisson_graph.") or top(name) == "tests"
     ]
     assert adapters == []
 
 
 def test_cs1_48_import_does_not_load_the_kit() -> None:
     seen = fresh_import()
-    assert "poisson_upstream.testing" not in seen["all"]
+    assert "poisson_graph.testing" not in seen["all"]
     assert "testing" not in seen["public"]
     assert h.kit().ScriptedSource is not None  # and the kit is there when asked for
 
@@ -123,6 +131,7 @@ def core_files() -> list[Path]:
     files = sorted(
         p for p in root.rglob("*.py")
         if p.name != "testing.py" and "testing" not in p.relative_to(root).parts
+        and f"poisson_graph.{p.relative_to(root).parts[0]}" not in SUBPACKAGES
     )
     assert files, "no core file was found to read"
     return files
@@ -143,7 +152,7 @@ def test_cs1_19_no_core_file_imports_outside_the_standard_library_anywhere() -> 
     assert hasattr(pu, "load_source")  # there is a core to read
     for path in core_files():
         for name in imported_names(path):
-            assert top(name) in sys.stdlib_module_names or top(name) == "poisson_upstream", (
+            assert top(name) in sys.stdlib_module_names or top(name) == "poisson_graph", (
                 f"{path.name} imports {name}"
             )
 

@@ -1,9 +1,9 @@
 """Shared builders for the tests of the system map.
 
-`poisson_upstream.map` is reached through `M()`, an import made when a test runs, never when a
+`poisson_graph.map` is reached through `M()`, an import made when a test runs, never when a
 module is imported, so a missing module fails the test that needs it and nothing fails at
-collection. The change record and change sets are reached through `poisson_upstream` and
-`poisson_upstream.sets`.
+collection. The change record and change sets are reached through `poisson_graph` and
+`poisson_graph.sets`.
 
 How the module is held to the reference (`tests/map_reference.py`). The reference works on plain
 dicts in the shape of the JSON documents. A map or a walk the module gives is laid beside it as
@@ -31,7 +31,7 @@ from typing import Any
 
 from tests import map_reference as ref
 
-MAP = "poisson_upstream.map"
+MAP = "poisson_graph.map"
 FIXTURES = Path(__file__).parent / "fixtures"
 FIX = FIXTURES / "map"
 SURFACE = json.loads((FIXTURES / "map_surface.json").read_text())
@@ -42,7 +42,7 @@ MIN_RUNS = 30
 
 
 def M() -> Any:
-    """`poisson_upstream.map`, imported when a test asks for it."""
+    """`poisson_graph.map`, imported when a test asks for it."""
     return importlib.import_module(MAP)
 
 
@@ -254,7 +254,7 @@ def seen_node(kind: str, name: str, *, origin: str = "trace") -> dict[str, Any]:
 
 def measured(*pairs: tuple[str, str]) -> list[Any]:
     """Change sets' `Measured` records, one per (service, kind)."""
-    sets = importlib.import_module("poisson_upstream.sets")
+    sets = importlib.import_module("poisson_graph.sets")
     return [sets.Measured(service=service, kind=kind, version="v1") for service, kind in pairs]
 
 

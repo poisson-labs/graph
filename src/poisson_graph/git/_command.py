@@ -1,6 +1,6 @@
-"""`poisson-upstream deploy`, the pipeline call.
+"""`poisson-graph deploy`, the pipeline call.
 
-    poisson-upstream deploy --service NAME --environment NAME
+    poisson-graph deploy --service NAME --environment NAME
                             [--commit REV] [--before REV] [--at TIME] [--id ID]
                             [--fraction F] [--random yes|no|unknown]
                             [--out FILE] [--to URL --secret-env NAME]
@@ -30,7 +30,7 @@ from datetime import UTC, datetime
 from typing import NoReturn
 from urllib.parse import urlsplit
 
-from poisson_upstream import Change, Scope, Sighting, to_json
+from poisson_graph import Change, Scope, Sighting, to_json
 
 from ._git import Failed, environment, is_full_id, run
 from ._pipeline import SIGNATURE_HEADER, sign
@@ -58,7 +58,7 @@ class _Parser(argparse.ArgumentParser):
 
 def _parser() -> _Parser:
     parser = _Parser(
-        prog="poisson-upstream deploy",
+        prog="poisson-graph deploy",
         allow_abbrev=False,
         add_help=True,
         description="Report one code deploy as one report line.",
@@ -99,7 +99,7 @@ def _parser() -> _Parser:
 
 def _say(line: str) -> None:
     try:
-        sys.stderr.write(f"poisson-upstream deploy: {line}\n")
+        sys.stderr.write(f"poisson-graph deploy: {line}\n")
         sys.stderr.flush()
     except (OSError, ValueError):
         pass
@@ -303,20 +303,20 @@ def _deploy(argv: Sequence[str]) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """The `poisson-upstream` command. Its subcommands are `deploy` and `downstream`. Returns
+    """The `poisson-graph` command. Its subcommands are `deploy` and `downstream`. Returns
     the exit code.
 
     `downstream` is another package's. It is loaded by its name, and only when the
     first word is `downstream`: this module's own imports stay the standard library and Poisson
-    Upstream's core (CS2.07), and `deploy` never loads it."""
+    Graph's core (CS2.07), and `deploy` never loads it."""
     args = list(sys.argv[1:] if argv is None else argv)
     if args and args[0] == "downstream":
-        downstream = importlib.import_module("poisson_upstream_downstream")
+        downstream = importlib.import_module("poisson_graph.downstream")
         code: int = downstream.run(args[1:])
         return code
     if not args or args[0] != "deploy":
         try:
-            sys.stderr.write("poisson-upstream: the subcommands are deploy and downstream\n")
+            sys.stderr.write("poisson-graph: the subcommands are deploy and downstream\n")
             sys.stderr.flush()
         except (OSError, ValueError):
             pass

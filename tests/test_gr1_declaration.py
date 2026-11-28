@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 from hypothesis import given
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import map_helpers as mh
 from tests import map_reference as ref
 from tests import map_strategies as gen

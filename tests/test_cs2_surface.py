@@ -2,7 +2,7 @@
 CS2.43, CS2.44 and CS2.45.
 
 The names are held as a fixture (`tests/fixtures/own_surface.json`), which lists the
-`poisson_upstream_otel` module's names under a key of their own.
+`poisson_graph.otel` module's names under a key of their own.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 from tests import own_cases as cases
 from tests import own_git as og
@@ -42,7 +42,7 @@ def public_names(module: Any) -> list[str]:
 
 @pytest.mark.parametrize("module", sorted(oh.SURFACE["names"]))
 def test_cs2_45_the_public_names_of_each_module_are_exactly_the_documented_ones(module: str) -> None:
-    loaded = {"poisson_upstream_git": oh.G, "poisson_upstream_setup": oh.SU}[module]()
+    loaded = {"poisson_graph.git": oh.G, "poisson_graph.setup": oh.SU}[module]()
     assert sorted(loaded.__all__) == oh.SURFACE["names"][module]
     assert public_names(loaded) == oh.SURFACE["names"][module]
 
@@ -124,7 +124,7 @@ def python(n: int, sentinel: Path) -> dict[str, bytes]:
         "pyproject.toml": f'[project]\nname = "agent"\nversion = "0.0.{n}"\n'.encode(),
         "setup.py": hook.encode(), "conftest.py": hook.encode(), "sitecustomize.py": hook.encode(),
         "agent/__init__.py": f"VERSION = {n}\n{hook}".encode(),
-        "poisson_upstream_git.py": hook.encode(), "poisson_upstream_setup.py": hook.encode(), "git.py": hook.encode(),
+        "poisson_graph/git.py": hook.encode(), "poisson_graph/setup.py": hook.encode(), "git.py": hook.encode(),
     }
 
 

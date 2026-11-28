@@ -1,9 +1,9 @@
 """Shared builders for the tests of the built-in sources: the branch source, the pipeline source
-with `poisson-upstream deploy`, and the setup source.
+with `poisson-graph deploy`, and the setup source.
 
 The adapter's modules are reached through `G()` and `SU()`, imports made when a test runs and
 never when a test module is imported, so a missing module fails the test that needs it and nothing
-fails at collection. Everything of the core is reached through `poisson_upstream`.
+fails at collection. Everything of the core is reached through `poisson_graph`.
 """
 
 from __future__ import annotations
@@ -29,13 +29,13 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 from tests import own_git as og
 from tests import own_reference as ref
 
-GIT = "poisson_upstream_git"
-SETUP = "poisson_upstream_setup"
+GIT = "poisson_graph.git"
+SETUP = "poisson_graph.setup"
 BRANCH = f"{GIT}:BranchSource"
 PIPELINE = f"{GIT}:PipelineSource"
 SETUP_SOURCE = f"{SETUP}:SetupSource"
@@ -58,12 +58,12 @@ SECRET = "push-secret-for-the-tests"
 
 
 def G() -> Any:
-    """`poisson_upstream_git`, imported when a test asks for it."""
+    """`poisson_graph.git`, imported when a test asks for it."""
     return importlib.import_module(GIT)
 
 
 def SU() -> Any:
-    """`poisson_upstream_setup`, imported when a test asks for it."""
+    """`poisson_graph.setup`, imported when a test asks for it."""
     return importlib.import_module(SETUP)
 
 
@@ -364,7 +364,7 @@ def no_sockets(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 RUNNER = """
 import sys
 {guard}
-from poisson_upstream_git import main
+from poisson_graph.cli import main
 sys.exit(main())
 """
 
@@ -394,7 +394,7 @@ def clean_environment(**extra: str) -> dict[str, str]:
 
 
 def deploy(*args: str, cwd: Path, env: Mapping[str, str] | None = None, socket_log: Path | None = None) -> Any:
-    """Run `poisson-upstream deploy` with the arguments, as its console script would: the package's
+    """Run `poisson-graph deploy` with the arguments, as its console script would: the package's
     `main`, called with no argument, its answer the exit code. `socket_log` patches every socket
     call to raise and to leave a line in that file."""
     guard = "" if socket_log is None else GUARD.format(log=str(socket_log))

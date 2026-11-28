@@ -10,7 +10,7 @@ patched. The same rule is also read from the module's source, as the change sets
 theirs: that test already scans every `_*.py` of the package that is not the core's, so the map's
 private files fall under it too, and GR1.45's test here holds them to the name `_map_*.py`.
 
-GR1.45 and GR1.49 run `import poisson_upstream.map` and `import poisson_upstream` each in a fresh
+GR1.45 and GR1.49 run `import poisson_graph.map` and `import poisson_graph` each in a fresh
 interpreter started with `-I`. The list of network modules is the core suite's own
 (`tests/test_cs1_imports.py`).
 """
@@ -25,10 +25,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import map_helpers as mh
 from tests.map_helpers import M
 from tests.test_cs1_imports import NETWORK_MODULES
+from tests.test_cs1_imports import top as unit_of
 
 ROOT = Path(__file__).resolve().parent.parent
 FUNCTIONS = sorted(mh.SURFACE["signatures"])
@@ -42,7 +43,7 @@ import builtins, datetime, io, json, os, socket, time
 
 from tests import map_helpers as mh
 from tests import sets_helpers as sh
-import poisson_upstream as pu
+import poisson_graph as pu
 
 mod = mh.M()
 assert datetime.datetime.__module__ in ("datetime", "_pydatetime"), datetime.datetime.__module__
@@ -161,7 +162,7 @@ def test_gr1_02_no_function_reads_a_clock_a_file_a_socket_or_the_environment() -
 
 
 def map_files() -> list[Path]:
-    """The files `poisson_upstream.map` is made of: the module itself, and the private files of the
+    """The files `poisson_graph.map` is made of: the module itself, and the private files of the
     package named `_map_*.py`."""
     own = Path(M().__file__)
     return [own, *(p for p in sorted(Path(pu.__file__).parent.glob("_map*.py")) if p != own)]
@@ -180,15 +181,15 @@ def test_gr1_02_the_module_s_source_names_no_clock_no_environment_no_file_and_no
                 assert node.func.id not in ("open", "input", "exec", "eval"), f"{path.name} line {node.lineno}"
             if isinstance(node, ast.Import):
                 for alias in node.names:
-                    top = alias.name.split(".")[0]
+                    top = unit_of(alias.name)
                     assert alias.name not in NETWORK_MODULES and top not in ("time", "socket"), f"{path.name} imports {alias.name}"
-                    assert top in sys.stdlib_module_names or top == "poisson_upstream", f"{path.name} imports {alias.name}"
-                    assert alias.name != "poisson_upstream.testing", f"{path.name} imports the kit"
+                    assert top in sys.stdlib_module_names or top == "poisson_graph", f"{path.name} imports {alias.name}"
+                    assert alias.name != "poisson_graph.testing", f"{path.name} imports the kit"
             if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-                top = node.module.split(".")[0]
+                top = unit_of(node.module)
                 assert node.module not in NETWORK_MODULES and top not in ("time", "socket"), f"{path.name} imports {node.module}"
-                assert top in sys.stdlib_module_names or top == "poisson_upstream", f"{path.name} imports {node.module}"
-                assert node.module != "poisson_upstream.testing", f"{path.name} imports the kit"
+                assert top in sys.stdlib_module_names or top == "poisson_graph", f"{path.name} imports {node.module}"
+                assert node.module != "poisson_graph.testing", f"{path.name} imports the kit"
                 if node.module == "os":
                     assert not {a.name for a in node.names} & {"environ", "environb", "getenv"}
             if isinstance(node, ast.ImportFrom) and node.level > 0:
@@ -202,7 +203,7 @@ import json, sys
 before = set(sys.modules)
 import {what}
 after = set(sys.modules)
-found = sys.modules.get("poisson_upstream.map")
+found = sys.modules.get("poisson_graph.map")
 print(json.dumps({{
     "new": sorted(after - before),
     "stdlib": sorted(sys.stdlib_module_names),
@@ -220,33 +221,33 @@ def fresh(what: str) -> dict[str, Any]:
 
 
 def test_gr1_49_import_of_the_package_alone_does_not_load_the_module() -> None:
-    assert fresh("poisson_upstream.map")["has_walk"] is True
-    seen = fresh("poisson_upstream")
-    assert "poisson_upstream.map" not in seen["new"] and not [n for n in seen["new"] if n.startswith("poisson_upstream._map")]
+    assert fresh("poisson_graph.map")["has_walk"] is True
+    seen = fresh("poisson_graph")
+    assert "poisson_graph.map" not in seen["new"] and not [n for n in seen["new"] if n.startswith("poisson_graph._map")]
     assert seen["has_walk"] is False
 
 
 def test_gr1_49_import_of_the_module_loads_only_the_standard_library_and_the_package() -> None:
-    seen = fresh("poisson_upstream.map")
+    seen = fresh("poisson_graph.map")
     assert seen["has_walk"] is True
     stdlib = set(seen["stdlib"])
-    strangers = [n for n in seen["new"] if n.split(".")[0] not in stdlib and n.split(".")[0] != "poisson_upstream"]
+    strangers = [n for n in seen["new"] if unit_of(n) not in stdlib and unit_of(n) != "poisson_graph"]
     assert strangers == []
 
 
 def test_gr1_49_import_of_the_module_loads_no_network_module() -> None:
-    seen = fresh("poisson_upstream.map")
+    seen = fresh("poisson_graph.map")
     assert seen["has_walk"] is True
     assert [n for n in seen["new"] if n in NETWORK_MODULES] == []
 
 
 def test_gr1_45_the_module_imports_only_cs1_s_core_the_change_sets_and_the_standard_library() -> None:
-    seen = fresh("poisson_upstream.map")
+    seen = fresh("poisson_graph.map")
     assert seen["has_walk"] is True
-    ours = sorted(n for n in seen["new"] if n.split(".")[0] == "poisson_upstream")
-    cs1 = {"poisson_upstream", "poisson_upstream._join", "poisson_upstream._json", "poisson_upstream._record", "poisson_upstream._source"}
-    cs4 = {"poisson_upstream.sets", "poisson_upstream._sets_json", "poisson_upstream._sets_objects", "poisson_upstream._sets_rules"}
-    others = [n for n in ours if n not in cs1 | cs4 and n != "poisson_upstream.map" and not n.startswith(("poisson_upstream._map_", "poisson_upstream.map."))]
+    ours = sorted(n for n in seen["new"] if unit_of(n) == "poisson_graph")
+    cs1 = {"poisson_graph", "poisson_graph._join", "poisson_graph._json", "poisson_graph._record", "poisson_graph._source"}
+    cs4 = {"poisson_graph.sets", "poisson_graph._sets_json", "poisson_graph._sets_objects", "poisson_graph._sets_rules"}
+    others = [n for n in ours if n not in cs1 | cs4 and n != "poisson_graph.map" and not n.startswith(("poisson_graph._map_", "poisson_graph.map."))]
     assert others == []
 
 
@@ -257,7 +258,7 @@ sys.path.insert(0, ROOT)
 
 class NoAdapterAndNoPartner:
     # as on a machine where no adapter and no partner's module is installed
-    blocked = ("poisson_upstream_", "hub", "ddtrace", "datadog", "sentry_sdk", "ldclient", "launchdarkly", "opentelemetry")
+    blocked = ("poisson_graph.git", "poisson_graph.setup", "poisson_graph.otel", "poisson_graph.downstream", "hub", "ddtrace", "datadog", "sentry_sdk", "ldclient", "launchdarkly", "opentelemetry")
 
     def find_spec(self, name, path=None, target=None):
         if name.startswith(self.blocked):

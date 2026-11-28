@@ -74,7 +74,7 @@ def main() -> None:
 
     out: dict[str, Any] = {"stdlib": sorted(sys.stdlib_module_names), "results": [], "pins": [], "detected": None}
     before = set(sys.modules)
-    import poisson_upstream as pu
+    import poisson_graph as pu
 
     try:
         importlib.import_module(job["module"])
@@ -84,7 +84,7 @@ def main() -> None:
     out["after_import"] = sorted(set(sys.modules) - before)
 
     def made(items: list[dict[str, Any]]) -> list[Any]:
-        otel = importlib.import_module("poisson_upstream_otel")
+        otel = importlib.import_module("poisson_graph.otel")
         return [otel.Observation(**{**item, "at": datetime.fromisoformat(item["at"])}) for item in items]
 
     loaded = None
@@ -118,7 +118,7 @@ def main() -> None:
 
     if job.get("detect"):
         settings = dict(job["detect"])
-        otel = importlib.import_module("poisson_upstream_otel")
+        otel = importlib.import_module("poisson_graph.otel")
         result = otel.detect(made(settings.pop("observations")), **settings)
         out["detected"] = [pu.to_json(c) for c in result.changes]
 

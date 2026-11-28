@@ -1,4 +1,4 @@
-"""The setup source, `poisson_upstream_setup:SetupSource`.
+"""The setup source, `poisson_graph.setup:SetupSource`.
 
 Each registered repo's `declared` list names the files that hold a node's version: a prompt, a
 tool schema, a config, an index id or a memory id. The source reads those files as committed at
@@ -18,8 +18,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from poisson_upstream import Change, Pin, Scope, Sighting, SourceInfo
-from poisson_upstream_git._git import (
+from poisson_graph import Change, Pin, Scope, Sighting, SourceInfo
+from poisson_graph.git._git import (
     Clone,
     Failed,
     Movement,
@@ -29,7 +29,7 @@ from poisson_upstream_git._git import (
     movements,
     watched_logs,
 )
-from poisson_upstream_git._registry import Refusal, Repo, is_identifier, read_registry
+from poisson_graph.git._registry import Refusal, Repo, is_identifier, read_registry
 
 KINDS = ("prompt", "tool_schema", "config", "index", "memory")
 PINNED_KINDS = ("prompt", "tool_schema", "config")

@@ -1,4 +1,4 @@
-"""The trace source, `poisson_upstream_otel:TraceSource`, the passive path.
+"""The trace source, `poisson_graph.otel:TraceSource`, the passive path.
 
 It reads only what Trace keeps. Until Trace keeps the six facts of an `Observation` for
 the spans it imports, the source loads and describes itself, and every `poll` raises, which the
@@ -13,7 +13,7 @@ from collections.abc import Iterable, Mapping
 from datetime import datetime
 from typing import Any
 
-from poisson_upstream import Change, Pin, SourceInfo
+from poisson_graph import Change, Pin, SourceInfo
 
 from ._detect import Observation, read_settings
 

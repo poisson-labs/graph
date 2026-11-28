@@ -1,4 +1,4 @@
-"""The public surface of `poisson_upstream.map`, held as a fixture (GR1.81), and what every public
+"""The public surface of `poisson_graph.map`, held as a fixture (GR1.81), and what every public
 object is (GR1.10).
 
 `tests/fixtures/map_surface.json` lists that surface: the 18 constants with their values, the
@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 from tests import map_helpers as mh
 from tests.map_helpers import M
@@ -44,7 +44,7 @@ def test_gr1_81_the_public_names_are_exactly_the_documented_ones() -> None:
 
 
 def test_gr1_81_no_name_is_added_to_the_package_s_top_level() -> None:
-    # public in `poisson_upstream.map` only, so the package's list of top-level names (CS1.41) does not change
+    # public in `poisson_graph.map` only, so the package's list of top-level names (CS1.41) does not change
     assert M() is not None
     assert not (set(F["names"]) - {"to_json", "from_json"}) & set(pu.__all__)
     assert pu.to_json is not M().to_json and pu.from_json is not M().from_json

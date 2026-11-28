@@ -18,7 +18,7 @@ from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
 
-from poisson_upstream import NewerFormat
+from poisson_graph import NewerFormat
 
 from ._objects import (
     LAYER_FORMAT,

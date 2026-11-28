@@ -30,7 +30,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypeVar
 
-from poisson_upstream import Rejected
+from poisson_graph import Rejected
 
 from ._registry import Repo
 

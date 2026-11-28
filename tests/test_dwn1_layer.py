@@ -15,7 +15,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests.support.dwn1_kit import build as b
 from tests.support.dwn1_kit import reference as ref
 from tests.support.dwn1_kit import repos as r

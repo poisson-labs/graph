@@ -1,5 +1,5 @@
 """CS2.1 for the GitHub source and the trace source: each run through the core's kit
-(`poisson_upstream.testing.check_source`), each against a fake of its upstream: the fake GitHub on
+(`poisson_graph.testing.check_source`), each against a fake of its upstream: the fake GitHub on
 this machine, and a list of observations. And the branch and setup sources over a clone whose
 refs git keeps in a reftable.
 
