@@ -1,6 +1,6 @@
 """Shared builders for the tests of the change record and the source interface.
 
-Everything here reaches `poisson_upstream` through attribute lookups made when a test runs, never
+Everything here reaches `poisson_graph` through attribute lookups made when a test runs, never
 when a module is imported, so a missing name fails the test that needs it and nothing fails at
 collection.
 
@@ -22,7 +22,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-import poisson_upstream as pu
+import poisson_graph as pu
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SURFACE = json.loads((FIXTURES / "public_surface.json").read_text())
@@ -43,8 +43,8 @@ def at(minutes: float = 0, seconds: float = 0) -> datetime:
 
 
 def kit() -> Any:
-    """`poisson_upstream.testing`, imported when a test asks for it (CS1.48 keeps it out of the core)."""
-    return importlib.import_module("poisson_upstream.testing")
+    """`poisson_graph.testing`, imported when a test asks for it (CS1.48 keeps it out of the core)."""
+    return importlib.import_module("poisson_graph.testing")
 
 
 # --- what "refused" means for a constructor ------------------------------------------------

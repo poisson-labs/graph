@@ -28,7 +28,7 @@ import pytest
 from hypothesis import assume, example, given
 from hypothesis import strategies as st
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 from tests import strategies as gen
 

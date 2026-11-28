@@ -1,8 +1,8 @@
-"""The pipeline source, `poisson_upstream_git:PipelineSource`, and `sign`.
+"""The pipeline source, `poisson_graph.git:PipelineSource`, and `sign`.
 
 A deploy job reports a deploy as one **report line**: the core's own change record, written as
-`poisson_upstream.to_json` writes it, on one line, with exactly one sighting whose source is
-`pipeline`, whose precision is `exact` and whose evidence is null. `poisson-upstream deploy`
+`poisson_graph.to_json` writes it, on one line, with exactly one sighting whose source is
+`pipeline`, whose precision is `exact` and whose evidence is null. `poisson-graph deploy`
 writes one. A job in any language can write one by hand. A worked line (one line on disk; the
 key is the first 16 hexadecimal characters of the SHA-256 of environment, service, kind and
 after, each followed by one zero byte):
@@ -50,7 +50,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from poisson_upstream import Change, Pin, Rejected, Sighting, SourceInfo, from_json
+from poisson_graph import Change, Pin, Rejected, Sighting, SourceInfo, from_json
 
 from ._branch import commit_pin
 from ._git import HEX, Clone, Failed, guarded, is_full_id

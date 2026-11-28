@@ -1,4 +1,4 @@
-"""The pipeline call (`poisson-upstream deploy`): what it prints, what it sends, and its
+"""The pipeline call (`poisson-graph deploy`): what it prints, what it sends, and its
 exit codes. CS2.37 and CS2.38, with the command's parts of CS2.18 and CS2.19.
 
 The command is run in a fresh interpreter as its console script runs it: the package's `main`,
@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import own_cases as cases
 from tests import own_git as og
 from tests import own_helpers as oh
@@ -438,6 +438,6 @@ def test_cs2_38_the_command_reads_no_secret_it_was_not_told_to(co: Checkout) -> 
     assert done.returncode == 0 and SECRET not in oh.said(done)
 
 
-def test_cs2_45_the_distribution_declares_one_console_script_poisson_upstream() -> None:
+def test_cs2_45_the_distribution_declares_one_console_script_poisson_graph() -> None:
     project = tomllib.loads((oh.ROOT / "pyproject.toml").read_text())["project"]
     assert project.get("scripts") == {oh.SURFACE["console_script"]["name"]: oh.SURFACE["console_script"]["entry"]}

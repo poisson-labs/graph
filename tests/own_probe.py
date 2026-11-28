@@ -85,7 +85,7 @@ def main() -> None:
 
     out: dict[str, Any] = {"stdlib": sorted(sys.stdlib_module_names), "results": [], "pins": []}
     before = set(sys.modules)
-    import poisson_upstream as pu
+    import poisson_graph as pu
 
     module = job["spec"].split(":")[0]
     try:

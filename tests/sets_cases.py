@@ -2,7 +2,7 @@
 
 Every case is written out by hand from the rules, not from the reference. Two kinds of test read
 them: the change-set tests, which build the
-set with `poisson_upstream.sets` and compare, and `tests/test_cs4_reference.py`, which checks the
+set with `poisson_graph.sets` and compare, and `tests/test_cs4_reference.py`, which checks the
 slow reference against the same expectations so that the reference the generated tests lean on
 is held to the hand-written reading.
 

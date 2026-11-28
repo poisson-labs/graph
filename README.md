@@ -1,11 +1,11 @@
-# Poisson Upstream
+# Poisson Graph
 
-[![PyPI version](https://img.shields.io/pypi/v/poisson-upstream?style=flat-square&color=3B5BDB)](https://pypi.org/project/poisson-upstream/) [![Python versions](https://img.shields.io/pypi/pyversions/poisson-upstream?style=flat-square&color=3B5BDB)](https://pypi.org/project/poisson-upstream/) [![Licence: MIT](https://img.shields.io/pypi/l/poisson-upstream?style=flat-square&color=3B5BDB)](https://github.com/poisson-labs/poisson-upstream/blob/main/LICENSE)
+[![PyPI version](https://img.shields.io/pypi/v/poisson-graph?style=flat-square&color=3B5BDB)](https://pypi.org/project/poisson-graph/) [![Python versions](https://img.shields.io/pypi/pyversions/poisson-graph?style=flat-square&color=3B5BDB)](https://pypi.org/project/poisson-graph/) [![Licence: MIT](https://img.shields.io/pypi/l/poisson-graph?style=flat-square&color=3B5BDB)](https://github.com/poisson-labs/graph/blob/main/LICENSE)
 
 What changed under your agent, and what can that change reach?
 
 An agent sits on top of things that move: a service is deployed, a model snapshot changes, a
-prompt or a tool schema is edited, an index is rebuilt, a flag flips. Poisson Upstream does two
+prompt or a tool schema is edited, an index is rebuilt, a flag flips. Poisson Graph does two
 things about that:
 
 - It records each **change** as one small record, whichever **change source** reported it (git,
@@ -16,7 +16,7 @@ things about that:
   change can reach, worked out from a declaration in `poisson.toml` and your recorded runs.
 
     python3 -m venv .venv && source .venv/bin/activate
-    pip install poisson-upstream
+    pip install poisson-graph
 
 - The standard library only: no dependency is installed with it.
 - It sends nothing anywhere on its own. Three things open a connection, each only when you set
@@ -31,7 +31,7 @@ things about that:
 This makes a small repository with an agent and one service, declares them in `poisson.toml`, and
 asks what a change to the service can reach. It needs `git` and the install above.
 
-    mkdir upstream-first-run && cd upstream-first-run
+    mkdir graph-first-run && cd graph-first-run
     git init -q
     mkdir -p agent services/pricing
     echo 'print("agent")' > agent/main.py
@@ -72,12 +72,12 @@ id = "order_status"
 Commit it, then ask about the node `pricing`:
 
     git add . && git commit -q -m "first commit"
-    poisson-upstream downstream pricing
+    poisson-graph downstream pricing
 
 Standard output is one line of JSON, the document `poisson.downstream/1`. To read it, print a part
 of it:
 
-    poisson-upstream downstream pricing | python3 -c "import json, sys; d = json.load(sys.stdin); print(json.dumps(d['counts']['reaches'])); print(json.dumps(d['counts']['scenarios']))"
+    poisson-graph downstream pricing | python3 -c "import json, sys; d = json.load(sys.stdin); print(json.dumps(d['counts']['reaches'])); print(json.dumps(d['counts']['scenarios']))"
 
 The first line printed says the change reaches one tool (`"tool": 1`: `quote_refund`, which the
 pricing service serves). The second says both scenarios read `unknown`, for the reason `no_runs`:
@@ -87,20 +87,20 @@ not guess.
 Now change a file without committing it, and ask about your uncommitted work:
 
     echo '# a change' >> services/pricing/app.py
-    poisson-upstream downstream --working-tree
+    poisson-graph downstream --working-tree
 
 The file is under the pricing service's paths, so the answer is the same walk, found from the
 file this time. A deploy job reports a deploy with the other command. It prints one change record:
 
-    poisson-upstream deploy --service pricing --environment production
+    poisson-graph deploy --service pricing --environment production
 
 ## The downstream command
 
 ```
-poisson-upstream downstream NODE [--kind KIND]
-poisson-upstream downstream [--file PATH ...] [--path REPO:PATH ...]
-poisson-upstream downstream --working-tree [--since REV]
-poisson-upstream downstream --pr [--base REV] [--head REV] [--in REPO]
+poisson-graph downstream NODE [--kind KIND]
+poisson-graph downstream [--file PATH ...] [--path REPO:PATH ...]
+poisson-graph downstream --working-tree [--since REV]
+poisson-graph downstream --pr [--base REV] [--head REV] [--in REPO]
 ```
 
 One call takes one question: a node by its name, files, the working tree, or a pull request read
@@ -121,10 +121,10 @@ under [What is downstream of a change](#what-is-downstream-of-a-change) below.
 | `run_poll`, `run_receive`, `run_pin`, `run_evidence` | the only way a source is called; they hold the rules so no source has to be trusted to |
 | `join` | one change from many reports of it |
 | `to_json`, `from_json`, `public` | one change per line of JSON; `public` is the form that may leave your side |
-| `poisson_upstream.testing` | the kit for adapter authors, below |
-| `poisson_upstream.sets` | change sets: the changes since your agent was last measured, as one frozen list of candidates, below |
-| `poisson_upstream.map` | the system map: what the agent depends on, read from the `[depends]` tables of a setup file and from recorded evidence (`from_setup`, `edges_from_spans`, `merge`), and `walk`, which goes from a change to the nodes and scenarios it can reach. The downstream command is built on it |
-| `poisson_upstream_downstream`, and `poisson-upstream downstream` | what one change can reach: a node, files, the working tree or a pull request, answered from `poisson.toml` and your recorded runs as one JSON document, below |
+| `poisson_graph.testing` | the kit for adapter authors, below |
+| `poisson_graph.sets` | change sets: the changes since your agent was last measured, as one frozen list of candidates, below |
+| `poisson_graph.map` | the system map: what the agent depends on, read from the `[depends]` tables of a setup file and from recorded evidence (`from_setup`, `edges_from_spans`, `merge`), and `walk`, which goes from a change to the nodes and scenarios it can reach. The downstream command is built on it |
+| `poisson_graph.downstream`, and `poisson-graph downstream` | what one change can reach: a node, files, the working tree or a pull request, answered from `poisson.toml` and your recorded runs as one JSON document, below |
 
 Three things worth knowing before you use it:
 
@@ -191,7 +191,7 @@ them from its service. It polls, takes signed pushes, and can pin the image of e
 import hashlib
 import hmac
 
-from poisson_upstream import Change, Pin, Rejected, Scope, Sighting, SourceInfo
+from poisson_graph import Change, Pin, Rejected, Scope, Sighting, SourceInfo
 
 
 class DeployLog:
@@ -249,7 +249,7 @@ Using it:
 
 ```python
 from datetime import UTC, datetime
-from poisson_upstream import join, load_source, run_poll
+from poisson_graph import join, load_source, run_poll
 
 rows = [
     {"event": "dep-1", "service": "pricing", "env": "production",
@@ -281,8 +281,8 @@ import hashlib
 import hmac
 from datetime import UTC, datetime
 
-from poisson_upstream import load_source
-from poisson_upstream.testing import check_source
+from poisson_graph import load_source
+from poisson_graph.testing import check_source
 
 SECRET = "MARKED-KEY-for-the-test"
 DAY = datetime(2026, 11, 12, tzinfo=UTC)
@@ -344,11 +344,11 @@ If you are building something that consumes changes, `ScriptedSource` is a sourc
 what you script it with:
 
 ```python
-from poisson_upstream import load_source, run_poll
-from poisson_upstream.testing import ScriptedSource
+from poisson_graph import load_source, run_poll
+from poisson_graph.testing import ScriptedSource
 
 loaded = load_source(
-    "poisson_upstream.testing:ScriptedSource",
+    "poisson_graph.testing:ScriptedSource",
     settings={"info": info, "polls": [change_1, change_2]},
 )
 ```
@@ -361,11 +361,11 @@ loaded = load_source(
 
 Between two points where your agent was measured, several things under it change. Before you pay
 to find out which one mattered, you need those changes as a fixed list. That list is a **change
-set**, and it lives in `poisson_upstream.sets`. Its names are public there and are not at the top
+set**, and it lives in `poisson_graph.sets`. Its names are public there and are not at the top
 of the package, so import the module:
 
 ```python
-from poisson_upstream import sets
+from poisson_graph import sets
 ```
 
 ### What a set is
@@ -455,7 +455,7 @@ Pricing is deployed twice, by two different sources. Search is deployed and then
 ```python
 from datetime import UTC, datetime, timedelta
 
-from poisson_upstream import Change, Scope, Sighting, SourceInfo, sets
+from poisson_graph import Change, Scope, Sighting, SourceInfo, sets
 
 
 def deploy(service, before, after, minute, *, source, event):
@@ -523,18 +523,18 @@ rolled back and is not tested, because it ended where it was measured.
 
 ## Built-in sources
 
-Five sources ship in this same distribution, in three modules beside the
-core (`import poisson_upstream` imports none of them), and one command. The git and setup
+Five sources ship in this same distribution, in three subpackages beside the
+core (`import poisson_graph` imports none of them), and one command. The git and setup
 modules need the `git` program, 2.24 or later, and nothing else; the trace module needs nothing
 but Python.
 
 | import path | what it reports | time |
 |---|---|---|
-| `poisson_upstream_git:BranchSource` | a code deploy for each movement of a watched branch that touched a service's paths | approximate: when the clone's own log recorded the movement |
-| `poisson_upstream_git:PipelineSource` | a code deploy for each report line a pipeline wrote to a spool directory or sent as a signed push | exact |
-| `poisson_upstream_git:GitHubSource` | a code deploy for each deployment status GitHub records as `success` | exact: the status's time |
-| `poisson_upstream_setup:SetupSource` | a prompt, tool schema, config, index id or memory id whose declared files changed between the two commits of a movement | approximate, as the branch source |
-| `poisson_upstream_otel:TraceSource` | a service's new `service.version`, or a new response model under the same request model, seen on imported spans | approximate |
+| `poisson_graph.git:BranchSource` | a code deploy for each movement of a watched branch that touched a service's paths | approximate: when the clone's own log recorded the movement |
+| `poisson_graph.git:PipelineSource` | a code deploy for each report line a pipeline wrote to a spool directory or sent as a signed push | exact |
+| `poisson_graph.git:GitHubSource` | a code deploy for each deployment status GitHub records as `success` | exact: the status's time |
+| `poisson_graph.setup:SetupSource` | a prompt, tool schema, config, index id or memory id whose declared files changed between the two commits of a movement | approximate, as the branch source |
+| `poisson_graph.otel:TraceSource` | a service's new `service.version`, or a new response model under the same request model, seen on imported spans | approximate |
 
 The four git-family sources take one setting, `repos`, the list of registered repos:
 
@@ -580,7 +580,7 @@ The trace source takes `observations`, `settle` (how many observations in a row 
 version a change), `environment_when_missing`, `only` (`"all"`, or the names to report) and
 `names` (a span's service name to the setup's). It reads its observations from Poisson Trace,
 which does not yet keep service versions and models for the spans it imports, so today every
-poll of it is an instrument error. Its rules are `poisson_upstream_otel.detect`, which can be
+poll of it is an instrument error. Its rules are `poisson_graph.otel.detect`, which can be
 called today on a list of `Observation`s.
 
 ### The clone's log, and how far back a poll reaches
@@ -619,12 +619,12 @@ log. Three things differ, all of them git's doing:
   wrong earlier commit into every entry, which no source can detect. Register a fresh clone made
   in the format you want instead.
 
-### `poisson-upstream deploy`
+### `poisson-graph deploy`
 
 A deploy job runs it after the step that put the new version live:
 
 ```
-poisson-upstream deploy --service pricing --environment production --out deploys.jsonl
+poisson-graph deploy --service pricing --environment production --out deploys.jsonl
 ```
 
 It prints exactly one report line on standard output: one change record with one `pipeline`
@@ -687,7 +687,7 @@ The same thing as a function, with no defaults and absolute paths only:
 ```python
 from datetime import UTC, datetime
 
-import poisson_upstream_downstream as downstream_of
+import poisson_graph.downstream as downstream_of
 
 answer = downstream_of.downstream(
     setup="/work/cs-agents/poisson.toml", map_file=None,
@@ -742,4 +742,4 @@ In a clone of this repository, with [uv](https://docs.astral.sh/uv/):
     mypy
 
 The changes in each release are in
-[CHANGELOG.md](https://github.com/poisson-labs/poisson-upstream/blob/main/CHANGELOG.md).
+[CHANGELOG.md](https://github.com/poisson-labs/graph/blob/main/CHANGELOG.md).

@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 from tests import sets_helpers as sh
 from tests.sets_helpers import PRICING, S, approx, at, ch

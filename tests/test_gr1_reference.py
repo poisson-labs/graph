@@ -1,7 +1,7 @@
 """The slow reference is held to every case written out by hand, and its own claims are checked.
 
-`tests/map_reference.py` is the oracle the generated tests compare `poisson_upstream.map` against.
-These tests need no part of `poisson_upstream.map`: they check that the reference gives
+`tests/map_reference.py` is the oracle the generated tests compare `poisson_graph.map` against.
+These tests need no part of `poisson_graph.map`: they check that the reference gives
 the demo's two printed documents (`demo/printed-map.json`, `demo/printed-walk.json`), every walk, table
 and span batch of the two worked examples, and every further case under `tests/fixtures/map/`; and
 that over generated worlds it keeps what brute-force oracles written in `tests/map_helpers.py` say.

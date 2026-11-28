@@ -16,9 +16,9 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-import poisson_upstream.map as sysmap
-from poisson_upstream import KINDS, NewerFormat
-from poisson_upstream.map import InvalidMap, SystemMap, Walk
+import poisson_graph.map as sysmap
+from poisson_graph import KINDS, NewerFormat
+from poisson_graph.map import InvalidMap, SystemMap, Walk
 
 from ._layer import is_layer_text, layer_text, parse_layer
 from ._objects import (

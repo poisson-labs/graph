@@ -19,7 +19,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import own_cases as cases
 from tests import own_git as og
 from tests import own_helpers as oh

@@ -1,7 +1,7 @@
-Poisson Upstream
+Poisson Graph
 Copyright (c) 2026 Taylor Kolasinski / Poisson Labs
 
-Poisson Upstream is distributed under the MIT licence; see LICENSE.
+Poisson Graph is distributed under the MIT licence; see LICENSE.
 
 The installed package (the wheel) contains no third-party code, data or model weights and
 has no runtime dependency: it uses the Python standard library only. Two of its sources

@@ -10,8 +10,8 @@ counts, which is all that leaves the customer's side by default.
 Nothing here reads a clock, a file, a socket or an environment variable: every time is an
 argument. The map holds no version, only where each version is read from.
 
-These names are public here and are not re-exported from `poisson_upstream`. Import the module
-as `import poisson_upstream.map as sysmap`.
+These names are public here and are not re-exported from `poisson_graph`. Import the module
+as `import poisson_graph.map as sysmap`.
 """
 
 from __future__ import annotations

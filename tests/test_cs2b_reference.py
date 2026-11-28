@@ -81,7 +81,7 @@ def test_the_github_reference_resolves_a_short_sha_only_to_one_commit_the_clone_
 # --- the fake GitHub, against GitHub's documentation ----------------------------------------------
 
 
-def get(url: str, token: str | None = gh.TOKEN, agent: str | None = "poisson-upstream-tests") -> tuple[int, Any, dict[str, str]]:
+def get(url: str, token: str | None = gh.TOKEN, agent: str | None = "poisson-graph-tests") -> tuple[int, Any, dict[str, str]]:
     request = urllib.request.Request(url)
     if token is not None:
         request.add_header("Authorization", f"Bearer {token}")

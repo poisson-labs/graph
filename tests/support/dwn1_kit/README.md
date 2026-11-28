@@ -1,11 +1,11 @@
 # The kit of the downstream tests
 
-Shared by `tests/test_dwn1_*.py`, the tests of `poisson_upstream_downstream` (the downstream
+Shared by `tests/test_dwn1_*.py`, the tests of `poisson_graph.downstream` (the downstream
 function and command).
 
 | file | what it is |
 |---|---|
-| `build.py` | `D()`, the lazy door to `poisson_upstream_downstream`, so a missing package fails the test that needs it and nothing fails at collection; `G()`, the system map's module; the fixtures' readers; `ask(...)`, the one way a test calls `downstream`, with the suite's usual values for what a test does not vary; `command(...)`, the console script's dispatcher in a fresh interpreter; a small TOML writer for generated declarations |
+| `build.py` | `D()`, the lazy door to `poisson_graph.downstream`, so a missing package fails the test that needs it and nothing fails at collection; `G()`, the system map's module; the fixtures' readers; `ask(...)`, the one way a test calls `downstream`, with the suite's usual values for what a test does not vary; `command(...)`, the console script's dispatcher in a fresh interpreter; a small TOML writer for generated declarations |
 | `reference.py` | what an answer must be. The map and the walk are the system map's own functions called directly, which is what DWN1.1 compares with. Everything the package adds is worked out a second time from plain values: the home checkout's name, `granted`, the run layer's bytes, the stale time, `asked`, `layer`, every count (from the walk's and the map's JSON), `declared`, the envelope's text and id. It imports nothing of the package under test |
 | `repos.py` | `World` and `Repo`: temporary git repositories built from the recipes under `tests/fixtures/downstream/repos/`; the programs planted in them; the stand-in `git` that writes down every call and then runs the real one (and can report another version); the table of git commands and the git-environment rule as patterns; the oracles that run no git (a commit's files and parents are written down as the commit is made) |
 | `surface.json` | the public surface: the 28 public names, the 8 constants with their values, each object's fields, each function's parameters, the errors and their reason words, the keys of the envelope's documents in their order, the command's exits and defaults |

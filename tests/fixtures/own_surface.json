@@ -1,14 +1,14 @@
 {
-  "about": "The public surface of the built-in sources (CS2.45), and what each source says it is (CS2.8). poisson_upstream_otel's names are held under their own key, 'otel_names'.",
+  "about": "The public surface of the built-in sources (CS2.45), and what each source says it is (CS2.8). poisson_graph.otel's names are held under their own key, 'otel_names'.",
   "names": {
-    "poisson_upstream_git": ["BranchSource", "GitHubSource", "PipelineSource", "SIGNATURE_HEADER", "main", "sign"],
-    "poisson_upstream_setup": ["SetupSource"]
+    "poisson_graph.git": ["BranchSource", "GitHubSource", "PipelineSource", "SIGNATURE_HEADER", "main", "sign"],
+    "poisson_graph.setup": ["SetupSource"]
   },
   "otel_names": {
-    "poisson_upstream_otel": ["Detected", "Observation", "TraceSource", "detect"]
+    "poisson_graph.otel": ["Detected", "Observation", "TraceSource", "detect"]
   },
   "signature_header": "Poisson-Signature",
-  "console_script": {"name": "poisson-upstream", "entry": "poisson_upstream_git:main"},
+  "console_script": {"name": "poisson-graph", "entry": "poisson_graph.cli:main"},
   "infos": {
     "git": {"kinds": ["code_deploy"], "modes": ["poll"], "precision": "approximate", "pins": true, "judges": false},
     "pipeline": {"kinds": ["code_deploy"], "precision": "exact", "pins": true, "judges": false},

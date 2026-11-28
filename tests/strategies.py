@@ -6,7 +6,7 @@ share three of the four key fields and differ in the fourth, sightings that tie 
 values, so all three happen in most generated lists, and `tests/test_cs1_join.py` adds each as an
 explicit example as well.
 
-Nothing here touches `poisson_upstream` until a test draws from a strategy.
+Nothing here touches `poisson_graph` until a test draws from a strategy.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import Any
 
 from hypothesis import strategies as st
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 
 KEY_FIELDS = ("environment", "service", "kind", "after")

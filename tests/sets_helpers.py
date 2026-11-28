@@ -1,8 +1,8 @@
 """Shared builders for the tests of change sets.
 
-`poisson_upstream.sets` is reached through `S()`, an import made when a test runs, never when a
+`poisson_graph.sets` is reached through `S()`, an import made when a test runs, never when a
 module is imported, so a missing module fails the test that needs it and nothing fails at
-collection. Everything of the change record is reached through `poisson_upstream`.
+collection. Everything of the change record is reached through `poisson_graph`.
 
 Among the rules the suite holds the module to: a step carries `late`; an approximate change near
 a precise step of its node is placed by its versions (CS4.53); an approximate change is late
@@ -19,11 +19,11 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 from tests import sets_reference as ref
 
-SETS = "poisson_upstream.sets"
+SETS = "poisson_graph.sets"
 FIXTURES = Path(__file__).parent / "fixtures"
 SURFACE = json.loads((FIXTURES / "sets_surface.json").read_text())
 
@@ -43,7 +43,7 @@ PRICING_CONFIG: Node = ("pricing", "config")
 
 
 def S() -> Any:
-    """`poisson_upstream.sets`, imported when a test asks for it."""
+    """`poisson_graph.sets`, imported when a test asks for it."""
     return importlib.import_module(SETS)
 
 

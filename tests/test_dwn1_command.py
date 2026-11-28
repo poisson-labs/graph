@@ -1,4 +1,4 @@
-"""`poisson-upstream downstream`, the command. DWN1.3, 4, 5, 30, 35 and 48 (the command's half).
+"""`poisson-graph downstream`, the command. DWN1.3, 4, 5, 30, 35 and 48 (the command's half).
 
 The command is run two ways: `run(argv)` in this process, and the console script's dispatcher in
 a fresh interpreter. Both must print the same one line.
@@ -258,9 +258,9 @@ def test_dwn1_48_the_command_makes_its_path_arguments_absolute_against_its_own_c
 
 DEPLOY = (
     "import sys\n"
-    "from poisson_upstream_git import main\n"
+    "from poisson_graph.cli import main\n"
     "code = main()\n"
-    "loaded = sorted(m for m in sys.modules if m.startswith('poisson_upstream_downstream'))\n"
+    "loaded = sorted(m for m in sys.modules if m.startswith('poisson_graph.downstream'))\n"
     "sys.stderr.write('LOADED=' + repr(loaded) + '\\n')\n"
     "sys.exit(code)\n"
 )
@@ -285,7 +285,7 @@ def test_dwn1_35_deploy_keeps_its_exit_code_and_its_words_for_a_wrong_argument_a
     assert done.returncode == 2 and done.stdout == b""
     err = done.stderr.decode()
     assert "LOADED=[]" in err, "`deploy` loaded the downstream package"
-    assert err.replace("LOADED=[]\n", "").strip() == f"poisson-upstream deploy: {words}"
+    assert err.replace("LOADED=[]\n", "").strip() == f"poisson-graph deploy: {words}"
 
 
 def test_dwn1_35_deploy_still_reports_a_deploy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -296,7 +296,7 @@ def test_dwn1_35_deploy_still_reports_a_deploy(tmp_path: Path, monkeypatch: pyte
     assert done.returncode == 0, done.stderr.decode()[-300:]
     out = done.stdout.decode()
     assert out.endswith("\n") and out.count("\n") == 1 and repo.id("two") in out and repo.id("one") in out and "LOADED=[]" in done.stderr.decode()
-    import poisson_upstream as pu
+    import poisson_graph as pu
 
     change = pu.from_json(out[:-1])
     assert change.kind == "code_deploy"
@@ -312,5 +312,5 @@ def test_dwn1_35_a_first_word_that_is_no_subcommand_still_exits_2_with_nothing_o
 def test_dwn1_35_the_dispatcher_imports_this_package_only_when_the_first_word_is_downstream(tmp_path: Path) -> None:
     b.place_setup(b.checkout(tmp_path), "demo")
     done = dispatch("downstream", "pricing", "--here", "cs-agents", cwd=tmp_path)
-    assert done.returncode == 0 and "LOADED=[]" not in done.stderr.decode() and "poisson_upstream_downstream" in done.stderr.decode()
+    assert done.returncode == 0 and "LOADED=[]" not in done.stderr.decode() and "poisson_graph.downstream" in done.stderr.decode()
     assert json.loads(done.stdout.decode())["asked"]["name"] == "pricing"

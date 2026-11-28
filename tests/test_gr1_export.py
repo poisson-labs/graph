@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import map_helpers as mh
 from tests import map_reference as ref
 from tests.map_helpers import M

@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 from tests import own_cases as cases
 from tests import own_helpers as oh
@@ -66,7 +66,7 @@ def info(name: str, kinds: set[str], modes: set[str], precision: str) -> Any:
 
 
 def test_cs2_08_the_branch_source_is_loaded_by_its_import_path_and_says_what_is_documented(tmp_path: Path) -> None:
-    loaded = pu.load_source("poisson_upstream_git:BranchSource", settings={"repos": good(tmp_path)})
+    loaded = pu.load_source("poisson_graph.git:BranchSource", settings={"repos": good(tmp_path)})
     assert loaded.info == info("git", {"code_deploy"}, {"poll"}, "approximate")
     assert loaded.source.describe() == loaded.info and type(loaded.source) is oh.G().BranchSource
 
@@ -75,7 +75,7 @@ def test_cs2_08_the_setup_source_is_loaded_by_its_import_path_and_says_what_is_d
     kinds = {"prompt", "tool_schema", "config", "index", "memory"}
     for settings in ({"repos": good(tmp_path)}, {"repos": good(tmp_path), "hash_key_env": HASH_KEY_ENV},
                      {"repos": good(tmp_path), "hash_key_env": None}):
-        loaded = pu.load_source("poisson_upstream_setup:SetupSource", settings=settings)
+        loaded = pu.load_source("poisson_graph.setup:SetupSource", settings=settings)
         assert loaded.info == info("setup", kinds, {"poll"}, "approximate")
         assert loaded.source.describe() == loaded.info and type(loaded.source) is oh.SU().SetupSource
 
@@ -92,7 +92,7 @@ def test_cs2_08_cs2_10_the_pipeline_source_s_modes_are_exactly_what_its_settings
 ) -> None:
     if settings.get("spool"):
         settings = {**settings, "spool": str(tmp_path / settings["spool"])}
-    loaded = pu.load_source("poisson_upstream_git:PipelineSource", settings={"repos": good(tmp_path), **settings})
+    loaded = pu.load_source("poisson_graph.git:PipelineSource", settings={"repos": good(tmp_path), **settings})
     assert loaded.info == info("pipeline", {"code_deploy"}, modes, "exact")
     assert loaded.source.describe() == loaded.info and type(loaded.source) is oh.G().PipelineSource
 
@@ -353,7 +353,7 @@ def test_cs2_11_no_variable_the_settings_do_not_name_is_read_for_the_secret(monk
     case = cases.plain(tmp_path)
     loaded = oh.pipeline(case.registry, secret_env=SECRET_ENV)
     body = body_of(line(case.ids["c1"], 5))
-    for decoy in ("POISSON_SECRET", "POISSON_UPSTREAM_SECRET", "POISSON_SIGNING_SECRET", "SECRET", "WEBHOOK_SECRET", "secret_env"):
+    for decoy in ("POISSON_SECRET", "POISSON_GRAPH_SECRET", "POISSON_SIGNING_SECRET", "SECRET", "WEBHOOK_SECRET", "secret_env"):
         monkeypatch.setenv(decoy, SECRET)
     got = pu.run_receive(loaded, headers=signed(body), body=body)
     assert got.error is not None and got.changes == (), "the named variable is unset; no other was read in its place"
@@ -365,7 +365,7 @@ def test_cs2_11_the_hash_key_is_read_at_the_moment_of_use_and_only_from_the_vari
     case = cases.declared(tmp_path)
     keyed = oh.setup(case.registry, hash_key_env=HASH_KEY_ENV)  # built with the variable unset
     plain = oh.setup(case.registry)
-    for decoy in ("POISSON_HASH_KEY", "POISSON_UPSTREAM_HASH_KEY", "HASH_KEY", "hash_key_env"):
+    for decoy in ("POISSON_HASH_KEY", "POISSON_GRAPH_HASH_KEY", "HASH_KEY", "hash_key_env"):
         monkeypatch.setenv(decoy, "a-decoy")
     oh.assert_failed(oh.intake(keyed))
     unkeyed = oh.rows(oh.polled(plain))

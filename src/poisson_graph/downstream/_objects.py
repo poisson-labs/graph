@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from poisson_upstream import ChangeError
-from poisson_upstream.map import SystemMap, Walk
+from poisson_graph import ChangeError
+from poisson_graph.map import SystemMap, Walk
 
 DOWNSTREAM_FORMAT: str = "poisson.downstream/1"
 LAYER_FORMAT: str = "poisson.run_layer/1"

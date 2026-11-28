@@ -1,12 +1,12 @@
 """Our own adapter's trace module: versions seen on the spans Trace imports.
 
-- `TraceSource` (`poisson_upstream_otel:TraceSource`): the passive path. Until Trace keeps the
+- `TraceSource` (`poisson_graph.otel:TraceSource`): the passive path. Until Trace keeps the
   facts it reads, every poll is an instrument error.
 - `detect`: the rules, a pure function of a list of `Observation`s, giving a `Detected`: the
   changes, and counts of what was dropped.
 
-Nothing here is imported by `import poisson_upstream`. The module depends on the standard
-library and Poisson Upstream's core only: no network library, no other module of the adapter, no
+Nothing here is imported by `import poisson_graph`. The module depends on the standard
+library and Poisson Graph's core only: no network library, no other module of the adapter, no
 outside program.
 """
 

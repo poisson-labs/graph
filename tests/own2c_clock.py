@@ -155,7 +155,7 @@ def main() -> None:
         },
         "results": [],
     }
-    import poisson_upstream as pu
+    import poisson_graph as pu
 
     loaded = pu.load_source(JOB["spec"], settings=JOB["settings"])
     for since, until in JOB["polls"]:

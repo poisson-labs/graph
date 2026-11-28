@@ -1,4 +1,4 @@
-"""The kit for adapter authors, `poisson_upstream.testing` (CS1.46 and CS1.47).
+"""The kit for adapter authors, `poisson_graph.testing` (CS1.46 and CS1.47).
 
 CS1.48 is in tests/test_cs1_imports.py.
 
@@ -29,7 +29,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import helpers as h
 from tests.outside.sources import windowed
 
@@ -96,7 +96,7 @@ def load_scripted(**changed: Any) -> Any:
         "pins": ((c2().key, after_pin()),),
         "evidences": ((c2().key, judged()),),
     }
-    return pu.load_source("poisson_upstream.testing:ScriptedSource", settings={**script, **changed})
+    return pu.load_source("poisson_graph.testing:ScriptedSource", settings={**script, **changed})
 
 
 def numbers(entries: Any) -> set[str]:

@@ -1,4 +1,4 @@
-"""The GitHub source, `poisson_upstream_git:GitHubSource`.
+"""The GitHub source, `poisson_graph.git:GitHubSource`.
 
 For each registered repo with a `github` key (`owner/name`), it reads the repo's deployments and
 their statuses from GitHub's REST API, with the token in the environment variable `token_env`
@@ -48,7 +48,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urlencode, urlsplit
 
-from poisson_upstream import Change, Pin, Scope, Sighting, SourceInfo
+from poisson_graph import Change, Pin, Scope, Sighting, SourceInfo
 
 from ._branch import commit_pin
 from ._git import HEX, SHORTEST, Clone, Failed, guarded, is_full_id
@@ -65,7 +65,7 @@ INFO = SourceInfo(
 UNKNOWN_SCOPE = Scope(fraction=1.0, random=None)
 PER_PAGE = 100  # GitHub's largest page
 TIMEOUT_S = 30
-USER_AGENT = "poisson-upstream"
+USER_AGENT = "poisson-graph"
 API_VERSION = "2022-11-28"  # the REST API version this source was written against
 KEPT = timedelta(days=90)  # how long GitHub keeps a deployment's statuses
 

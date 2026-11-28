@@ -1,8 +1,8 @@
 """A slow reference for the system map, written in the test tree.
 
-It is the oracle the generated tests compare `poisson_upstream.map` against, and a mechanical
+It is the oracle the generated tests compare `poisson_graph.map` against, and a mechanical
 check of the worked examples under `tests/fixtures/map/`. It builds no object of
-`poisson_upstream.map` and imports nothing of it: a map and a walk are plain dicts in the shape of
+`poisson_graph.map` and imports nothing of it: a map and a walk are plain dicts in the shape of
 the JSON documents (keys in the documents' order), and every other value is a plain dict, list or
 tuple, so a test can lay what the module gives beside it.
 

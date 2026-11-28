@@ -1,4 +1,4 @@
-"""The public surface of `poisson_upstream_downstream`, held as a fixture (DWN1.33), what loads
+"""The public surface of `poisson_graph.downstream`, held as a fixture (DWN1.33), what loads
 with it (DWN1.34), and what it never names (DWN1.36).
 
 `tests/support/dwn1_kit/surface.json` holds the public surface: the 28 public names, the constants with
@@ -18,10 +18,11 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests.support.dwn1_kit import build as b
 from tests.support.dwn1_kit.build import D
 from tests.test_cs1_imports import NETWORK_MODULES
+from tests.test_cs1_imports import top as unit_of
 
 # `subprocess`, which this package may use, loads `select` and `selectors` itself. The built-in
 # sources' network test leaves the two out for the same reason (tests/test_cs2_network.py), and so
@@ -50,7 +51,7 @@ def test_dwn1_33_the_public_names_are_exactly_the_documented_ones() -> None:
 
 
 def test_dwn1_33_no_name_is_added_to_the_core_s_top_level_or_to_the_map_s() -> None:
-    import poisson_upstream.map as sysmap
+    import poisson_graph.map as sysmap
 
     own = set(F["names"]) - {"to_json", "from_json"}
     assert not own & set(pu.__all__) and not own & set(sysmap.__all__)
@@ -127,23 +128,23 @@ def test_dwn1_33_every_error_is_the_documented_one_and_carries_a_reason(name: st
 def test_dwn1_34_importing_the_core_or_the_map_alone_does_not_load_this_package() -> None:
     code = (
         "import sys\n"
-        "import poisson_upstream, poisson_upstream.map\n"
-        "assert not [m for m in sys.modules if m.startswith('poisson_upstream_downstream')], 'loaded by the core'\n"
-        "import poisson_upstream_git\n"
-        "assert not [m for m in sys.modules if m.startswith('poisson_upstream_downstream')], 'loaded by the dispatcher'\n"
+        "import poisson_graph, poisson_graph.map\n"
+        "assert not [m for m in sys.modules if m.startswith('poisson_graph.downstream')], 'loaded by the core'\n"
+        "import poisson_graph.git\n"
+        "assert not [m for m in sys.modules if m.startswith('poisson_graph.downstream')], 'loaded by the dispatcher'\n"
     )
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, timeout=120)
     assert done.returncode == 0, done.stderr.decode()[-600:]
 
 
-def test_dwn1_34_after_importing_it_every_loaded_module_is_the_standard_library_s_or_poisson_upstream_s_and_none_is_a_network_module() -> None:
+def test_dwn1_34_after_importing_it_every_loaded_module_is_the_standard_library_s_or_poisson_graph_s_and_none_is_a_network_module() -> None:
     code = (
         "import sys\n"
         "before = set(sys.modules)\n"
-        "import poisson_upstream_downstream\n"
+        "import poisson_graph.downstream\n"
         "new = sorted(set(sys.modules) - before)\n"
         "std = set(sys.stdlib_module_names)\n"
-        "other = [m for m in new if m.split('.')[0] not in std and not m.split('.')[0].startswith('poisson_upstream')]\n"
+        "other = [m for m in new if m.split('.')[0] not in std and not m.split('.')[0].startswith('poisson_graph')]\n"
         "assert other == [], other\n"
         f"net = [m for m in sys.modules if m in {NETWORK!r}]\n"
         "assert net == [], net\n"
@@ -156,8 +157,8 @@ def test_dwn1_34_after_importing_it_every_loaded_module_is_the_standard_library_
 
 def test_dwn1_34_the_setup_and_otel_packages_are_not_loaded_by_it() -> None:
     code = (
-        "import sys\nimport poisson_upstream_downstream\n"
-        "bad = [m for m in sys.modules if m.split('.')[0] in ('poisson_upstream_setup', 'poisson_upstream_otel')]\n"
+        "import sys\nimport poisson_graph.downstream\n"
+        "bad = [m for m in sys.modules if '.'.join(m.split('.')[:2]) in ('poisson_graph.setup', 'poisson_graph.otel')]\n"
         "assert bad == [], bad\n"
     )
     done = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, timeout=120)
@@ -211,11 +212,11 @@ def test_dwn1_36_the_package_imports_no_partner_no_other_poisson_package_and_rea
         for node in ast.walk(tree):
             tops: list[str] = []
             if isinstance(node, ast.Import):
-                tops = [a.name.split(".")[0] for a in node.names]
+                tops = [unit_of(a.name) for a in node.names]
             elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-                tops = [node.module.split(".")[0]]
+                tops = [unit_of(node.module)]
             for top in tops:
-                assert top in std or top in ("poisson_upstream", "poisson_upstream_git", "poisson_upstream_downstream"), f"{path.name} imports {top}"
+                assert top in std or top in ("poisson_graph", "poisson_graph.git", "poisson_graph.downstream"), f"{path.name} imports {top}"
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
                 for word in ("API_KEY", "TOKEN", "POISSON_", "ANTHROPIC", "OPENAI"):
                     assert word not in node.value, f"{path.name} names {word!r}"

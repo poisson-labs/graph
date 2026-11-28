@@ -4,7 +4,7 @@ It is the oracle for CS4.27 and CS4.39 and for the generated checks of the rules
 apart from the module, from the same rules: among them, an approximate change near a precise step
 of its node is placed by its versions (CS4.53).
 It uses only the change record's public names and the standard library, and it builds no object of
-`poisson_upstream.sets`: it returns plain values that `tests.sets_helpers.summary` also makes from
+`poisson_graph.sets`: it returns plain values that `tests.sets_helpers.summary` also makes from
 a real set, so the two can be compared.
 
 Clarity over speed: every node is worked out from scratch, ties are settled by trying every
@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-import poisson_upstream as pu
+import poisson_graph as pu
 
 PRECISE = ("exact", "minute")
 RANK = {"exact": 0, "minute": 1, "approximate": 2}

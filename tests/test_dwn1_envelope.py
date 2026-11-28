@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests.support.dwn1_kit import build as b
 from tests.support.dwn1_kit import reference as ref
 from tests.support.dwn1_kit.build import D, G
@@ -235,7 +235,7 @@ def test_dwn1_25_a_newer_major_is_cs1_s_newer_format_and_another_schema_is_refus
         head["schema"] = "poisson.downstream/2"
 
     def other(head: dict[str, Any]) -> None:
-        head["schema"] = "poisson.upstream/1"
+        head["schema"] = "poisson.graph/1"
     with pytest.raises(pu.NewerFormat):
         D().from_json(ref.rebuild(text, newer))
     with pytest.raises(b.refusals()):

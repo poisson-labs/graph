@@ -20,9 +20,9 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-import poisson_upstream.map as sysmap
-from poisson_upstream import KINDS
-from poisson_upstream.map import InvalidMap, PathTouch, SystemMap
+import poisson_graph.map as sysmap
+from poisson_graph import KINDS
+from poisson_graph.map import InvalidMap, PathTouch, SystemMap
 
 from ._envelope import tally
 from ._git import Git, NoAnswer

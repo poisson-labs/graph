@@ -18,25 +18,25 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-import poisson_upstream as pu
+import poisson_graph as pu
 from tests import own2_github as gh
 from tests import own2_reference as ref2
 from tests import own_helpers as oh
 from tests import own_reference as ref
 
-OTEL = "poisson_upstream_otel"
+OTEL = "poisson_graph.otel"
 GITHUB = f"{oh.GIT}:GitHubSource"
 TRACE = f"{OTEL}:TraceSource"
 DETECTED = "tests.outside.detected:DetectedSource"
 PROBE = Path(__file__).resolve().parent / "own2_probe.py"
 ID = re.compile(r"^ob-[0-9a-f]{16}$")
-OURS = ("poisson_upstream", "poisson_upstream_git", "poisson_upstream_setup", "poisson_upstream_otel")
+OURS = ("poisson_graph", "poisson_graph.git", "poisson_graph.setup", "poisson_graph.otel")
 
 at = oh.at
 
 
 def OT() -> Any:
-    """`poisson_upstream_otel`, imported when a test asks for it."""
+    """`poisson_graph.otel`, imported when a test asks for it."""
     return importlib.import_module(OTEL)
 
 
