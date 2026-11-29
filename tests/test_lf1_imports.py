@@ -82,6 +82,8 @@ sys.path.insert(0, ROOT)
 from tests import lf1_helpers as h
 good = (h.FIXTURES / "map" / "platform" / "declaration.toml").read_text()
 refused = (h.BAD / "kind-unknown.toml").read_text()
+# one file for each reason a file is refused: not TOML, no name, a scenario id twice, the tables
+others = [b"\xff not toml", "[system]\nlabel = 'x'\n", h.write("solo", {}, ["a", "a"]), 'depends = "x"\n[system]\nname = "solo"\n']
 before = set(sys.modules)
 import poisson_graph.map as sysmap
 answers = [repr(sysmap.check_setup(good)), repr(sysmap.check_setup(refused)), repr(sysmap.core_paths(good, repo=None))]
@@ -90,6 +92,13 @@ try:
     answers.append("loaded")
 except sysmap.InvalidMap as error:
     answers.append(str(error))
+for text in others:
+    answers.append(repr(sysmap.check_setup(text)))
+    try:
+        sysmap.core_paths(text, repo=None)
+        answers.append("loaded")
+    except sysmap.InvalidMap as error:
+        answers.append(str(error))
 after = set(sys.modules)
 print(json.dumps({"new": sorted(after - before), "stdlib": sorted(sys.stdlib_module_names), "answers": answers}))
 """
@@ -103,6 +112,7 @@ def map_probe() -> dict[str, Any]:
 def test_lf1_04_the_map_and_both_calls_load_none_of_the_four_subpackages() -> None:
     seen = map_probe()
     assert seen["answers"][0] == "()" and seen["answers"][3] != "loaded"
+    assert len(seen["answers"]) == 12 and "loaded" not in seen["answers"][4:] and "()" not in seen["answers"][4:]
     assert [n for n in seen["new"] if under(n, FOUR)] == []
 
 
