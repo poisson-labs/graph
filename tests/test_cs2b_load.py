@@ -327,7 +327,7 @@ def test_cs2_44_neither_source_judges_and_no_change_carries_evidence(tmp_path: P
 
 DOCUMENTED_NAMES = {
     "poisson_graph.git": ["BranchSource", "GitHubSource", "PipelineSource", "SIGNATURE_HEADER", "main", "sign"],
-    "poisson_graph.setup": ["SetupSource"],
+    "poisson_graph.setup": ["SetupSource", "hash_files"],
     "poisson_graph.otel": ["Detected", "Observation", "TraceSource", "detect"],
 }
 
