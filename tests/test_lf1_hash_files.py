@@ -139,6 +139,10 @@ def test_lf1_21_the_setup_source_s_version_of_a_hash_node_is_hash_files_of_its_d
     n = node(tuple(declared))
     held = [(path, at.get(path)) for path in n.files]
     assert private().version(n, at, key) == hash_files(held, key)
+    if any(path not in at for path in declared):
+        assert private().version(n, at, key) == "absent"
+    else:
+        assert private().version(n, at, key) == reference(held, key)
 
 
 @pytest.mark.parametrize("key", [None, b"k"])
@@ -147,6 +151,9 @@ def test_lf1_21_the_setup_source_and_hash_files_agree_on_fixed_sets(key: bytes |
     for declared in (("a.txt",), ("b.txt", "a.txt"), ("a.txt", "a.txt"), ("a.txt", "gone.txt"), ("gone.txt",), ("c.txt",), ("crlf.txt", "a.txt")):
         n = node(declared)
         assert private().version(n, at, key) == hash_files([(p, at.get(p)) for p in declared], key)
+        assert private().version(n, at, key) == reference([(p, at.get(p)) for p in declared], key)
+    assert private().version(node(("a.txt", "gone.txt")), at, key) == "absent"
+    assert private().version(node(("gone.txt", "a.txt")), at, key) == "absent"
 
 
 # --- LF1.22 (demo-stack's file sets at 0e74396, copied as data) ------------------------------------
