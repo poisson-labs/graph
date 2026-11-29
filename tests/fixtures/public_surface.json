@@ -5,7 +5,7 @@
     "CHANGE_SOURCE_INTERFACE_VERSION", "CHANGE_FORMAT", "KINDS", "PRECISIONS", "SIDES", "PIN_KINDS",
     "Change", "Sighting", "Scope", "Evidence", "Pin", "ChangeSource", "SourceInfo", "Intake",
     "Refused", "Joined", "Conflict", "LoadedSource", "load_source", "run_poll", "run_receive",
-    "run_pin", "run_evidence", "join", "to_json", "from_json", "public", "ChangeError",
+    "run_pin", "run_evidence", "join", "to_json", "from_json", "public", "is_identifier", "ChangeError",
     "InvalidChange", "InstrumentError", "Rejected", "UnknownSource", "NewerFormat"
   ],
   "testing_names": ["ScriptedSource", "check_source", "Report", "Failure"],
@@ -49,7 +49,8 @@
     "join": {"positional": ["changes"], "keyword_only": []},
     "to_json": {"positional": ["change"], "keyword_only": []},
     "from_json": {"positional": ["text"], "keyword_only": []},
-    "public": {"positional": ["change"], "keyword_only": []}
+    "public": {"positional": ["change"], "keyword_only": []},
+    "is_identifier": {"positional": ["value"], "keyword_only": []}
   },
   "testing_signatures": {
     "ScriptedSource": {
