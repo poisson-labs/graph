@@ -1,7 +1,9 @@
 """Poisson Graph: what changed under your agent, from every change source.
 
 One frozen change record, the interface a change source implements, how a source is found by
-its import path, how reports of the same change become one record, and the JSON form. The kit an
+its import path, how reports of the same change become one record, and the JSON form.
+`is_identifier` is the rule every name in a record follows, so a caller can check a name before
+building one. The kit an
 adapter author runs against their own source is `poisson_graph.testing`; it is not imported
 here.
 
@@ -31,6 +33,7 @@ from ._record import (
     Scope,
     Sighting,
     UnknownSource,
+    is_identifier,
 )
 from ._source import (
     ChangeSource,
@@ -71,6 +74,7 @@ __all__ = [
     "SourceInfo",
     "UnknownSource",
     "from_json",
+    "is_identifier",
     "join",
     "load_source",
     "public",
