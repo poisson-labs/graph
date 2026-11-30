@@ -8,10 +8,13 @@ an identifier where the declaration says the file holds an id (`read = "id"`).
 
 It is loaded by `poisson_graph.load_source` from its import path. Nothing here is imported by
 `import poisson_graph`.
+
+`hash_files` gives the version the source reports for a node read by hash, from the bytes of its
+declared files at one commit, so a person or a tool can work out the same version.
 """
 
 from __future__ import annotations
 
-from ._setup import SetupSource
+from ._setup import SetupSource, hash_files
 
-__all__ = ["SetupSource"]
+__all__ = ["SetupSource", "hash_files"]

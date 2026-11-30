@@ -14,7 +14,6 @@ It answers a question and writes nothing anywhere.
 from __future__ import annotations
 
 import os
-import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -22,6 +21,7 @@ from typing import Any
 
 import poisson_graph.map as sysmap
 from poisson_graph import KINDS
+from poisson_graph._map_file import UnreadSetup, parse_setup, toml_of
 from poisson_graph.map import InvalidMap, PathTouch, SystemMap
 
 from ._envelope import tally
@@ -299,23 +299,14 @@ class _Declaration:
 
 
 def _parse_setup(data: bytes) -> _Declaration:
+    """The map's one parse of a setup file; its two refusals of the file itself are this
+    package's `SetupError`s, and a `[depends]` or `[[scenarios]]` of the wrong shape is the map's
+    `InvalidMap`."""
     try:
-        parsed = tomllib.loads(data.decode("utf-8"))
-    except (UnicodeDecodeError, tomllib.TOMLDecodeError):
-        raise SetupError("not_toml", "the setup file is not TOML") from None
-    system = parsed.get("system")
-    name = system.get("name") if isinstance(system, dict) else None
-    if not isinstance(name, str) or not name:
-        raise SetupError("no_system_name", "the setup file has no [system] name")
-    depends = parsed.get("depends", {})
-    if not isinstance(depends, dict):
-        raise InvalidMap("[depends] is not a table of tables")
-    listed = parsed.get("scenarios", [])
-    if not isinstance(listed, list) or not all(isinstance(entry, dict) for entry in listed):
-        raise InvalidMap("[[scenarios]] is not a list of tables")
-    return _Declaration(
-        system=name, depends=depends, scenarios=tuple(entry.get("id") for entry in listed)
-    )
+        parsed = parse_setup(data)
+    except UnreadSetup as error:
+        raise SetupError(error.reason, str(error)) from None
+    return _Declaration(system=parsed.system, depends=parsed.depends, scenarios=parsed.scenarios)
 
 
 def _read_setup(path: str) -> _Declaration:
@@ -332,9 +323,8 @@ def _depends_or_none(data: bytes | None) -> Mapping[str, Any] | None:
     hold the file. `None` when they cannot be read, which no declaration equals."""
     if data is None:
         return {}
-    try:
-        parsed = tomllib.loads(data.decode("utf-8"))
-    except (UnicodeDecodeError, tomllib.TOMLDecodeError):
+    parsed = toml_of(data)
+    if parsed is None:
         return None
     depends = parsed.get("depends", {})
     return depends if isinstance(depends, dict) else None

@@ -122,6 +122,48 @@ def hashed(files: Sequence[tuple[str, bytes]], key: bytes | None) -> str:
     return _named(_digest(joined, key), key)
 
 
+def hash_files(files: Sequence[tuple[str, bytes | None]], *, key: bytes | None) -> str:
+    """The version of a node read by hash, from its declared files at one commit.
+
+    `files` is a list or a tuple of `(path, data)` pairs, one per declared file: `data` is the
+    file's bytes exactly as git stores them at the commit, or `None` when the file is not there.
+    Any file that is not there gives `"absent"`. Otherwise, one file gives `sha256:` and the hex
+    SHA-256 of its bytes (its path is not hashed); several give the SHA-256 of, for each pair in
+    sorted order, the path's UTF-8 bytes, a zero byte and that file's 32-byte digest. A path given
+    twice is hashed twice. With a `key`, HMAC-SHA256 under that key is used throughout and the
+    prefix is `hmac-sha256:`.
+
+    It reads nothing: the caller reads the files and, for a key, the variable that holds it.
+    Raises `TypeError` for `files` that are not a list or a tuple of `(text, bytes or None)`
+    pairs, or a `key` that is neither bytes nor None; `ValueError` for no pair, an empty key, or
+    a path that cannot be written as UTF-8.
+    """
+    if not isinstance(files, (list, tuple)):
+        raise TypeError("files is not a list or a tuple of (path, data) pairs")
+    for entry in files:
+        if (
+            not isinstance(entry, tuple)
+            or len(entry) != 2
+            or not isinstance(entry[0], str)
+            or not (entry[1] is None or isinstance(entry[1], bytes))
+        ):
+            raise TypeError("an entry of files is not a tuple of a path and bytes or None")
+    if key is not None and not isinstance(key, bytes):
+        raise TypeError("key is neither bytes nor None")
+    if not files:
+        raise ValueError("files holds no pair: a declared node names at least one file")
+    if key is not None and not key:
+        raise ValueError("key is empty")
+    for path, _ in files:
+        path.encode("utf-8")
+    present: list[tuple[str, bytes]] = []
+    for path, data in files:
+        if data is None:
+            return ABSENT
+        present.append((path, data))
+    return hashed(present, key)
+
+
 def _not_an_id() -> Failed:
     return Failed("a declared id is neither text nor a whole number, or its file does not parse")
 
@@ -152,7 +194,7 @@ def version(node: Node, files: Mapping[str, bytes], key: bytes | None) -> str:
     if any(path not in files for path in node.files):
         return ABSENT
     if node.read == "hash":
-        return hashed([(path, files[path]) for path in node.files], key)
+        return hash_files([(path, files.get(path)) for path in node.files], key=key)
     text = ""
     broken = False
     try:

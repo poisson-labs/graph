@@ -126,10 +126,34 @@ def _place(index: int) -> str:
     return _PLACES[index] if index < len(_PLACES) else f"{index + 1}th"
 
 
+_NAMED = "_setup_named"
+
+
+def marked(
+    error: InvalidMap, *, part: str, table: object = None, key: object = None
+) -> InvalidMap:
+    """The refusal with the part of the setup file it is about (`depends` or `scenarios`) and the
+    table and key it names, each kept only when it meets the name rule, as its sentence shows
+    it."""
+    setattr(
+        error,
+        _NAMED,
+        (part, table if is_plain(table) else None, key if is_plain(key) else None),
+    )
+    return error
+
+
+def named_in(error: InvalidMap) -> tuple[str, str | None, str | None]:
+    """The part, table and key a refusal is about; `depends` with neither when none was given."""
+    found: tuple[str, str | None, str | None] = getattr(error, _NAMED, ("depends", None, None))
+    return found
+
+
 class _Refuse:
     """Builds refusals for one table."""
 
     def __init__(self, table: object) -> None:
+        self.table = table
         self.label = (
             f"[depends.{table}]"
             if is_plain(table)
@@ -138,9 +162,11 @@ class _Refuse:
 
     def __call__(self, key: object, what: str) -> InvalidMap:
         if key is None:
-            return InvalidMap(f"{self.label}: {what}")
+            return marked(InvalidMap(f"{self.label}: {what}"), part="depends", table=self.table)
         shown = str(key) if is_plain(key) else "a key that does not meet the name rule"
-        return InvalidMap(f"{self.label}, {shown}: {what}")
+        return marked(
+            InvalidMap(f"{self.label}, {shown}: {what}"), part="depends", table=self.table, key=key
+        )
 
 
 def _shown(word: object) -> str:
@@ -428,9 +454,9 @@ def from_setup(
     granted_repos = set(granted)
     scenario_ids = list(scenarios)
     if not all(isinstance(s, str) and s for s in scenario_ids):
-        raise InvalidMap("a scenario id is not a non-empty text")
+        raise marked(InvalidMap("a scenario id is not a non-empty text"), part="scenarios")
     if len(set(scenario_ids)) != len(scenario_ids):
-        raise InvalidMap("a scenario id is listed twice")
+        raise marked(InvalidMap("a scenario id is listed twice"), part="scenarios")
 
     for name in depends:
         if not isinstance(name, str):
@@ -710,7 +736,11 @@ def from_setup(
     for scenario in scenario_ids:
         nodes.append(_bare("scenario", name_of(scenario), code=False))
     if len({node.id for node in nodes}) != len(nodes):
-        raise InvalidMap("two scenario ids, or two tool names, give one node")
+        scenario_names = {name_of(scenario) for scenario in scenario_ids}
+        raise marked(
+            InvalidMap("two scenario ids, or two tool names, give one node"),
+            part="scenarios" if len(scenario_names) != len(scenario_ids) else "depends",
+        )
     return SystemMap(
         form="full",
         full_id=None,
