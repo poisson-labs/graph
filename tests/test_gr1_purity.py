@@ -4,7 +4,7 @@ GR1.2 runs in a fresh interpreter in which `datetime` is the standard library's 
 implementation (the C one, `_datetime`, is kept out before anything imports it), because a method of
 the C type cannot be patched: there `datetime.datetime.now`, `utcnow` and `today` and
 `datetime.date.today` are made to raise, as are `time.time` and its kin, `os.environ`, `os.getenv`,
-`socket.socket` and `open`. Every one of the 21 public functions is run on the same inputs before and
+`socket.socket` and `open`. Every one of the 23 public functions is run on the same inputs before and
 after, and the answers must be the same. The inputs are read from the fixtures before anything is
 patched. The same rule is also read from the module's source, as the change sets' purity test reads
 theirs: that test already scans every `_*.py` of the package that is not the core's, so the map's
@@ -62,6 +62,7 @@ CHANGED_AT = {"service:rates": mh.at("2026-11-12T12:30:00Z")}
 CHANGES = [sh.ch("r0", "r1", 5, node=("rates", "code_deploy"), id="mv-1"), sh.ch("c0", "c1", 6, node=("common", "code_deploy"), id="mv-1")]
 TOUCHES = [mh.touch_obj({"repo": "platform", "paths": ["libs/common/money.py", "Makefile"], "renamed_from": ["services/rates/old.py"], "whole": False})]
 AT = mh.at("2026-11-12T11:00:00Z")
+SETUP_TEXT = (mh.FIX / "platform" / "declaration.toml").read_text()
 called = []
 
 
@@ -72,6 +73,8 @@ def everything():
         out.append(repr(value) if not isinstance(value, str) else value)
         return value
     m = did("from_setup", mod.from_setup(**SETUP))
+    did("check_setup", mod.check_setup(SETUP_TEXT))
+    did("core_paths", mod.core_paths(SETUP_TEXT, repo=None))
     m = did("merge", mod.merge(m, edges=SEEN, nodes=FX))
     m = did("edges_from_spans", mod.edges_from_spans(m, spans=SPANS, origin="trace", source="trace"))
     reaches = [did("run_reach", mod.run_reach(m, **r)) for r in RUNS[:5]] + [mod.run_reach(m, **r) for r in RUNS[5:]]
@@ -152,10 +155,10 @@ def test_gr1_02_no_function_reads_a_clock_a_file_a_socket_or_the_environment() -
     )
     assert done.returncode == 0, done.stderr[-3000:]
     seen = json.loads(done.stdout)
-    assert seen["ran"] == FUNCTIONS and len(FUNCTIONS) == 21, seen["ran"]     # every public function was run
+    assert seen["ran"] == FUNCTIONS and len(FUNCTIONS) == 23, seen["ran"]     # every public function was run
     assert seen["touched"] == [], seen
     assert seen["error"] is None, seen
-    assert seen["same"] is True and seen["outputs"] >= 21
+    assert seen["same"] is True and seen["outputs"] >= 23
 
 
 # --- the same rule, read from the module's source ---------------------------------------------------

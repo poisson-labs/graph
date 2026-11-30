@@ -1,8 +1,8 @@
 """The public surface of `poisson_graph.map`, held as a fixture (GR1.81), and what every public
 object is (GR1.10).
 
-`tests/fixtures/map_surface.json` lists that surface: the 18 constants with their values, the
-26 classes with their fields and derived fields, the 21 functions with their parameters, and the
+`tests/fixtures/map_surface.json` lists that surface: the 19 constants with their values, the
+28 classes with their fields and derived fields, the 23 functions with their parameters, and the
 keys of the JSON documents in their order. A name or a field removed or renamed
 fails here; one added passes only when the fixture is changed in the same commit.
 """
@@ -26,8 +26,8 @@ T = "2026-11-12T11:00:00Z"
 
 
 def test_gr1_81_the_fixture_is_the_documented_list() -> None:
-    assert len(F["names"]) == len(set(F["names"])) == 67
-    assert len(F["constants"]) == 18 and len(F["fields"]) == 26 and len(F["signatures"]) == 21
+    assert len(F["names"]) == len(set(F["names"])) == 72
+    assert len(F["constants"]) == 19 and len(F["fields"]) == 28 and len(F["signatures"]) == 23
     assert F["fields"]["PinNode"] == ["service", "kind", "how", "units"]
     assert F["signatures"]["walk"] == ["m", "door", "changed", "min_runs", "core_changed_at", "change_set", "unmatched_paths", "declaration_changed"]
     assert len(F["constants"]["UNKNOWN_REASONS"]) == 8 and len(F["fields"]["Counts"]) == 10
@@ -87,6 +87,8 @@ def instance(name: str) -> Any:
         "CoreReach": lambda: w.core[0], "Pending": lambda: pending.pending[0], "PerChange": lambda: w.scenarios[0].per_change[0],
         "Outcome": lambda: w.scenarios[0], "NotOnMap": lambda: w.not_on_map[0], "Walk": lambda: w,
         "Versioned": lambda: mod.versioned(m)[0], "PinNode": lambda: mod.pin_nodes(m, measured=[])[0], "Watched": lambda: mod.watched_paths(m)[0],
+        "SetupProblem": lambda: mod.check_setup((mh.FIX / "bad" / "kind-unknown.toml").read_text())[0],
+        "CorePaths": lambda: mod.core_paths((mh.FIX / "platform" / "declaration.toml").read_text(), repo=None),
     }
     return made[name]()
 

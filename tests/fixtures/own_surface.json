@@ -2,7 +2,7 @@
   "about": "The public surface of the built-in sources (CS2.45), and what each source says it is (CS2.8). poisson_graph.otel's names are held under their own key, 'otel_names'.",
   "names": {
     "poisson_graph.git": ["BranchSource", "GitHubSource", "PipelineSource", "SIGNATURE_HEADER", "main", "sign"],
-    "poisson_graph.setup": ["SetupSource"]
+    "poisson_graph.setup": ["SetupSource", "hash_files"]
   },
   "otel_names": {
     "poisson_graph.otel": ["Detected", "Observation", "TraceSource", "detect"]

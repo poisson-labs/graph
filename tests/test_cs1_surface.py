@@ -25,8 +25,8 @@ VERDICT_WORDS = ("verdict", "rate", "p_value", "pvalue", "caused", "cause", "bla
 
 
 def test_cs1_41_the_fixture_is_the_documented_list() -> None:
-    assert len(S["names"]) == 33
-    assert len(set(S["names"])) == 33
+    assert len(S["names"]) == 34
+    assert len(set(S["names"])) == 34
     assert len(S["testing_names"]) == 4
     assert len(S["kinds"]) == 8
     assert sorted(S["fields"]) == sorted(

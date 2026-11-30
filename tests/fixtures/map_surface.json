@@ -99,6 +99,12 @@
    "changed",
    "downstream",
    "uses"
+  ],
+  "SETUP_REASONS": [
+   "depends",
+   "no_system_name",
+   "not_toml",
+   "scenarios"
   ]
  },
  "fields": {
@@ -319,6 +325,17 @@
    "paths",
    "whole",
    "deploys"
+  ],
+  "SetupProblem": [
+   "reason",
+   "table",
+   "key",
+   "sentence"
+  ],
+  "CorePaths": [
+   "repo",
+   "paths",
+   "whole"
   ]
  },
  "derived": {
@@ -429,6 +446,13 @@
   "receipt": [
    "w",
    "m"
+  ],
+  "check_setup": [
+   "text"
+  ],
+  "core_paths": [
+   "text",
+   "repo"
   ]
  },
  "all_keyword": [
@@ -653,6 +677,7 @@
   "STATUSES",
   "NOT_ON_MAP",
   "CORE_HOW",
+  "SETUP_REASONS",
   "Citation",
   "Version",
   "Node",
@@ -679,6 +704,8 @@
   "Versioned",
   "PinNode",
   "Watched",
+  "SetupProblem",
+  "CorePaths",
   "from_setup",
   "edges_from_spans",
   "merge",
@@ -700,6 +727,8 @@
   "public_map",
   "public_walk",
   "receipt",
+  "check_setup",
+  "core_paths",
   "MapError",
   "InvalidMap"
  ]
