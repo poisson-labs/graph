@@ -17,6 +17,7 @@ as `import poisson_graph.map as sysmap`.
 from __future__ import annotations
 
 from ._map_evidence import edges_from_spans, layer, mark_stale, merge, run_reach
+from ._map_file import SETUP_REASONS, CorePaths, SetupProblem, check_setup, core_paths
 from ._map_json import from_json, to_json
 from ._map_lists import missing, pin_nodes, versioned, watched_paths
 from ._map_objects import (
@@ -86,6 +87,7 @@ __all__ = [
     "OUTCOMES",
     "RECEIPT_FORMAT",
     "RELATIONS",
+    "SETUP_REASONS",
     "SHARED_FORMS",
     "STATUSES",
     "UNKNOWN_REASONS",
@@ -93,6 +95,7 @@ __all__ = [
     "Changed",
     "ChangedNode",
     "Citation",
+    "CorePaths",
     "CoreReach",
     "Counts",
     "Downstream",
@@ -111,6 +114,7 @@ __all__ = [
     "Reach",
     "Row",
     "RunReach",
+    "SetupProblem",
     "SpanFacts",
     "SystemMap",
     "Version",
@@ -122,6 +126,8 @@ __all__ = [
     "changed_from_node",
     "changed_from_paths",
     "check_pair",
+    "check_setup",
+    "core_paths",
     "edges_from_spans",
     "from_json",
     "from_setup",
