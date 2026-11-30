@@ -44,6 +44,17 @@ The first release.
   is worked out from `poisson.toml` and your recorded runs, runs nothing, and opens no network
   connection. The working-tree and pull-request questions need a full clone; a partial clone
   needs git 2.44 or newer and is refused on older git.
+- **`poisson_graph.is_identifier`**: the identifier rule every change record follows (1 to 200
+  printable ASCII characters, no space), so a caller can check a name before building a record.
+- **`poisson_graph.map.check_setup`**: checks a setup file as Graph reads it (`[system] name`,
+  the `[depends]` tables and the scenario ids) and returns Graph's own reason it would refuse the
+  file, or nothing.
+- **`poisson_graph.map.core_paths`**: the paths in one repo whose change reaches every scenario,
+  because they hold the agent's own code or code every run depends on, so a tool can tell when
+  runs were made on older core code.
+- **`poisson_graph.setup.hash_files`**: the version the setup source gives a declared node from
+  its files at one commit (their SHA-256, or HMAC-SHA256 under a key, or `absent` when a file is
+  missing), so a person or a tool can work out the same version.
 
 Python 3.11, 3.12 and 3.13, tested on macOS and Linux. The git sources and the downstream
 questions that read git need git 2.24 or newer.
