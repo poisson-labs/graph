@@ -264,10 +264,13 @@ def run(argv: Sequence[str]) -> int:
     """The `downstream` subcommand: the words after `downstream`. Prints the envelope as one
     line and returns the exit code: 0 answered; 1 a node ask whose name matches no node, with
     the envelope still printed; 2 the arguments are wrong; 3 the setup file or the declaration
-    was refused; 4 git could not answer; 5 the run layer was refused."""
+    was refused; 4 git could not answer; 5 the run layer was refused. A `-h` or `--help`
+    anywhere among the words prints the usage on standard output and returns 0."""
+    if any(word in ("-h", "--help") for word in argv):
+        sys.stdout.write(USAGE + "\n")
+        sys.stdout.flush()
+        return ANSWERED
     try:
-        if any(word in ("-h", "--help") for word in argv):
-            raise _Wrong(USAGE)
         call = _call(argv)
         answer = downstream(**call)
     except _Wrong as wrong:

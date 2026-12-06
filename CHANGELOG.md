@@ -4,6 +4,28 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- **Help is the same for the command and both subcommands.** `poisson-graph --help`,
+  `poisson-graph downstream --help` and `poisson-graph deploy --help` (and `-h` for each) print
+  the usage on standard output, write nothing to standard error and exit 0. Before, the top-level
+  help and `downstream --help` printed to standard error and exited 2, and `deploy --help` ended
+  the process from inside `poisson_graph.cli.main`. The top-level usage names `deploy`,
+  `downstream` and `--version`.
+- **The README states the command as it ships**: one command, `poisson-graph`, with its two
+  subcommands, `deploy` and `downstream`, and `--version`.
+- Exit codes and the formats of the `/1` documents are unchanged in this release.
+
+### Added
+
+- **`poisson_graph.cli.main` is public.** It is the entry point the `poisson-graph` script runs,
+  and the module's one public name: `main(argv=None)` takes the words after the command and
+  returns the exit code. The README's "What is in it" table lists it.
+- **Python 3.14.** The package is tested on and declares Python 3.11 to 3.14. `requires-python`
+  stays `>=3.11`, with no upper bound.
+
 ## 0.1.0 — 2026-12-02
 
 The first release.
