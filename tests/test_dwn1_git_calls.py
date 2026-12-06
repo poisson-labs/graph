@@ -459,7 +459,7 @@ def test_dwn1_02_with_every_blocked_network_module_absent_every_ask_works(world:
         assert plain.returncode == 0 and blocked.returncode == 0, blocked.stderr.decode()[-300:]
         assert blocked.stdout == plain.stdout == guarded.stdout and plain.stdout.count(b"\n") == 1
     assert not (tmp_path / "socket.log").exists()
-    probe = b.offline_command("--help", cwd=tmp_path, names=("json",), env=env)
+    probe = b.offline_command("trio", "--setup", app.root / "poisson.toml", "--here", "app", cwd=tmp_path, names=("json",), env=env)
     assert probe.returncode != 0 and b"no network module in this test" in probe.stderr, "the block does stop an import"
 
 

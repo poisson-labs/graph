@@ -49,11 +49,20 @@ class _Stop(Exception):
         self.code = code
 
 
+class _Helped(Exception):
+    """`--help` printed the usage; the command ends with 0 and says nothing more."""
+
+
 class _Parser(argparse.ArgumentParser):
-    """argparse, made to say nothing of what it was given: its own messages repeat values."""
+    """argparse, made to say nothing of what it was given (its own messages repeat values) and
+    never to end the process: `--help` returns through `main` like every other outcome."""
 
     def error(self, message: str) -> NoReturn:
         raise _Stop(WRONG, "the arguments are not right; see --help")
+
+    def exit(self, status: int = 0, message: str | None = None) -> NoReturn:
+        # argparse calls this only after printing the help, since `error` is overridden.
+        raise _Helped
 
 
 def _parser() -> _Parser:
@@ -323,6 +332,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return WRONG
     try:
         return _deploy(args[1:])
+    except _Helped:
+        return OK
     except _Stop as stop:
         _say(str(stop))
         return stop.code

@@ -26,7 +26,7 @@ those changes and of what each one reaches:
   it: the GitHub source, a registered repo's `fetch` remote, and `deploy --to`. It runs no agent,
   no scenario and no model.
 - It reports that something changed and what that can reach. It never says what a change caused.
-- Python 3.11 to 3.13. The parts that read git need git 2.24 or newer. Tested on macOS and
+- Python 3.11 to 3.14. The parts that read git need git 2.24 or newer. Tested on macOS and
   Linux. MIT licensed.
 
 ## A first run
@@ -129,6 +129,7 @@ under [What is downstream of a change](#what-is-downstream-of-a-change) below.
 | `poisson_graph.map` | the system map: what the agent depends on, read from the `[depends]` tables of a setup file and from recorded evidence (`from_setup`, `edges_from_spans`, `merge`), and `walk`, which goes from a change to the nodes and scenarios it can reach. The downstream command is built on it |
 | `poisson_graph.downstream`, and `poisson-graph downstream` | what one change can reach: a node, files, the working tree or a pull request, answered from `poisson.toml` and your recorded runs as one JSON document, below |
 | `poisson-graph --version` | prints `poisson-graph` and the installed version on one line, as `poisson-graph 0.1.0` |
+| `poisson_graph.cli:main` | the entry point the `poisson-graph` script runs: `main(argv)` takes the words after the command (`sys.argv[1:]` when `argv` is `None`) and returns the exit code |
 
 Three things worth knowing before you use it:
 
@@ -528,7 +529,8 @@ rolled back and is not tested, because it ended where it was measured.
 ## Built-in sources
 
 Five sources ship in this same distribution, in three subpackages beside the
-core (`import poisson_graph` imports none of them), and one command. The git and setup
+core (`import poisson_graph` imports none of them), and one command, `poisson-graph`, with two
+subcommands, `deploy` and `downstream`, and the `--version` option. The git and setup
 modules need the `git` program, 2.24 or later, and nothing else; the trace module needs nothing
 but Python.
 
