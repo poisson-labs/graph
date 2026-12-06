@@ -6,6 +6,10 @@ records, `poisson-graph 0.1.0`, and exits 0. Every other first word is handed to
 `poisson_graph.git.main`, whose subcommands are `deploy` and `downstream`; it loads the
 downstream package only when the first word is `downstream`.
 
+Ctrl-C while the command runs ends it with exit 130 and one line on standard error,
+`poisson-graph: interrupted`, with no traceback and nothing more on standard output.
+`python -m poisson_graph` runs the same `main`.
+
 `import poisson_graph` does not import this module, and this module imports the standard library
 only: the subcommands' packages are loaded by name when the command runs.
 """
@@ -19,6 +23,7 @@ from collections.abc import Sequence as _Sequence
 __all__ = ["main"]
 
 _DISTRIBUTION = "poisson-graph"
+_INTERRUPTED = 130
 _USAGE = """\
 usage: poisson-graph [-h] [--version] {deploy,downstream} ...
 
@@ -37,8 +42,19 @@ poisson-graph deploy --help and poisson-graph downstream --help print each subco
 
 
 def main(argv: _Sequence[str] | None = None) -> int:
-    """The `poisson-graph` command. Returns the exit code."""
-    args = list(_sys.argv[1:] if argv is None else argv)
+    """The `poisson-graph` command. Returns the exit code: 130 when it is interrupted."""
+    try:
+        return _run(list(_sys.argv[1:] if argv is None else argv))
+    except KeyboardInterrupt:
+        try:
+            _sys.stderr.write("poisson-graph: interrupted\n")
+            _sys.stderr.flush()
+        except (OSError, ValueError):
+            pass
+        return _INTERRUPTED
+
+
+def _run(args: list[str]) -> int:
     if args[:1] in (["--help"], ["-h"]):
         _sys.stdout.write(_USAGE)
         return 0

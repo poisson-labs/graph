@@ -141,6 +141,35 @@ Three things worth knowing before you use it:
 - **Findings stay on your side.** A source's own findings (`Evidence.detail`) are kept verbatim
   and are dropped by `public(change)`. Only the source's one word for the change leaves.
 
+### Documents and refusals
+
+Every JSON document Graph prints or writes names its format in its `schema` key:
+
+| document | what it holds | written by |
+|---|---|---|
+| `poisson.change/1` | one change | `to_json`, and the report line of `poisson-graph deploy` |
+| `poisson.change_set/1` | one change set | `poisson_graph.sets.to_json` |
+| `poisson.system_map/1` | the system map | `poisson_graph.map.to_json` |
+| `poisson.walk/1` | one walk from changes to the nodes and scenarios they can reach | `poisson_graph.map.to_json` |
+| `poisson.walk_receipt/1` | a walk's receipt: ids, change keys and counts, and no name of any kind | `poisson_graph.map.receipt` |
+| `poisson.downstream/1` | what one change can reach | `poisson_graph.downstream.to_json`, and `poisson-graph downstream` |
+| `poisson.run_layer/1` | your recorded runs | `poisson_graph.downstream.write_layer` |
+
+- **Within a major, a document only gains keys.** Within a major, only new optional keys are
+  added; anything else (a key removed, renamed or given another meaning) is a new major, such as
+  `/2`. Readers ignore keys they do not know, at every level. Graph's own readers (each
+  `from_json`, and `read_layer`) already do.
+
+`poisson_graph.downstream` refuses with one of three classes, each a `DownstreamError` that
+carries a `reason` word from a closed list and one plain line. Match on the class and the reason,
+not on the line's words:
+
+| refusal | reasons |
+|---|---|
+| `SetupError` | the setup file: `not_found`, `not_toml`, `no_system_name`, `not_at_head` |
+| `RepoError` | git could not answer: `repo_unknown`, `not_a_checkout`, `no_git`, `git_failed`, `rev_unknown`, `base_unknown`, `no_merge_base`, `partial_clone` |
+| `LayerError` | the run layer: `not_found`, `damaged`, `other_system`, `other_environment`, `too_many_runs`, `folder_not_own` |
+
 ## For adapter authors
 
 An adapter is a class, in your own module, that turns one upstream (a deploy service, a flag
