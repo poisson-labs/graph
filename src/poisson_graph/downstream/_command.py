@@ -46,6 +46,7 @@ LAYER_PLACE = (".poisson", "upstream", "layer.json")
 DEFAULT_ENVIRONMENT = "local"
 DEFAULT_AS_OF = datetime(1970, 1, 1, tzinfo=UTC)
 DEFAULT_MIN_RUNS = 30
+_NONE_FOUND = "no setup file was found in the current folder or above it in the checkout"
 
 #: Options that take one value, and whether each may be given more than once.
 _VALUED = {
@@ -144,10 +145,10 @@ def _absolute(path: str, option: str) -> str:
     return os.path.abspath(path)
 
 
-def _find_setup() -> str:
+def _find_setup() -> str | None:
     """`poisson.toml` in the current folder, or the nearest one above it up to the checkout's
-    root. A setup file above the checkout's root is never taken; in no checkout, only the
-    current folder is looked in."""
+    root, or `None` when there is none. A setup file above the checkout's root is never taken;
+    in no checkout, only the current folder is looked in."""
     here = os.getcwd()
     folders = [here]
     at = here
@@ -162,12 +163,13 @@ def _find_setup() -> str:
         candidate = os.path.join(folder, SETUP_NAME)
         if os.path.isfile(candidate):
             return candidate
-    return os.path.join(here, SETUP_NAME)
+    return None
 
 
-def _call(argv: Sequence[str]) -> dict[str, Any]:
-    """The command line as `downstream`'s arguments. The command supplies the defaults; the
-    function has none."""
+def _call(argv: Sequence[str]) -> tuple[dict[str, Any], bool]:
+    """The command line as `downstream`'s arguments, and whether no `--setup` was given and none
+    was found where the command looks. The command supplies the defaults; the function has
+    none."""
     words, values, flags = _split(argv)
 
     def one(name: str) -> str | None:
@@ -243,9 +245,12 @@ def _call(argv: Sequence[str]) -> dict[str, Any]:
             environment=one("--environment"),
             as_of=None if as_of is None else _moment(as_of, "--as-of"),
         )
-        return call
+        return call, False
     given_setup = one("--setup")
-    setup = _find_setup() if given_setup is None else _absolute(given_setup, "--setup")
+    found = _find_setup() if given_setup is None else _absolute(given_setup, "--setup")
+    # With none found, the path where it would be is still handed on, so that the arguments and
+    # the folders are refused first, in the function's order.
+    setup = os.path.join(os.getcwd(), SETUP_NAME) if found is None else found
     if layer is None and "--no-layer" not in flags:
         beside = os.path.join(os.path.dirname(setup), *LAYER_PLACE)
         if os.path.isfile(beside):
@@ -257,7 +262,7 @@ def _call(argv: Sequence[str]) -> dict[str, Any]:
         environment=DEFAULT_ENVIRONMENT if environment is None else environment,
         as_of=DEFAULT_AS_OF if as_of is None else _moment(as_of, "--as-of"),
     )
-    return call
+    return call, found is None
 
 
 def run(argv: Sequence[str]) -> int:
@@ -270,13 +275,17 @@ def run(argv: Sequence[str]) -> int:
         sys.stdout.write(USAGE + "\n")
         sys.stdout.flush()
         return ANSWERED
+    none_found = False
     try:
-        call = _call(argv)
+        call, none_found = _call(argv)
         answer = downstream(**call)
     except _Wrong as wrong:
         _say(str(wrong))
         return WRONG
     except SetupError as refused:
+        if none_found and refused.reason == "not_found":
+            # Nobody gave a path: the command looked for the file and found none.
+            refused = SetupError("not_found", _NONE_FOUND)
         _say(str(refused))
         return SETUP
     except InvalidMap as refused:

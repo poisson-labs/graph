@@ -14,9 +14,20 @@ All notable changes to Poisson Graph are written here. The format follows
   help and `downstream --help` printed to standard error and exited 2, and `deploy --help` ended
   the process from inside `poisson_graph.cli.main`. The top-level usage names `deploy`,
   `downstream` and `--version`.
+- **Ctrl-C ends the command with exit 130.** An interrupt while `poisson-graph` runs, in the
+  command itself, `deploy` or `downstream`, now writes one line, `poisson-graph: interrupted`,
+  to standard error and exits 130. Before, it printed a Python traceback and the process died
+  from the signal. Nothing more is written to standard output after the interrupt.
+- **`downstream` says when it found no setup file.** With no `--setup` and no `poisson.toml` in
+  the current folder or above it in the checkout, the command's line now says that no setup file
+  was found there, instead of "there is no setup file at the path given", since no path was
+  given. The refusal is otherwise the same: `SetupError` with the reason `not_found`, exit 3,
+  nothing on standard output. With `--setup` naming a missing file, and for
+  `downstream(setup=...)` called as a function, the line is unchanged.
 - **The README states the command as it ships**: one command, `poisson-graph`, with its two
   subcommands, `deploy` and `downstream`, and `--version`.
-- Exit codes and the formats of the `/1` documents are unchanged in this release.
+- Exit codes and the formats of the `/1` documents are otherwise unchanged in this release: the
+  one new code is 130 on Ctrl-C, where there was a traceback.
 
 ### Added
 
@@ -25,6 +36,13 @@ All notable changes to Poisson Graph are written here. The format follows
   returns the exit code. The README's "What is in it" table lists it.
 - **Python 3.14.** The package is tested on and declares Python 3.11 to 3.14. `requires-python`
   stays `>=3.11`, with no upper bound.
+- **`python -m poisson_graph`** runs the `poisson-graph` command: the same words give the same
+  output and exit code, for when the script is not on `PATH`. `import poisson_graph` does not
+  load it.
+- **The README lists Graph's documents and refusals.** "What is in it" lists every JSON document
+  Graph prints or writes by its schema id, states the rule they follow within a major (only new
+  optional keys; readers ignore keys they do not know, at every level), and lists each refusal
+  class of `poisson_graph.downstream` with its closed list of reason words.
 
 ## 0.1.0 — 2026-12-02
 
