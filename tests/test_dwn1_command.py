@@ -302,11 +302,18 @@ def test_dwn1_35_deploy_still_reports_a_deploy(tmp_path: Path, monkeypatch: pyte
     assert change.kind == "code_deploy"
 
 
-@pytest.mark.parametrize("args", [[], ["nonsense"], ["Downstream"], ["downstreams", "pricing"], ["--help"], ["-h"], ["deployment"]])
+@pytest.mark.parametrize("args", [[], ["nonsense"], ["Downstream"], ["downstreams", "pricing"], ["help"], ["-H"], ["--helps"], ["deployment"]])
 def test_dwn1_35_a_first_word_that_is_no_subcommand_still_exits_2_with_nothing_on_standard_output(args: list[str], tmp_path: Path) -> None:
     done = dispatch(*args, cwd=tmp_path)
     assert done.returncode == 2 and done.stdout == b"" and "LOADED=[]" in done.stderr.decode()
     assert done.stderr.decode().replace("LOADED=[]\n", "").strip(), "the dispatcher says something to a person"
+
+
+@pytest.mark.parametrize("args", [["--help"], ["-h"]])
+def test_dwn1_35_help_as_the_first_word_prints_the_usage_exits_0_and_never_loads_this_package(args: list[str], tmp_path: Path) -> None:
+    done = dispatch(*args, cwd=tmp_path)
+    assert done.returncode == 0 and done.stdout.decode().startswith("usage: poisson-graph")
+    assert done.stderr.decode() == "LOADED=[]\n", "help wrote to standard error or loaded the downstream package"
 
 
 def test_dwn1_35_the_dispatcher_imports_this_package_only_when_the_first_word_is_downstream(tmp_path: Path) -> None:

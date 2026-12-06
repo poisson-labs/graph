@@ -161,14 +161,12 @@ def test_lf1_26_the_command_s_first_words_are_still_deploy_downstream_and_versio
     cli = importlib.import_module("poisson_graph.cli")
     assert cli.main(["--version"]) == 0
     assert capsys.readouterr().out.startswith("poisson-graph ")
-    assert cli.main(["downstream", "--help"]) == 2
-    err = capsys.readouterr().err
-    assert err.startswith("poisson-graph downstream: usage: poisson-graph downstream ") and "the subcommands are" not in err
-    with pytest.raises(SystemExit) as stopped:
-        cli.main(["deploy", "--help"])
-    assert stopped.value.code == 0
+    assert cli.main(["downstream", "--help"]) == 0
     captured = capsys.readouterr()
-    assert captured.out.startswith("usage: poisson-graph deploy ") and "the subcommands are" not in captured.err
+    assert captured.out.startswith("usage: poisson-graph downstream ") and captured.err == ""
+    assert cli.main(["deploy", "--help"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out.startswith("usage: poisson-graph deploy ") and captured.err == ""
 
 
 def test_lf1_26_the_package_depends_on_nothing() -> None:
