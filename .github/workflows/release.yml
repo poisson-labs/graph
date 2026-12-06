@@ -1,0 +1,340 @@
+# Release: a signed tag vX.Y.Z publishes that version to TestPyPI; starting this workflow by hand
+# on that tag then publishes the same files to PyPI.
+#
+# This file is .github/workflows/release.yml. The trusted publishers for poisson-graph name it by
+# exactly that file name: TestPyPI's with the environment `testpypi`, PyPI's with the environment
+# `pypi`. The two environments are separate, so the rehearsal never shares the PyPI approval.
+#
+# On the tag (push):
+# - check: the ref is a tag GitHub verified as signed; the tag is pyproject.toml's version, and
+#   the CHANGELOG has a dated entry for it.
+# - build: the sdist and the wheel, once, from the tagged tree (`git archive`, never the
+#   checkout); twine's metadata check. Kept as the artifact `dist`, which every later job uses.
+# - suite: the suite as CI runs it (.github/workflows/ci.yml), on the tagged tree.
+# - clean-install: the built wheel installed into a fresh environment outside the checkout, on
+#   3.11 and 3.14, with the command and the import run from an empty folder.
+# - testpypi: uploads `dist` to TestPyPI by trusted publishing, in the environment `testpypi`.
+# - testpypi-check: TestPyPI serves those files byte for byte, and `poisson-graph==<version>`
+#   installed from there into a fresh environment runs its version and help commands.
+# By hand on the tag (workflow_dispatch, version typed in):
+# - check, as above, and the version typed is the tag's.
+# - pypi-ready: the run on this tag's push has a successful testpypi-check; otherwise it fails.
+# - pypi: uploads that run's `dist`, the files build made, to PyPI by trusted publishing, in the
+#   environment `pypi`.
+# - pypi-check: `poisson-graph==<version>` installed from PyPI on 3.11 and 3.14 runs its version
+#   and help commands.
+#
+# Only testpypi and pypi may ask for an OIDC token. No password or API token is stored anywhere.
+# Every action is pinned to a full commit SHA, with its release beside it.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Publish to PyPI: the version, as the tag names it without its v (0.1.1). Run on the tag, not on a branch."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  BUILD_VERSION: "1.6.1"
+  TWINE_VERSION: "7.0.0"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Run on a tag GitHub verified as signed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            echo "::error::run this workflow on a tag v*, not on $GITHUB_REF_TYPE $GITHUB_REF_NAME"; exit 1
+          fi
+          ref=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq '.object.type + " " + .object.sha')
+          if [ "${ref%% *}" != tag ]; then
+            echo "::error::$GITHUB_REF_NAME is a lightweight tag; a release tag is made with git tag -s"; exit 1
+          fi
+          verified=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/${ref#* }" --jq '.verification.verified, .verification.reason' | paste -sd' ' -)
+          echo "tag $GITHUB_REF_NAME: verified, reason: $verified"
+          if [ "${verified%% *}" != true ]; then
+            echo "::error::GitHub does not verify the signature on $GITHUB_REF_NAME ($verified)"; exit 1
+          fi
+      - name: By hand, the version typed is the tag's
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TYPED: ${{ inputs.version }}
+        run: |
+          if [ "v$TYPED" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::typed $TYPED; this run is on $GITHUB_REF_NAME"; exit 1
+          fi
+      - name: The tag is pyproject.toml's version, and the CHANGELOG has a dated entry for it
+        run: |
+          python - <<'PY'
+          import os, re, sys, tomllib
+          tag = os.environ["GITHUB_REF_NAME"]
+          with open("pyproject.toml", "rb") as f:
+              version = tomllib.load(f)["project"]["version"]
+          if tag != f"v{version}":
+              sys.exit(f"::error::the tag is {tag}; pyproject.toml's version is {version}")
+          changelog = open("CHANGELOG.md", encoding="utf-8").read()
+          dated = re.compile(rf"^## {re.escape(version)} [—-] \d{{4}}-\d{{2}}-\d{{2}}$", re.MULTILINE)
+          if not dated.search(changelog):
+              sys.exit(f"::error::CHANGELOG.md has no dated entry '## {version} — YYYY-MM-DD'")
+          print(f"{tag}: pyproject.toml {version}, CHANGELOG entry dated")
+          PY
+
+  build:
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Build the sdist and the wheel from the tagged tree
+        run: |
+          python -m pip install --quiet "build==$BUILD_VERSION" "twine==$TWINE_VERSION"
+          mkdir "$RUNNER_TEMP/tree"
+          git archive --format=tar HEAD | tar -x -C "$RUNNER_TEMP/tree"
+          python -m build --outdir dist "$RUNNER_TEMP/tree"
+          twine check --strict dist/*
+          ls -l dist
+          sha256sum dist/* | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          retention-days: 90
+          if-no-files-found: error
+
+  # The suite as CI runs it (.github/workflows/ci.yml), on the tagged tree.
+  suite:
+    name: suite (${{ matrix.os }}, ${{ matrix.python }})
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+        python: ["3.11", "3.12", "3.13", "3.14"]
+        include:
+          - os: macos-latest
+            python: "3.11"
+          - os: macos-latest
+            python: "3.14"
+    steps:
+      - name: The git the tests run against
+        run: git --version
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --quiet -e ".[dev]"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Ruff and mypy
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.13'
+        run: |
+          ruff check .
+          mypy
+      - name: Tests
+        run: python -m pytest -q -rs
+
+  clean-install:
+    name: clean-install (${{ matrix.python }})
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: dist
+          path: ${{ runner.temp }}/dist
+      - name: Install the built wheel in a fresh environment and run the command from an empty folder
+        run: |
+          python -m venv "$RUNNER_TEMP/clean"
+          "$RUNNER_TEMP/clean/bin/python" -m pip install --quiet "$RUNNER_TEMP"/dist/*.whl
+          "$RUNNER_TEMP/clean/bin/python" -m pip check
+          mkdir "$RUNNER_TEMP/empty" && cd "$RUNNER_TEMP/empty"
+          export PATH="$RUNNER_TEMP/clean/bin:$PATH"
+          poisson-graph --version
+          poisson-graph --help
+          poisson-graph downstream --help
+          python -c "import poisson_graph"
+
+  testpypi:
+    if: github.event_name == 'push'
+    needs: [build, suite, clean-install]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/poisson-graph/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - name: Publish to TestPyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          # a re-run after a later job failed finds the files there; testpypi-check still holds
+          # TestPyPI's files to these, byte for byte
+          skip-existing: true
+
+  testpypi-check:
+    if: github.event_name == 'push'
+    needs: testpypi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: dist
+          path: ${{ runner.temp }}/dist
+      - name: TestPyPI serves these files, and they install and run
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # TestPyPI can take a little while to serve a new upload
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if python -m pip download --quiet --no-deps --dest "$RUNNER_TEMP/from-test" \
+                --index-url https://test.pypi.org/simple/ "poisson-graph==$version"; then break; fi
+            [ "$attempt" = 10 ] && { echo "::error::TestPyPI does not serve poisson-graph $version"; exit 1; }
+            sleep 30
+          done
+          for file in "$RUNNER_TEMP"/from-test/*; do
+            cmp "$file" "$RUNNER_TEMP/dist/$(basename "$file")"
+            echo "byte for byte: $(basename "$file")" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          python -m venv "$RUNNER_TEMP/clean"
+          "$RUNNER_TEMP/clean/bin/python" -m pip install --quiet --no-deps --index-url https://test.pypi.org/simple/ "poisson-graph==$version"
+          "$RUNNER_TEMP/clean/bin/python" -m pip check
+          mkdir "$RUNNER_TEMP/empty" && cd "$RUNNER_TEMP/empty"
+          export PATH="$RUNNER_TEMP/clean/bin:$PATH"
+          test "$(poisson-graph --version)" = "poisson-graph $version"
+          poisson-graph --version | tee -a "$GITHUB_STEP_SUMMARY"
+          poisson-graph --help
+          poisson-graph downstream --help
+
+  pypi-ready:
+    if: github.event_name == 'workflow_dispatch'
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run-id: ${{ steps.run.outputs.id }}
+    steps:
+      - id: run
+        name: The run on this tag's push has a successful testpypi-check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=""
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?event=push&head_sha=$GITHUB_SHA&per_page=20" --jq '.workflow_runs[].id'); do
+            ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" \
+              --jq '[.jobs[] | select(.name == "testpypi-check" and .conclusion == "success")] | length')
+            if [ "$ok" -gt 0 ]; then id="$run"; break; fi
+          done
+          if [ -z "$id" ]; then
+            echo "::error::no release run on the push of $GITHUB_REF_NAME ($GITHUB_SHA) has a successful testpypi-check; PyPI waits for one"; exit 1
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "the tag's run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  pypi:
+    if: github.event_name == 'workflow_dispatch'
+    needs: pypi-ready
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: pypi
+      url: https://pypi.org/project/poisson-graph/
+    permissions:
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: dist
+          path: dist/
+          run-id: ${{ needs.pypi-ready.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+
+  pypi-check:
+    name: pypi-check (${{ matrix.python }})
+    if: github.event_name == 'workflow_dispatch'
+    needs: pypi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: PyPI serves this version, and it installs and runs
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          python -m venv "$RUNNER_TEMP/clean"
+          # PyPI can take a little while to serve a new upload
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if "$RUNNER_TEMP/clean/bin/python" -m pip install --quiet "poisson-graph==$version"; then break; fi
+            [ "$attempt" = 10 ] && { echo "::error::PyPI does not serve poisson-graph $version"; exit 1; }
+            sleep 30
+          done
+          "$RUNNER_TEMP/clean/bin/python" -m pip check
+          mkdir "$RUNNER_TEMP/empty" && cd "$RUNNER_TEMP/empty"
+          export PATH="$RUNNER_TEMP/clean/bin:$PATH"
+          test "$(poisson-graph --version)" = "poisson-graph $version"
+          poisson-graph --version | tee -a "$GITHUB_STEP_SUMMARY"
+          poisson-graph --help
+          poisson-graph downstream --help
