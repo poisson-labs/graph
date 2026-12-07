@@ -128,8 +128,9 @@ under [What is downstream of a change](#what-is-downstream-of-a-change) below.
 | `poisson_graph.sets` | change sets: the changes since your agent was last measured, as one frozen list of candidates, below |
 | `poisson_graph.map` | the system map: what the agent depends on, read from the `[depends]` tables of a setup file and from recorded evidence (`from_setup`, `edges_from_spans`, `merge`), and `walk`, which goes from a change to the nodes and scenarios it can reach. The downstream command is built on it |
 | `poisson_graph.downstream`, and `poisson-graph downstream` | what one change can reach: a node, files, the working tree or a pull request, answered from `poisson.toml` and your recorded runs as one JSON document, below |
-| `poisson-graph --version` | prints `poisson-graph` and the installed version on one line, as `poisson-graph 0.1.0` |
+| `poisson-graph --version` | prints `poisson-graph` and the installed version on one line, as `poisson-graph 0.1.1` |
 | `poisson_graph.cli:main` | the entry point the `poisson-graph` script runs: `main(argv)` takes the words after the command (`sys.argv[1:]` when `argv` is `None`) and returns the exit code |
+| `python -m poisson_graph` | runs the same command as `poisson-graph`: the same words give the same output and exit code, for when the script is not on `PATH` |
 
 Three things worth knowing before you use it:
 
