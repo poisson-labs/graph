@@ -127,6 +127,7 @@ under [What is downstream of a change](#what-is-downstream-of-a-change) below.
 | `poisson_graph.testing` | the kit for adapter authors, below |
 | `poisson_graph.sets` | change sets: the changes since your agent was last measured, as one frozen list of candidates, below |
 | `poisson_graph.map` | the system map: what the agent depends on, read from the `[depends]` tables of a setup file and from recorded evidence (`from_setup`, `edges_from_spans`, `merge`), and `walk`, which goes from a change to the nodes and scenarios it can reach. The downstream command is built on it |
+| `poisson_graph.defects` | which changes later needed a repair, counted from a branch's own history: `parse_repairs` and `fix_signal` read a pull request's body and title, `link` ties each repair to the landing it repaired (a `Repairs #N` line, a revert, rewritten lines, or a pair you confirmed), `tally` counts each of those on its own, and `escapes` finds repairs of what a release had already shipped. It returns counts, never a rate. It reads no git, no network, no clock and no file: every input is an argument. `to_json` and `from_json` write and read its one document, `poisson-graph.landings/1`. `import poisson_graph` does not import it, and it adds no command |
 | `poisson_graph.downstream`, and `poisson-graph downstream` | what one change can reach: a node, files, the working tree or a pull request, answered from `poisson.toml` and your recorded runs as one JSON document, below |
 | `poisson-graph --version` | prints `poisson-graph` and the installed version on one line, as `poisson-graph 0.1.1` |
 | `poisson_graph.cli:main` | the entry point the `poisson-graph` script runs: `main(argv)` takes the words after the command (`sys.argv[1:]` when `argv` is `None`) and returns the exit code |
@@ -144,7 +145,8 @@ Three things worth knowing before you use it:
 
 ### Documents and refusals
 
-Every JSON document Graph prints or writes names its format in its `schema` key:
+Every JSON document Graph prints or writes names its format in its `schema` key
+(`poisson-graph.landings/1` names it in its `format` key):
 
 | document | what it holds | written by |
 |---|---|---|
@@ -155,11 +157,15 @@ Every JSON document Graph prints or writes names its format in its `schema` key:
 | `poisson.walk_receipt/1` | a walk's receipt: ids, change keys and counts, and no name of any kind | `poisson_graph.map.receipt` |
 | `poisson.downstream/1` | what one change can reach | `poisson_graph.downstream.to_json`, and `poisson-graph downstream` |
 | `poisson.run_layer/1` | your recorded runs | `poisson_graph.downstream.write_layer` |
+| `poisson-graph.landings/1` | the landings of one branch: what each brought, and what it repaired, reverted or rewrote | `poisson_graph.defects.to_json` |
 
 - **Within a major, a document only gains keys.** Within a major, only new optional keys are
   added; anything else (a key removed, renamed or given another meaning) is a new major, such as
   `/2`. Readers ignore keys they do not know, at every level. Graph's own readers (each
-  `from_json`, and `read_layer`) already do.
+  `from_json`, and `read_layer`) already do, with one exception: `poisson-graph.landings/1` is
+  the one strict document. Its reader, `poisson_graph.defects.from_json`, refuses a key it does
+  not know, at every level, so a landings file can never carry a title, a body or a person's
+  name unseen. For that document a new key is a new major.
 
 `poisson_graph.downstream` refuses with one of three classes, each a `DownstreamError` that
 carries a `reason` word from a closed list and one plain line. Match on the class and the reason,

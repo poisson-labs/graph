@@ -201,5 +201,36 @@
   "poisson_graph.cli": [
    "main"
   ]
+ },
+ "0.2.0": {
+  "poisson_graph.defects": [
+   "BASES",
+   "CLASSES",
+   "DEFECTS_FORMAT",
+   "Document",
+   "Escape",
+   "Escapes",
+   "FAMILIES",
+   "FIX_WORDS",
+   "InvalidLanding",
+   "Landing",
+   "Link",
+   "Linked",
+   "Parsed",
+   "Paths",
+   "Release",
+   "RepairRef",
+   "Rewrite",
+   "Tally",
+   "UNRESOLVED_REASONS",
+   "Unresolved",
+   "escapes",
+   "fix_signal",
+   "from_json",
+   "link",
+   "parse_repairs",
+   "tally",
+   "to_json"
+  ]
  }
 }
