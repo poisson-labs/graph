@@ -3,17 +3,20 @@
     poisson-graph deploy --service NAME --environment NAME
                             [--commit REV] [--before REV] [--at TIME] [--id ID]
                             [--fraction F] [--random yes|no|unknown]
-                            [--out FILE] [--to URL --secret-env NAME]
+                            [--out FILE] [--to URL --secret-env NAME] [--json] [--debug]
 
 It prints exactly one report line on standard output, and nothing else there; with `--out` it
-appends the same line to a file in one write; with `--to` it POSTs the same bytes, signed. What
-it says to a person goes to standard error, in plain words, and holds no path, URL, branch name,
-remote, secret or content: only what the reader needs to act.
+appends the same line to a file in one write; with `--to` it POSTs the same bytes, signed. With
+`--json` standard output is instead one `poisson-graph.deploy/1` document, written once the
+deliveries are done, with the report line inside it as `record`; the file and the URL get the
+same bytes either way. What it says to a person goes to standard error, in plain words, and
+holds no path, URL, branch name, remote, secret or content: only what the reader needs to act.
 
 Exit codes: 0 the report was made and delivered wherever it was asked to go, or nothing changed;
-2 the arguments are wrong; 3 a commit could not be resolved to one full id; 4 the report was made
-and could not be delivered (the line is still on standard output); 5 the variable `--secret-env`
-names is unset or empty.
+1 refused before anything was made: the variable `--secret-env` names is unset or empty, or a
+commit could not be resolved to one full id; 2 the arguments are wrong; 3 the report was made and
+could not be delivered (the line is still on standard output), or something failed that no case
+names; 130 interrupted.
 """
 
 from __future__ import annotations
@@ -31,22 +34,89 @@ from typing import NoReturn
 from urllib.parse import urlsplit
 
 from poisson_graph import Change, Scope, Sighting, to_json
+from poisson_graph import _cli_document as _lines
 
 from ._git import Failed, environment, is_full_id, run
 from ._pipeline import SIGNATURE_HEADER, sign
 from ._registry import is_identifier
 
-OK, WRONG, UNRESOLVED, UNDELIVERED, NO_SECRET = 0, 2, 3, 4, 5
+OK, REFUSED, WRONG, FAILED = _lines.DONE, _lines.REFUSED, _lines.WRONG, _lines.FAILED
 TIMEOUT_S = 30
+HELP = """\
+usage: poisson-graph deploy --service NAME --environment NAME [--commit REV]
+                            [--before REV] [--at TIME] [--id ID] [--fraction F]
+                            [--random yes|no|unknown] [--out FILE]
+                            [--to URL --secret-env NAME] [--json] [--debug] [-h]
+
+Report one code deploy as one report line.
+
+The line is one change record, printed on standard output. A deploy job runs this after the
+step that put the new version live.
+
+options:
+  -h, --help          print this help and exit
+  --service NAME      the service that was deployed, by the name the setup uses
+                      (required, no default)
+  --environment NAME  where it was deployed (required, no default)
+  --commit REV        what was deployed: a full commit id, or inside a checkout any name
+                      git can resolve there (default: HEAD)
+  --before REV        what was deployed before, when the pipeline knows (no default)
+  --at TIME           when it took effect: ISO 8601 with a Z or an offset
+                      (default: the moment the command runs)
+  --id ID             the event's id, when the pipeline has one of its own
+                      (default: made from the environment, the service, the commit and the time)
+  --fraction F        the fraction of traffic that got it, above 0 and at most 1 (default: 1)
+  --random WORD       whether that fraction was chosen at random: yes, no or unknown
+                      (default: unknown)
+  --out FILE          append the report line to this file (no default)
+  --to URL            POST the report line to this URL, signed; https, or plain http to
+                      this machine (no default)
+  --secret-env NAME   the environment variable that holds the signing secret (no default)
+  --json              print one poisson-graph.deploy/1 document on standard output, with
+                      the report line inside it (default: off)
+  --debug             after an unexpected failure, print the traceback on standard error
+                      (default: off)
+
+example:
+  poisson-graph deploy --service pricing --environment production --out deploys.jsonl
+"""
 _RANDOM = {"yes": True, "no": False, "unknown": None}
 
 
 class _Stop(Exception):
-    """The command stops with this exit code, after saying why on standard error."""
+    """The arguments are wrong. The line is the command's own and repeats no argument."""
 
     def __init__(self, code: int, line: str) -> None:
         super().__init__(line)
         self.code = code
+
+
+class _Refused(Exception):
+    """The command line is right and nothing can be made: the reason word, and the line."""
+
+    def __init__(self, reason: str, line: str) -> None:
+        super().__init__(line)
+        self.reason = reason
+
+
+class _Run:
+    """What one run has done so far, for the line and the document it ends with."""
+
+    def __init__(self, as_json: bool, debug: bool) -> None:
+        self.as_json = as_json
+        self.debug = debug
+        #: The report line without its newline, once the record is made.
+        self.line: str | None = None
+        #: Each delivery: `None` not asked for, `False` asked for and not done, `True` done.
+        self.out: bool | None = None
+        self.to: bool | None = None
+
+    def members(self) -> str:
+        """The document's `delivered` and `record`, once the record is made."""
+        if self.line is None:
+            return ""
+        delivered = _lines.member("delivered", _lines.delivered(self.out, self.to))
+        return delivered + _lines.member("record", self.line)
 
 
 class _Helped(Exception):
@@ -63,6 +133,12 @@ class _Parser(argparse.ArgumentParser):
     def exit(self, status: int = 0, message: str | None = None) -> NoReturn:
         # argparse calls this only after printing the help, since `error` is overridden.
         raise _Helped
+
+    def format_help(self) -> str:
+        return HELP
+
+    def print_help(self, file: object = None) -> None:
+        _lines.put(HELP)
 
 
 def _parser() -> _Parser:
@@ -103,15 +179,13 @@ def _parser() -> _Parser:
     parser.add_argument(
         "--secret-env", default=None, help="the environment variable that holds the signing secret"
     )
+    parser.add_argument(
+        "--json", action="store_true", help="print one poisson-graph.deploy/1 document"
+    )
+    parser.add_argument(
+        "--debug", action="store_true", help="print the traceback of an unexpected failure"
+    )
     return parser
-
-
-def _say(line: str) -> None:
-    try:
-        sys.stderr.write(f"poisson-graph deploy: {line}\n")
-        sys.stderr.flush()
-    except (OSError, ValueError):
-        pass
 
 
 def _is_local(host: str) -> bool:
@@ -192,8 +266,8 @@ def _resolve(name: str, inside: bool, env: dict[str, str], which: str) -> str:
         found = out.decode("ascii", errors="replace").strip()
         if is_full_id(found):
             return found
-        raise _Stop(UNRESOLVED, f"{which} could not be resolved to one full commit id here")
-    raise _Stop(UNRESOLVED, f"{which} must be a full commit id outside a git checkout")
+        raise _Refused("unresolved", f"{which} could not be resolved to one full commit id here")
+    raise _Refused("unresolved", f"{which} must be a full commit id outside a git checkout")
 
 
 def _default_id(environment_name: str, service: str, after: str, when: datetime) -> str:
@@ -238,11 +312,14 @@ def _post(url: str, data: bytes, signature: str) -> bool:
     try:
         with urllib.request.build_opener(_NoRedirect).open(request, timeout=TIMEOUT_S) as answer:
             return 200 <= int(answer.status) < 300
-    except Exception:  # noqa: BLE001 - any failure to deliver is exit 4, and its words are not repeated
+    except Exception:  # noqa: BLE001 - any failure to deliver is exit 3, and its words are not repeated
         return False
 
 
-def _deploy(argv: Sequence[str]) -> int:
+def _report(argv: Sequence[str], run: _Run) -> int:
+    """Read the arguments, make the record and deliver it. The checks keep one order: the
+    arguments, then the secret, then the commits, so git is not run for a call that is refused
+    for its secret."""
     given = _parser().parse_args(list(argv))
     for flag, value in (("--service", given.service), ("--environment", given.environment)):
         if not is_identifier(value):
@@ -264,15 +341,25 @@ def _deploy(argv: Sequence[str]) -> int:
     if given.to is not None:
         value = os.environ.get(given.secret_env, "")
         if value == "":
-            raise _Stop(NO_SECRET, "the variable --secret-env names is unset or empty")
-        secret = value.encode("utf-8")
+            raise _Refused("no_secret", "the variable --secret-env names is unset or empty")
+        # The variable's own bytes: a value that is not UTF-8 text is held with the bytes it
+        # could not decode escaped, and this gives them back.
+        secret = value.encode("utf-8", "surrogateescape")
 
     env = environment()
     inside = _inside_checkout(env)
     after = _resolve(given.commit, inside, env, "--commit")
     before = None if given.before is None else _resolve(given.before, inside, env, "--before")
     if before == after:
-        _say("--before and --commit are the same commit: nothing changed, so nothing is reported")
+        _lines.say(
+            "note: --before and --commit are the same commit: nothing changed, "
+            "so nothing is reported"
+        )
+        if run.as_json and not _lines.put(
+            _lines.document("deploy", "nothing changed", _lines.NOTHING_CHANGED)
+        ):
+            _lines.error(_lines.OUTPUT_LOST)
+            return FAILED
         return OK
 
     event = (
@@ -294,46 +381,92 @@ def _deploy(argv: Sequence[str]) -> int:
             ),
         ),
     )
-    line = (to_json(change) + "\n").encode("ascii")
-    try:
-        sys.stdout.buffer.write(line)
-        sys.stdout.flush()
-    except (OSError, ValueError, AttributeError):
-        pass
+    text = to_json(change)
+    line = (text + "\n").encode("ascii")
+    # From here the record is made: a delivery asked for is not done until it is.
+    run.out = None if given.out is None else False
+    run.to = None if given.to is None else False
+    run.line = text
+    printed = True
+    if not run.as_json:
+        printed = _lines.put(text + "\n", as_bytes=True)
 
-    delivered = True
-    if given.out is not None and not _append(given.out, line):
-        _say("the report could not be written to the file --out names")
-        delivered = False
-    if given.to is not None and not _post(given.to, line, sign(line, secret=secret)):
-        _say("the report could not be delivered to the URL --to names")
-        delivered = False
-    return OK if delivered else UNDELIVERED
+    if given.out is not None:
+        run.out = _append(given.out, line)
+        if not run.out:
+            _lines.error("the report could not be written to the file --out names")
+    if given.to is not None:
+        run.to = _post(given.to, line, sign(line, secret=secret))
+        if not run.to:
+            _lines.error("the report could not be delivered to the URL --to names")
+    undelivered = False in (run.out, run.to)
+    if run.as_json:
+        if undelivered:
+            verdict, sentence = "not delivered", _lines.not_delivered_sentence(run.out, run.to)
+        else:
+            verdict = "reported"
+            sentence = _lines.reported_sentence(given.service, given.environment, after)
+        printed = _lines.put(_lines.document("deploy", verdict, sentence, members=run.members()))
+    if undelivered:
+        return FAILED
+    if not printed:
+        # The report was made and delivered, and the caller was not shown it.
+        _lines.error(_lines.OUTPUT_LOST)
+        return FAILED
+    return OK
+
+
+def _deploy(argv: Sequence[str]) -> int:
+    """The `deploy` subcommand: the words after `deploy`. Every way it ends is here."""
+    as_json, debug = _lines.flags("deploy", argv)
+    run = _Run(as_json, debug)
+    try:
+        return _report(argv, run)
+    except _Helped:
+        return OK
+    except _Stop as stop:
+        _lines.error(str(stop), _lines.DEPLOY_HELP)
+        return stop.code
+    except _Refused as refused:
+        _lines.error(str(refused))
+        if as_json:
+            reason = _lines.member("reason", _lines.text(refused.reason))
+            _lines.put(_lines.document("deploy", "refused", str(refused), members=reason))
+        return REFUSED
+    except KeyboardInterrupt:
+        kept = None if run.line is None else _lines.DELIVERY_UNFINISHED
+        return _lines.stopped("deploy", as_json, kept, run.members())
+    except Exception as raised:  # noqa: BLE001 - whatever it was, it ends in one plain line
+        return _lines.failed("deploy", as_json, debug, raised, run.members())
+
+
+def _downstream(argv: Sequence[str]) -> int:
+    """The `downstream` subcommand, which is another package's. It is loaded by its name, and
+    only here. An interrupt or a failure while it loads ends as that subcommand's own would."""
+    try:
+        downstream = importlib.import_module("poisson_graph.downstream")
+    except KeyboardInterrupt:
+        return _lines.stopped("downstream", _lines.flags("downstream", argv)[0])
+    except Exception as raised:  # noqa: BLE001 - whatever it was, it ends in one plain line
+        as_json, debug = _lines.flags("downstream", argv)
+        return _lines.failed("downstream", as_json, debug, raised)
+    code: int = downstream.run(argv)
+    return code
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """The `poisson-graph` command. Its subcommands are `deploy` and `downstream`. Returns
-    the exit code.
+    the exit code: 0, 1, 2, 3 or 130.
 
     `downstream` is another package's. It is loaded by its name, and only when the
     first word is `downstream`: this module's own imports stay the standard library and Poisson
     Graph's core (CS2.07), and `deploy` never loads it."""
     args = list(sys.argv[1:] if argv is None else argv)
-    if args and args[0] == "downstream":
-        downstream = importlib.import_module("poisson_graph.downstream")
-        code: int = downstream.run(args[1:])
-        return code
-    if not args or args[0] != "deploy":
-        try:
-            sys.stderr.write("poisson-graph: the subcommands are deploy and downstream\n")
-            sys.stderr.flush()
-        except (OSError, ValueError):
-            pass
+    if not _lines.all_text(args):
+        return _lines.not_text()
+    if args[:1] == ["downstream"]:
+        return _downstream(args[1:])
+    if args[:1] != ["deploy"]:
+        _lines.error(_lines.SUBCOMMANDS, _lines.HELP_COMMAND)
         return WRONG
-    try:
-        return _deploy(args[1:])
-    except _Helped:
-        return OK
-    except _Stop as stop:
-        _say(str(stop))
-        return stop.code
+    return _deploy(args[1:])

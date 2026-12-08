@@ -2,9 +2,15 @@
 
 A thin wrapper: it reads its arguments, makes each path absolute against its own current folder,
 calls `downstream`, and prints `to_json` of the answer as one line. Standard output holds the
-envelope and nothing else, and is empty on exit 2 to 5. Standard error holds plain words for a
-person: the command's own, which never repeat an argument, a path, a value read from a file or
-anything git printed. The command words nothing about the result.
+envelope and nothing else, and is empty on every exit but 0. With `--json` it holds one
+`poisson-graph.downstream/1` document instead, with the envelope inside it as `answer`, and a
+refusal, an interrupt and a failure each print their own document. Standard error holds plain
+words for a person: the command's own, which never repeat an argument, a path, a value read from
+a file or anything git printed.
+
+Exit codes: 0 answered, a node ask whose name matches no node included; 1 refused: the setup
+file, the declaration, a map file, git or the run layer; 2 the arguments are wrong; 3 something
+failed that no case names; 130 interrupted.
 
     poisson-graph downstream NODE [--kind KIND]
     poisson-graph downstream [--file PATH ...] [--path REPO:PATH ...]
@@ -13,18 +19,18 @@ anything git printed. The command words nothing about the result.
 
     common:  [--setup FILE | --map FILE] [--environment NAME] [--as-of TIME]
              [--repo NAME=PATH ...] [--here NAME] [--layer FILE | --no-layer]
-             [--core-changed-at TIME] [--min-runs N] [--json]
+             [--core-changed-at TIME] [--min-runs N] [--json] [--debug]
 """
 
 from __future__ import annotations
 
 import os
-import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
 from poisson_graph import NewerFormat
+from poisson_graph import _cli_document as _lines
 from poisson_graph.map import InvalidMap
 
 from ._answer import downstream
@@ -34,12 +40,13 @@ from ._objects import (
     AskNode,
     AskPullRequest,
     AskWorkingTree,
+    DownstreamError,
     LayerError,
     RepoError,
     SetupError,
 )
 
-ANSWERED, NOT_ON_MAP, WRONG, SETUP, GIT, LAYER = 0, 1, 2, 3, 4, 5
+ANSWERED, REFUSED, WRONG, FAILED = _lines.DONE, _lines.REFUSED, _lines.WRONG, _lines.FAILED
 
 SETUP_NAME = "poisson.toml"
 LAYER_PLACE = (".poisson", "upstream", "layer.json")
@@ -67,26 +74,65 @@ _VALUED = {
     "--core-changed-at": False,
     "--min-runs": False,
 }
-_FLAGS = ("--working-tree", "--pr", "--no-layer", "--json")
-USAGE = (
-    "usage: poisson-graph downstream (NODE [--kind KIND] | [--file PATH ...] "
-    "[--path REPO:PATH ...] | --working-tree [--since REV] | --pr [--base REV] [--head REV] "
-    "[--in REPO]) [--setup FILE | --map FILE] [--environment NAME] [--as-of TIME] "
-    "[--repo NAME=PATH ...] [--here NAME] [--layer FILE | --no-layer] "
-    "[--core-changed-at TIME] [--min-runs N] [--json]"
-)
+_FLAGS = ("--working-tree", "--pr", "--no-layer", "--json", "--debug")
+HELP = """\
+usage: poisson-graph downstream NODE [--kind KIND]
+       poisson-graph downstream [--file PATH ...] [--path REPO:PATH ...]
+       poisson-graph downstream --working-tree [--since REV]
+       poisson-graph downstream --pr [--base REV] [--head REV] [--in REPO]
+
+       common: [--setup FILE | --map FILE] [--environment NAME] [--as-of TIME]
+               [--repo NAME=PATH ...] [--here NAME] [--layer FILE | --no-layer]
+               [--core-changed-at TIME] [--min-runs N] [--json] [--debug] [-h]
+
+Say what is downstream of a change. It runs nothing and writes nothing: it reads the map
+and git, and prints one envelope on standard output.
+
+Exactly one ask is given: a node's name, files, the working tree, or a pull request.
+
+arguments:
+  NODE                    the name of a node on the map
+
+options:
+  -h, --help              print this help and exit
+  --kind KIND             with NODE: the kind of change made to it (no default)
+  --file PATH             a changed file, by its path; may be given more than once
+                      (no default)
+  --path REPO:PATH        a changed file, by a repo's name and a path under its root; may
+                      be given more than once (no default)
+  --working-tree          ask about what the working tree changes (default: off)
+  --since REV             with the working tree: the commit to compare against (no default)
+  --pr                    ask about what a pull request changes (default: off)
+  --base REV              with a pull request: the commit it starts from (no default)
+  --head REV              with a pull request: the commit it ends at (no default)
+  --in REPO               with a pull request: the repo it is in, by name (no default)
+  --setup FILE            the setup file
+                      (default: poisson.toml here or above, up to the checkout's root)
+  --map FILE              a stored map file to read in place of a setup file (no default)
+  --environment NAME      the environment to answer for (default: local)
+  --as-of TIME            the time to answer as of: ISO 8601 with a Z or an offset
+                      (default: 1970-01-01T00:00:00Z)
+  --repo NAME=PATH        where a repo's checkout is; may be given more than once
+                      (no default)
+  --here NAME             the name of the repo the current folder is in (no default)
+  --layer FILE            the run layer to read
+                      (default: .poisson/upstream/layer.json beside the setup file, when it exists)
+  --no-layer              read no run layer (default: off)
+  --core-changed-at TIME  when the core last changed: ISO 8601 with a Z or an offset
+                      (no default)
+  --min-runs N            the fewest runs a scenario needs to count as known (default: 30)
+  --json                  print one poisson-graph.downstream/1 document on standard output,
+                      with the envelope inside it (default: off)
+  --debug                 after an unexpected failure, print the traceback on standard error
+                      (default: off)
+
+example:
+  poisson-graph downstream --working-tree --here cs-agents
+"""
 
 
 class _Wrong(Exception):
     """The arguments are wrong. The line is the command's own and repeats no argument."""
-
-
-def _say(line: str) -> None:
-    try:
-        sys.stderr.write(f"poisson-graph downstream: {line}\n")
-        sys.stderr.flush()
-    except (OSError, ValueError):
-        pass
 
 
 def _split(argv: Sequence[str]) -> tuple[list[str], dict[str, list[str]], set[str]]:
@@ -265,47 +311,101 @@ def _call(argv: Sequence[str]) -> tuple[dict[str, Any], bool]:
     return call, found is None
 
 
+def _class(refused: DownstreamError) -> str:
+    """The refusal's class by its public name: the nearest one this package names."""
+    for known in (SetupError, RepoError, LayerError):
+        if isinstance(refused, known):
+            return known.__name__
+    return DownstreamError.__name__
+
+
+def _refused(as_json: bool, kind: str, reason: str | None, words: str, hint: bool = False) -> int:
+    """A refusal: its line, and under `--json` its document. Returns 1."""
+    _lines.error(words, _lines.DOWNSTREAM_HELP if hint else None)
+    if as_json:
+        members = _lines.member("class", _lines.text(kind)) + _lines.member(
+            "reason", _lines.text(reason)
+        )
+        following = (_lines.DOWNSTREAM_HELP,) if hint else ()
+        _lines.put(
+            _lines.document("downstream", "refused", words, next=following, members=members)
+        )
+    return REFUSED
+
+
 def run(argv: Sequence[str]) -> int:
     """The `downstream` subcommand: the words after `downstream`. Prints the envelope as one
-    line and returns the exit code: 0 answered; 1 a node ask whose name matches no node, with
-    the envelope still printed; 2 the arguments are wrong; 3 the setup file or the declaration
-    was refused; 4 git could not answer; 5 the run layer was refused. A `-h` or `--help`
-    anywhere among the words prints the usage on standard output and returns 0."""
+    line and returns the exit code: 0 answered, a node ask whose name matches no node included;
+    1 the setup file, the declaration, a map file, git or the run layer was refused; 2 the
+    arguments are wrong; 3 something failed that no case names; 130 interrupted. A `-h` or
+    `--help` anywhere among the words prints the help on standard output and returns 0."""
+    if not _lines.all_text(argv):
+        return _lines.not_text()
+    as_json, debug = _lines.flags("downstream", argv)
+    try:
+        return _answer(argv, as_json)
+    except KeyboardInterrupt:
+        return _lines.stopped("downstream", as_json)
+    except Exception as raised:  # noqa: BLE001 - whatever it was, it ends in one plain line
+        return _lines.failed("downstream", as_json, debug, raised)
+
+
+def _answer(argv: Sequence[str], as_json: bool) -> int:
     if any(word in ("-h", "--help") for word in argv):
-        sys.stdout.write(USAGE + "\n")
-        sys.stdout.flush()
+        if not _lines.put(HELP):
+            _lines.error(_lines.OUTPUT_LOST)
+            return FAILED
         return ANSWERED
     none_found = False
     try:
         call, none_found = _call(argv)
         answer = downstream(**call)
     except _Wrong as wrong:
-        _say(str(wrong))
+        _lines.error(str(wrong), _lines.DOWNSTREAM_HELP)
         return WRONG
     except SetupError as refused:
         if none_found and refused.reason == "not_found":
             # Nobody gave a path: the command looked for the file and found none.
             refused = SetupError("not_found", _NONE_FOUND)
-        _say(str(refused))
-        return SETUP
+        return _refused(as_json, "SetupError", refused.reason, str(refused))
     except InvalidMap as refused:
-        _say(f"the declaration was refused: {refused}")
-        return SETUP
+        return _refused(as_json, "InvalidMap", None, f"the declaration was refused: {refused}")
     except RepoError as refused:
-        _say(str(refused))
-        return GIT
+        hint = refused.reason == "repo_unknown"
+        return _refused(as_json, "RepoError", refused.reason, str(refused), hint)
     except LayerError as refused:
-        _say(str(refused))
-        return LAYER
+        return _refused(as_json, "LayerError", refused.reason, str(refused))
     except NewerFormat:
-        _say("a file is written in a newer format than this version reads")
-        return LAYER
+        return _refused(
+            as_json,
+            "NewerFormat",
+            None,
+            "a file is written in a newer format than this version reads",
+        )
+    except DownstreamError as refused:
+        return _refused(as_json, _class(refused), refused.reason, str(refused))
     except (ValueError, TypeError) as wrong:
-        _say(f"the arguments are not right: {wrong}")
+        _lines.error(f"the arguments are not right: {wrong}", _lines.DOWNSTREAM_HELP)
         return WRONG
     line = to_json(answer)
-    sys.stdout.write(line + "\n")
-    sys.stdout.flush()
-    if isinstance(call["ask"], AskNode) and answer.walk.not_on_map:
-        return NOT_ON_MAP
+    if as_json:
+        if isinstance(call["ask"], AskNode) and answer.walk.not_on_map:
+            verdict, sentence = "no match", _lines.NO_MATCH
+        else:
+            counts = answer.counts
+            verdict = "answered"
+            sentence = _lines.downstream_sentence(
+                counts.changed,
+                counts.scenarios["reached"],
+                counts.scenarios["total"],
+                counts.scenarios["unknown"],
+            )
+        written = _lines.document(
+            "downstream", verdict, sentence, members=_lines.member("answer", line)
+        )
+    else:
+        written = line + "\n"
+    if not _lines.put(written):
+        _lines.error(_lines.OUTPUT_LOST)
+        return FAILED
     return ANSWERED
