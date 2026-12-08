@@ -17,6 +17,7 @@ All notable changes to Poisson Graph are written here. The format follows
   - `parse_repairs(body, *, repo)` reads the `Repairs #N` and `Repairs owner/name#N` lines of a
     pull request body and counts the lines that came close to being one; `fix_signal(title)`
     says whether a title holds a fix word (`FIX_WORDS`).
+  - A `Repairs #N` line with more than 9 digits counts as a near miss and gives no ref.
   - `link(landings, *, known, confirmed, inferred, window_days, min_lines)` returns the links
     and the lines that named something and gave no link, each with its reason. Earlier and later
     mean the order on the branch, never the landings' times.
