@@ -12,8 +12,10 @@ from ._records import FIX_WORDS, Parsed, RepairRef, is_slug
 
 _PART = r"[A-Za-z0-9._-]+"
 #: A counted line, once its whitespace and one list marker are off: `Repairs #N` or
-#: `Repairs owner/name#N`, one space after the word, one optional full stop at the end.
-_COUNTED = re.compile(rf"Repairs ({_PART}/{_PART})?#([1-9][0-9]*)\.?")
+#: `Repairs owner/name#N`, one space after the word, one optional full stop at the end. `N` is
+#: a pull request or issue number, so at most 9 digits: the pattern bounds its length before
+#: anything turns it into a whole number, and a longer one leaves the line a near miss.
+_COUNTED = re.compile(rf"Repairs ({_PART}/{_PART})?#([1-9][0-9]{{0,8}})\.?")
 #: One list marker: `-` or `*` followed by one or more spaces or tabs.
 _MARKER = re.compile(r"[-*][ \t]+")
 _FENCE = re.compile(r"`{3,}|~{3,}")
@@ -22,17 +24,6 @@ _WORD = re.compile(r"(?<![A-Za-z0-9_])repairs(?![A-Za-z0-9_])", re.IGNORECASE | 
 _HASH_AND_DIGIT = re.compile(r"#[0-9]")
 _LETTERS = re.compile(r"[A-Za-z]+")
 _FIX = frozenset(FIX_WORDS)
-#: Digits read at a time, so a number of any length is read without the interpreter's limit on
-#: turning long text into a whole number.
-_CHUNK = 1000
-
-
-def _whole(digits: str) -> int:
-    value = 0
-    for start in range(0, len(digits), _CHUNK):
-        chunk = digits[start : start + _CHUNK]
-        value = value * 10 ** len(chunk) + int(chunk)
-    return value
 
 
 def _after_marker(stripped: str) -> str:
@@ -45,11 +36,13 @@ def parse_repairs(body: str | None, *, repo: str) -> Parsed:
     """The Repairs lines of a pull request body, and how many lines came close to being one.
 
     A counted line is exactly `Repairs #N` or `Repairs owner/name#N`, with or without one list
-    marker before it and one full stop after it. A ref that names `repo` itself, in any case,
-    comes back with `repo=None`; the same ref twice comes back once, in its first spelling.
+    marker before it and one full stop after it, and `N` of 1 to 9 digits. A ref that names
+    `repo` itself, in any case, comes back with `repo=None`; the same ref twice comes back once,
+    in its first spelling.
 
     A near miss is any other read line that holds the word "repairs", in any case, followed
-    later on the line by `#` and a digit: a Repairs line someone meant and wrote wrongly.
+    later on the line by `#` and a digit: a Repairs line someone meant and wrote wrongly. A
+    Repairs line whose number has more than 9 digits is one, however long the number is.
 
     Lines inside a fenced block (three or more backticks or tildes) or a quote (`>`) are not
     read at all. Indentation alone hides nothing.
@@ -91,7 +84,7 @@ def parse_repairs(body: str | None, *, repo: str) -> Parsed:
                 near_misses += 1
             continue
 
-        named, number = counted.group(1), _whole(counted.group(2))
+        named, number = counted.group(1), int(counted.group(2))
         other = None if named is None or named.lower() == own else named
         same = (None if other is None else other.lower(), number)
         if same not in seen:
