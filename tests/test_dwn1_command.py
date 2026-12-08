@@ -50,7 +50,7 @@ def test_dwn1_30_standard_output_is_to_json_of_what_the_function_returns_and_one
     cases: list[tuple[list[Any], Any, dict[str, Any]]] = [
         (["pricing"], b.node("pricing"), {}),
         (["pricing", "--kind", "config"], b.node("pricing", "config"), {}),
-        (["gpt-4.1-mini", "--json"], b.node("gpt-4.1-mini"), {}),
+        (["gpt-4.1-mini"], b.node("gpt-4.1-mini"), {}),
         (["--file", repos["pricing-service"] / "app/pricing.py", "--file", repos["booking-service"] / "README.md"], b.files(repos["pricing-service"] / "app/pricing.py", repos["booking-service"] / "README.md"), {}),
         (["--path", "pricing-service:app/a.py", "--path", "nobody:x:y.py", "--file", repos["cs-agents"] / "t.py"], b.files(repos["cs-agents"] / "t.py", pairs=[("pricing-service", "app/a.py"), ("nobody", "x:y.py")]), {}),
         (["booking", "--layer", b.FIX / "demo" / "layer.json", "--min-runs", "5", "--core-changed-at", "2026-11-13T00:00:00Z"], b.node("booking"),
@@ -66,11 +66,11 @@ def test_dwn1_30_standard_output_is_to_json_of_what_the_function_returns_and_one
 
 def test_dwn1_04_standard_output_holds_the_envelope_and_nothing_else_and_no_sentence_about_the_result(demo: Any, capsys: pytest.CaptureFixture[str]) -> None:
     setup, _ = demo
-    for args in (["pricing"], ["pricng"], ["--path", "pricing-service:x.py"], ["--file", "/nowhere/at/all.py"], ["pricing", "--json"]):
+    for args in (["pricing"], ["pricng"], ["--path", "pricing-service:x.py"], ["--file", "/nowhere/at/all.py"], ["pricing"]):
         code, out, err = run(capsys, *args, "--setup", setup, "--here", "cs-agents")
         got = line(out)
         assert list(got) == ref.KEYS and out.startswith('{"schema": "poisson.downstream/1", "id": "') and ref.id_of(out[:-1])
-        assert code in (0, 1)
+        assert code == 0
         for word in ("reaches", "Reaches", "scenarios need", "downstream of", "not seen in", "unknown because"):
             assert word not in err, "the command worded the result"
 
@@ -152,13 +152,13 @@ def test_dwn1_30_a_map_file_is_given_with_map_and_takes_no_environment_and_no_ti
 
 # --- DWN1.3, DWN1.5 and the exit codes --------------------------------------------------------------
 
-def test_dwn1_03_a_node_name_that_matches_nothing_exits_1_with_the_envelope_still_printed(demo: Any, capsys: pytest.CaptureFixture[str]) -> None:
+def test_dwn1_03_a_node_name_that_matches_nothing_exits_0_with_the_envelope_still_printed(demo: Any, capsys: pytest.CaptureFixture[str]) -> None:
     setup, _ = demo
     code, out, _ = run(capsys, "pricng", "--here", "cs-agents")
     got = line(out)
-    assert code == 1 == EXITS["not_on_map"] and got["walk"]["not_on_map"][0]["nearest"] == ["pricing"] and got["walk"]["changed"] == []
+    assert code == 0 == EXITS["not_on_map"] and got["walk"]["not_on_map"][0]["nearest"] == ["pricing"] and got["walk"]["changed"] == []
     assert out == D().to_json(b.ask(b.node("pricng"), setup=setup, home="cs-agents", as_of=EPOCH)) + "\n"
-    assert run(capsys, "refund_request", "--here", "cs-agents")[0] == 1, "a scenario's name is not on the map"
+    assert run(capsys, "refund_request", "--here", "cs-agents")[0] == 0, "a scenario's name is not on the map"
     assert run(capsys, "pricing", "--here", "cs-agents")[0] == 0
 
 
@@ -192,20 +192,20 @@ def test_dwn1_30_wrong_arguments_exit_2_with_nothing_on_standard_output(args: li
     assert (code, out) == (EXITS["arguments"], "") and err.strip()
 
 
-def test_dwn1_30_a_refused_setup_file_or_declaration_exits_3(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_dwn1_30_a_refused_setup_file_or_declaration_exits_1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     monkeypatch.chdir(tmp_path)
-    assert run(capsys, "pricing")[:2] == (3, ""), "no setup file here"
-    assert run(capsys, "pricing", "--setup", tmp_path / "missing.toml")[:2] == (3, "")
+    assert run(capsys, "pricing")[:2] == (1, ""), "no setup file here"
+    assert run(capsys, "pricing", "--setup", tmp_path / "missing.toml")[:2] == (1, "")
     for file in ("bad/not-toml.toml", "bad/no-system-name.toml", "bad/refused-kind-unknown.toml", "bad/refused-cited-absolute-path.toml", "bad/refused-key-unknown-key.toml"):
         code, out, err = run(capsys, "pricing", "--setup", b.FIX / file)
         assert (code, out) == (EXITS["setup"], "") and err.strip(), file
     (tmp_path / "public.json").write_text(b.stored_map(public=True))
-    assert run(capsys, "rates", "--map", tmp_path / "public.json")[:2] == (3, "")
+    assert run(capsys, "rates", "--map", tmp_path / "public.json")[:2] == (1, "")
     (tmp_path / "junk.json").write_text("{not a map")
-    assert run(capsys, "rates", "--map", tmp_path / "junk.json")[:2] == (3, "")
+    assert run(capsys, "rates", "--map", tmp_path / "junk.json")[:2] == (1, "")
 
 
-def test_dwn1_30_git_that_cannot_answer_exits_4(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_dwn1_30_git_that_cannot_answer_exits_1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     world = r.World(tmp_path / "world")
     world.record(monkeypatch)
     app = world.build("app", [["setup", "more/trio.toml"], ["commit", "base"], ["settle"]])
@@ -224,12 +224,12 @@ def test_dwn1_30_git_that_cannot_answer_exits_4(tmp_path: Path, monkeypatch: pyt
     assert code == 0 and line(out)["asked"]["home_from"] == "repos"
 
 
-def test_dwn1_30_a_refused_run_layer_exits_5(demo: Any, capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+def test_dwn1_30_a_refused_run_layer_exits_1(demo: Any, capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
     for name in ("cut-short", "hand-edited", "other-system", "other-environment", "observes-service", "too-many", "newer", "not-json"):
         code, out, err = run(capsys, "pricing", "--here", "cs-agents", "--layer", b.FIX / "layers" / f"{name}.json")
         assert (code, out) == (EXITS["layer"], "") and err.strip(), name
-    assert run(capsys, "pricing", "--here", "cs-agents", "--layer", tmp_path / "no-such-layer.json")[:2] == (5, "")
-    assert EXITS == {"answered": 0, "not_on_map": 1, "arguments": 2, "setup": 3, "git": 4, "layer": 5}
+    assert run(capsys, "pricing", "--here", "cs-agents", "--layer", tmp_path / "no-such-layer.json")[:2] == (1, "")
+    assert EXITS == {"answered": 0, "not_on_map": 0, "arguments": 2, "setup": 1, "git": 1, "layer": 1}
 
 
 # --- DWN1.48, the command's half --------------------------------------------------------------------
@@ -285,7 +285,7 @@ def test_dwn1_35_deploy_keeps_its_exit_code_and_its_words_for_a_wrong_argument_a
     assert done.returncode == 2 and done.stdout == b""
     err = done.stderr.decode()
     assert "LOADED=[]" in err, "`deploy` loaded the downstream package"
-    assert err.replace("LOADED=[]\n", "").strip() == f"poisson-graph deploy: {words}"
+    assert err.replace("LOADED=[]\n", "").strip() == f"error: {words}\n  next: poisson-graph deploy --help"
 
 
 def test_dwn1_35_deploy_still_reports_a_deploy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -321,5 +321,5 @@ def test_cs2_02_no_marker_is_in_anything_the_command_prints_when_it_fails(monkey
             444: deploy(*base, "--out", str(a_directory), cwd=r.path, env=env),
             5: deploy(*base, "--to", closed, "--secret-env", "POISSON_TEST_UNSET_SECRET", cwd=r.path, env=env),
         }
-    assert {code: done.returncode for code, done in runs.items()} == {3: 3, 4: 4, 44: 4, 444: 4, 5: 5}
+    assert {code: done.returncode for code, done in runs.items()} == {3: 1, 4: 3, 44: 3, 444: 3, 5: 1}
     oh.assert_no_marker(markers, *[oh.said(done) for done in runs.values()])

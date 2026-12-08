@@ -229,23 +229,23 @@ def test_cs2_unheld_commit_a_full_id_that_is_not_held_named_as_both_commits_is_s
     assert done.returncode == 0 and done.stdout == b"" and done.stderr.strip() != b""
 
 
-def test_cs2_unheld_commit_only_a_full_id_is_taken_as_given_a_short_one_the_checkout_does_not_hold_is_exit_3(co: Checkout) -> None:
+def test_cs2_unheld_commit_only_a_full_id_is_taken_as_given_a_short_one_the_checkout_does_not_hold_is_exit_1(co: Checkout) -> None:
     for name in (co.x[:39], co.x[:12], co.x + "f"):
         done = co.run(*BASE, "--commit", name)
-        assert done.returncode == 3 and done.stdout == b"", oh.said(done)
+        assert done.returncode == 1 and done.stdout == b"", oh.said(done)
 
 
 CAPITALS = ["F" * 40, "f" * 39 + "F", "A" + "f" * 39, "0123456789ABCDEF0123456789abcdef01234567"]
 
 
 @pytest.mark.parametrize("named", CAPITALS)
-def test_cs2_capital_commit_a_commit_of_40_hexadecimal_characters_with_a_capital_that_the_checkout_does_not_hold_is_exit_3(
+def test_cs2_capital_commit_a_commit_of_40_hexadecimal_characters_with_a_capital_that_the_checkout_does_not_hold_is_exit_1(
     named: str, co: Checkout,
 ) -> None:
     # A full id is lowercase, so this is not one and is not taken as given.
     assert len(named) == 40 and named != named.lower() and not co.repo.readable(named.lower())
     done = co.run(*BASE, "--commit", named)
-    assert done.returncode == 3, oh.said(done)
+    assert done.returncode == 1, oh.said(done)
     assert done.stdout == b""
 
 
@@ -260,7 +260,7 @@ def test_cs2_capital_commit_outside_a_checkout_too(co: Checkout, tmp_path: Path)
     outside.mkdir()
     for named in CAPITALS:
         refused = deploy(*BASE, "--commit", named, cwd=outside)
-        assert refused.returncode == 3 and refused.stdout == b"", oh.said(refused)
+        assert refused.returncode == 1 and refused.stdout == b"", oh.said(refused)
     assert deploy(*BASE, "--commit", CAPITALS[0].lower(), cwd=outside).returncode == 0
 
 
@@ -274,7 +274,7 @@ def test_cs2_unheld_commit_the_line_for_a_commit_no_clone_holds_offers_the_pipel
 
 
 @pytest.mark.parametrize("which", ["no-such-name", "short-none", "short-several", "before-short-none", "before-several"])
-def test_cs2_38_exit_3_a_commit_that_cannot_be_resolved_to_one_full_id(which: str, co: Checkout) -> None:
+def test_cs2_38_exit_1_a_commit_that_cannot_be_resolved_to_one_full_id(which: str, co: Checkout) -> None:
     args = {
         "no-such-name": ("--commit", "no-such-branch"),
         "short-none": ("--commit", "0ddba11"),
@@ -285,7 +285,7 @@ def test_cs2_38_exit_3_a_commit_that_cannot_be_resolved_to_one_full_id(which: st
     if "?" in args:
         args = (args[0], co.repo.ambiguous_prefix())
     done = co.run(*BASE, *args)
-    assert done.returncode == 3, oh.said(done)
+    assert done.returncode == 1, oh.said(done)
     assert done.stdout == b""
 
 
@@ -308,7 +308,7 @@ def test_cs2_38_outside_a_git_checkout_both_commits_must_be_full_ids(co: Checkou
     assert (the_line(done).before, the_line(done).after) == (co.a, co.b)
     for args in ((), ("--commit", "HEAD"), ("--commit", co.b[:12]), ("--commit", co.b, "--before", co.a[:12]), ("--commit", "main")):
         refused = deploy(*BASE, *args, cwd=outside)
-        assert refused.returncode == 3 and refused.stdout == b"", oh.said(refused)
+        assert refused.returncode == 1 and refused.stdout == b"", oh.said(refused)
 
 
 # --- CS2.38: the exit codes ------------------------------------------------------------------------------
@@ -377,49 +377,49 @@ def test_cs2_38_this_machine_by_name_is_allowed_over_plain_http(co: Checkout) ->
         url = listener.url.replace("127.0.0.1", "localhost")
         done = co.run(*BASE, "--to", url, "--secret-env", SECRET_ENV, env={SECRET_ENV: SECRET})
     # `localhost` may resolve to an address the listener is not on; either way it is not refused as an argument.
-    assert done.returncode in (0, 4), oh.said(done)
+    assert done.returncode in (0, 3), oh.said(done)
     assert the_line(done).after == co.b
 
 
 @pytest.mark.parametrize("status", [301, 400, 401, 404, 500, 503])
-def test_cs2_38_exit_4_the_post_was_answered_with_anything_but_a_2xx_and_the_line_is_still_printed(status: int, co: Checkout) -> None:
+def test_cs2_38_exit_3_the_post_was_answered_with_anything_but_a_2xx_and_the_line_is_still_printed(status: int, co: Checkout) -> None:
     with oh.Listener(status) as listener:
         done = co.run(*BASE, "--to", listener.url, "--secret-env", SECRET_ENV, env={SECRET_ENV: SECRET})
-    assert done.returncode == 4, oh.said(done)
+    assert done.returncode == 3, oh.said(done)
     assert the_line(done).after == co.b, "the line is on standard output, so the pipeline can keep it"
     assert len(listener.requests) == 1, "one POST; the command does not retry"
 
 
-def test_cs2_38_exit_4_the_post_failed_and_the_line_is_still_printed(co: Checkout) -> None:
+def test_cs2_38_exit_3_the_post_failed_and_the_line_is_still_printed(co: Checkout) -> None:
     done = co.run(*BASE, "--to", oh.closed_port_url(), "--secret-env", SECRET_ENV, env={SECRET_ENV: SECRET})
-    assert done.returncode == 4, oh.said(done)
+    assert done.returncode == 3, oh.said(done)
     assert the_line(done).after == co.b
 
 
-def test_cs2_38_exit_4_the_file_could_not_be_written_and_the_line_is_still_printed(co: Checkout, tmp_path: Path) -> None:
+def test_cs2_38_exit_3_the_file_could_not_be_written_and_the_line_is_still_printed(co: Checkout, tmp_path: Path) -> None:
     a_directory, read_only = tmp_path / "a-directory", tmp_path / "read-only.jsonl"
     a_directory.mkdir()
     read_only.write_text("")
     read_only.chmod(0o444)
     for out in (a_directory, read_only):
         done = co.run(*BASE, "--out", str(out))
-        assert done.returncode == 4, oh.said(done)
+        assert done.returncode == 3, oh.said(done)
         assert the_line(done).after == co.b
     assert read_only.read_text() == ""
 
 
-def test_cs2_38_exit_4_when_the_file_was_written_and_the_post_failed(co: Checkout, tmp_path: Path) -> None:
+def test_cs2_38_exit_3_when_the_file_was_written_and_the_post_failed(co: Checkout, tmp_path: Path) -> None:
     out = tmp_path / "deploys.jsonl"
     done = co.run(*BASE, "--out", str(out), "--to", oh.closed_port_url(), "--secret-env", SECRET_ENV, env={SECRET_ENV: SECRET})
-    assert done.returncode == 4 and out.read_bytes() == done.stdout
+    assert done.returncode == 3 and out.read_bytes() == done.stdout
 
 
 @pytest.mark.parametrize("value", [None, ""], ids=["unset", "empty"])
-def test_cs2_38_exit_5_the_secret_s_variable_is_unset_or_empty_and_nothing_is_printed_or_sent(value: str | None, co: Checkout) -> None:
+def test_cs2_38_exit_1_the_secret_s_variable_is_unset_or_empty_and_nothing_is_printed_or_sent(value: str | None, co: Checkout) -> None:
     env = {} if value is None else {SECRET_ENV: value}
     with oh.Listener() as listener:
         done = co.run(*BASE, "--to", listener.url, "--secret-env", SECRET_ENV, env=env)
-    assert done.returncode == 5, oh.said(done)
+    assert done.returncode == 1, oh.said(done)
     assert done.stdout == b"" and listener.requests == []
 
 

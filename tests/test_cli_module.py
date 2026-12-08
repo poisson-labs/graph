@@ -68,13 +68,13 @@ def test_python_m_poisson_graph_prints_and_exits_as_the_script_does(args: list[s
 
 
 @pytest.mark.parametrize("args, code", [
-    (["pricing"], 0), (["no_such_node"], 1), (["pricing", "--setup", "missing.toml"], 3), (["pricing", "--setup"], 2),
+    (["pricing"], 0), (["no_such_node"], 0), (["pricing", "--setup", "missing.toml"], 1), (["pricing", "--setup"], 2),
 ], ids=lambda v: " ".join(v) if isinstance(v, list) else str(v))
 def test_python_m_poisson_graph_answers_a_downstream_ask_as_the_script_does(args: list[str], code: int, tmp_path: Path) -> None:
     _, repos = b.demo_checkouts(tmp_path)
     done = same(["downstream", *args], repos["cs-agents"])
     assert done.returncode == code
-    if code in (0, 1):
+    if code == 0:
         document = json.loads(done.stdout.decode())
         assert document["schema"] == "poisson.downstream/1"
 
