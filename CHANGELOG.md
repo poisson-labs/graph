@@ -36,6 +36,10 @@ All notable changes to Poisson Graph are written here. The format follows
   other reader ignores one. The format has no key for a title, a body or a person's name. The
   README lists it under "Documents and refusals".
 
+### Fixed
+
+- A test of the downstream drivers no longer fails when its rewrite crosses a second.
+
 ## 0.1.1 — 2026-12-06
 
 ### Changed

@@ -636,7 +636,15 @@ def test_dwn1_23_every_driver_is_switched_off_wherever_it_is_named_and_whatever_
         repo.config(f"filter.{name}.clean", world.marker(f"{name}-clean", True))
     repo.config("filter.only.required", "true")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(user))
-    (repo.root / "agent/main.py").write_text("main = 2\n")
+    # Git compares file times to the second, and reports a file whose times moved as modified
+    # without reading it, so no filter runs. Put the built modification time back and leave the
+    # change time, which cannot be set, out of the comparison: the rewrite is then read through
+    # its filter even when it falls in a later second than the build.
+    repo.config("core.trustctime", "false")
+    main = repo.root / "agent/main.py"
+    built = main.stat()
+    main.write_text("main = 2\n")
+    os.utime(main, ns=(built.st_atime_ns, built.st_mtime_ns))
     repo.unsettle()
     names = ["Cap", "a.b", "inc", "lfs", "only", "spy", "spü"]
     assert world.drivers(repo.root) == names
