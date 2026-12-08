@@ -4,6 +4,37 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- **`poisson_graph.defects`: which changes later needed a repair.** A new subpackage that counts
+  repairs from a branch's own history. It reads landings, the entries on a branch's first-parent
+  line, and ties each repair to the landing it repaired on one of four bases, each kept and
+  counted on its own: a `Repairs #N` line in a pull request (`labeled`), a revert (`revert`), a
+  fix that rewrote an earlier landing's lines (`inferred`, only when asked for) and a pair a
+  person confirmed (`confirmed`).
+  - `parse_repairs(body, *, repo)` reads the `Repairs #N` and `Repairs owner/name#N` lines of a
+    pull request body and counts the lines that came close to being one; `fix_signal(title)`
+    says whether a title holds a fix word (`FIX_WORDS`).
+  - `link(landings, *, known, confirmed, inferred, window_days, min_lines)` returns the links
+    and the lines that named something and gave no link, each with its reason. Earlier and later
+    mean the order on the branch, never the landings' times.
+  - `tally(landings, *, linked, as_of, window_days, by)` counts each family of links over all
+    landings, by class of files changed, by system map node, or by the caller's own groups. It
+    returns counts only: no rate, no interval and no p-value.
+  - `escapes(links, *, landings, releases)` finds the repairs of what a release had already
+    shipped without them, and counts them per release.
+  - The engine is pure: it reads no git, no network, no clock, no environment and no file. Every
+    input is an argument, every argument after the first is keyword-only with no default, and
+    the same arguments give the same result. It uses the standard library only.
+    `import poisson_graph` does not import it, and it adds no command.
+- **A new document, `poisson-graph.landings/1`**, the landings of one branch, written by
+  `poisson_graph.defects.to_json` and read by `poisson_graph.defects.from_json`. It is the one
+  strict Graph document: its reader refuses a key it does not know, at every level, where every
+  other reader ignores one. The format has no key for a title, a body or a person's name. The
+  README lists it under "Documents and refusals".
+
 ## 0.1.1 — 2026-12-06
 
 ### Changed
