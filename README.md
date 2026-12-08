@@ -167,6 +167,31 @@ Every JSON document Graph prints or writes names its format in its `schema` key
   not know, at every level, so a landings file can never carry a title, a body or a person's
   name unseen. For that document a new key is a new major.
 
+The command's `--json` prints one of two documents of its own, each as one line. The rule above
+holds for both: within a major they only gain keys.
+
+| document | printed by | its verdicts |
+|---|---|---|
+| `poisson-graph.deploy/1` | `poisson-graph deploy --json` | `reported`, `nothing changed`, `not delivered`, `refused`, `stopped`, `failed` |
+| `poisson-graph.downstream/1` | `poisson-graph downstream --json` | `answered`, `no match`, `refused`, `stopped`, `failed` |
+
+Their keys, in the order they are written:
+
+| key | where | what it holds |
+|---|---|---|
+| `schema` | both, every verdict | the document's name |
+| `verdict` | both, every verdict | one of the document's verdicts |
+| `sentence` | both, every verdict | one plain sentence for a person |
+| `next` | both, every verdict | a list of the commands to run next, empty when there is none |
+| `reason` | both, `refused` | `deploy`: `unresolved` (a commit could not be resolved to one full id) or `no_secret` (the secret's variable is unset or empty). `downstream`: the refusal's reason word from the table below, or null for a class that has none |
+| `class` | `downstream`, `refused` | the refusal's class: `SetupError`, `RepoError`, `LayerError`, `InvalidMap` or `NewerFormat` |
+| `delivered` | `deploy`: `reported` and `not delivered`, and `stopped` or `failed` once the report was made | an object with `out` and `to`: each is null when that delivery was not asked for, true when it was done, false when it was asked for and not done |
+| `record` | `deploy`, wherever `delivered` is | the report line: one `poisson.change/1` document |
+| `answer` | `downstream`: `answered` and `no match` | one `poisson.downstream/1` document |
+
+A command document has no `id`. `record` and `answer` are always the last key, and hold the
+report line or the answer byte for byte as the command prints it without `--json`.
+
 `poisson_graph.downstream` refuses with one of three classes, each a `DownstreamError` that
 carries a `reason` word from a closed list and one plain line. Match on the class and the reason,
 not on the line's words:
@@ -672,9 +697,19 @@ poisson-graph deploy --service pricing --environment production --out deploys.js
 It prints exactly one report line on standard output: one change record with one `pipeline`
 sighting at an exact time, the commit as a full id. `--commit` (default `HEAD`) and `--before` are
 resolved in the checkout it runs in. `--out` appends the line to a file; `--to URL --secret-env NAME`
-POSTs it, signed with `Poisson-Signature: v1=<HMAC-SHA256 of the body>`. Exit codes: 0 reported
-(or nothing changed), 2 wrong arguments, 3 a commit could not be resolved to one full id, 4 made
-and not delivered (the line is still printed), 5 the secret's variable is unset or empty.
+POSTs it, signed with `Poisson-Signature: v1=<HMAC-SHA256 of the body>`.
+
+With `--json`, standard output is instead one `poisson-graph.deploy/1` document, printed once the
+deliveries are done: a verdict, a sentence, what was delivered, and the report line inside it as
+`record`. The file and the URL get the same report line either way. What the command says to a
+person goes to standard error: a line that begins `error:`, with a `next:` line under it that
+names the help when the arguments are wrong. `--debug` prints the traceback of an unexpected
+failure there too.
+
+Exit codes: 0 reported and delivered wherever it was asked to go, or nothing changed; 1 refused
+before anything was made, because a commit could not be resolved to one full id or the secret's
+variable is unset or empty; 2 wrong arguments; 3 made and not delivered (the line is still
+printed), or an unexpected failure; 130 interrupted.
 
 A job with no Python can write the same line itself. In Node:
 
@@ -704,7 +739,7 @@ Every form also takes:
 ```
     common:  [--setup FILE | --map FILE] [--environment NAME] [--as-of TIME]
              [--repo NAME=PATH ...] [--here NAME] [--layer FILE | --no-layer]
-             [--core-changed-at TIME] [--min-runs N] [--json]
+             [--core-changed-at TIME] [--min-runs N] [--json] [--debug]
 ```
 
 One call takes one ask:
@@ -719,10 +754,20 @@ One call takes one ask:
 Standard output is exactly one line: the document `poisson.downstream/1`. It holds what was asked
 and how it was resolved, the counts a sentence needs, where each node is declared, and the system
 map, the walk and the walk's receipt as their own JSON. It holds no sentence: the wording is the
-caller's. Exit codes: 0 answered, 1 a node's name that matches no node (the document is still
-printed), 2 wrong arguments, 3 the setup file or the declaration was refused, 4 git could not
-answer, 5 the run layer was refused. On 2 to 5 standard output is empty. `--json` is accepted and
-changes nothing: the output is always this one line of JSON.
+caller's.
+
+With `--json`, standard output is instead one `poisson-graph.downstream/1` document: a verdict
+(`answered`, or `no match` for a node's name that matches no node), a sentence made from the
+counts, and the same `poisson.downstream/1` line inside it as `answer`. A refusal prints a
+document too under `--json`, with the refusal's class and reason and no `answer`. What the
+command says to a person goes to standard error: a line that begins `error:`, with a `next:`
+line under it that names the help when the arguments are wrong. `--debug` prints the traceback
+of an unexpected failure there too.
+
+Exit codes: 0 answered, a node's name that matches no node included; 1 refused: the setup file,
+the declaration, a map file, git or the run layer; 2 wrong arguments; 3 an unexpected failure;
+130 interrupted. Without `--json`, standard output is empty unless the command answered. With
+it, only wrong arguments print nothing there.
 
 The same thing as a function, with no defaults and absolute paths only:
 

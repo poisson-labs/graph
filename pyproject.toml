@@ -49,7 +49,7 @@ dev = [
 poisson-graph = "poisson_graph.cli:main"
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/README.md", "/CHANGELOG.md", "/LICENSE", "/NOTICE", "/pyproject.toml"]
+include = ["/src", "/tests", "/docs", "/README.md", "/CHANGELOG.md", "/LICENSE", "/NOTICE", "/pyproject.toml"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/poisson_graph"]
