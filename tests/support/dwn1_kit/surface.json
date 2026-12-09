@@ -51,7 +51,7 @@
   "counts.repos": ["declared", "known", "looked_at", "holds_node"]
  },
  "command": {
-  "exits": {"answered": 0, "not_on_map": 1, "arguments": 2, "setup": 3, "git": 4, "layer": 5},
+  "exits": {"answered": 0, "not_on_map": 0, "arguments": 2, "setup": 1, "git": 1, "layer": 1},
   "defaults": {"environment": "local", "as_of": "1970-01-01T00:00:00Z", "min_runs": 30, "setup": "poisson.toml", "layer": ".poisson/upstream/layer.json"}
  }
 }

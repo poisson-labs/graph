@@ -154,7 +154,7 @@ def test_lf1_26_the_command_takes_no_new_first_word(word: str, capsys: pytest.Ca
     assert cli.main([word]) == 2
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert captured.err == "poisson-graph: the subcommands are deploy and downstream\n"
+    assert captured.err == "error: the subcommands are deploy and downstream\n  next: poisson-graph --help\n"
 
 
 def test_lf1_26_the_command_s_first_words_are_still_deploy_downstream_and_version(capsys: pytest.CaptureFixture[str]) -> None:

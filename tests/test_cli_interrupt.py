@@ -6,7 +6,7 @@ loads a subcommand's package), in `deploy` (while git answers) and in `downstrea
 answers). The test waits until the process is inside that wait before it sends the signal. The
 process then exits with status 130 (not killed by the signal), writes nothing more to standard
 output, and writes exactly one line to standard error in the command's own style
-(`poisson-graph: ...`, `poisson-graph deploy: ...` or `poisson-graph downstream: ...`), with no
+(`stopped  interrupted: ...`), with no
 traceback.
 
 The waits are made by two stand-ins, never by changing Graph: a `git` first on `PATH` that writes
@@ -30,7 +30,7 @@ import pytest
 from tests.support.dwn1_kit import build as b
 
 NAME = "poisson-graph"
-STYLE = re.compile(r"^poisson-graph(?: deploy| downstream)?: \S[^\n]*\n$")
+STYLE = re.compile(r"^stopped  interrupted: \S[^\n]*\n$")
 READY = "GRAPH_TEST_READY"
 
 SLOW_GIT = f"""#!/bin/sh

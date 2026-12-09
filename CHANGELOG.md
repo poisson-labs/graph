@@ -4,6 +4,56 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed (breaking)
+
+The `poisson-graph` command now uses the exit codes and the line shapes that every Poisson Labs
+command line shares: 0 done, 1 refused, 2 wrong arguments, 3 failed, 130 interrupted. A script
+that reads the command's exit code, its error lines or `downstream --json` needs to change. The
+`/1` documents and the library are unchanged, but for the three functions that are the command
+itself: `poisson_graph.cli.main`, `poisson_graph.git.main` and `poisson_graph.downstream.run`
+return the new codes. Without `--json`, standard output is byte for byte what 0.1.1 printed.
+
+- `deploy`: a commit that cannot be resolved to one full id exits 1 (was 3).
+- `deploy`: a secret variable that is unset or empty exits 1 (was 5).
+- `deploy`: a report made and not delivered exits 3 (was 4).
+- `downstream`: a name that matches no node exits 0 (was 1).
+- `downstream`: a refused setup file, declaration or map file exits 1 (was 3).
+- `downstream`: git that could not answer exits 1 (was 4).
+- `downstream`: a refused run layer, or a file in a newer format, exits 1 (was 5).
+- `downstream --json` prints one `poisson-graph.downstream/1` document, with the envelope under
+  `answer`. In 0.1.x `--json` did nothing and the envelope was the whole output. A reader of
+  `downstream --json` that took exit 1 to mean "no match, envelope printed" now gets a refusal
+  document with no `answer` on exit 1.
+- Every error line begins `error: ` (was `poisson-graph: `, `poisson-graph deploy: ` or
+  `poisson-graph downstream: `). The interrupt line is
+  `stopped  interrupted: ` and what was kept.
+- An unexpected failure prints one `error:` line and exits 3 (was a traceback and exit 1). A word
+  of the command line that is not UTF-8 text exits 2. A standard output that cannot be written
+  exits 3.
+
+### Changed
+
+- **Each `--help` says more.** The help of `poisson-graph`, `deploy` and `downstream` gives a
+  description, every option with its default or the words "no default", and an example command.
+  It is the same text on every Python version and at every terminal width.
+- **A wrong command line points at the help.** Under its `error:` line, a `next:` line names the
+  help command to run.
+
+### Added
+
+- **`deploy --json` and the two command documents.** `deploy --json` prints one
+  `poisson-graph.deploy/1` document on standard output: a verdict, a sentence, what was
+  delivered, and the report line inside it as `record`. `downstream --json` prints
+  `poisson-graph.downstream/1` in the same shape. Each also prints a document for a refusal, an
+  interrupt and a failure, and nothing when the arguments are wrong. The README lists both, with
+  every key and verdict, under "Documents and refusals".
+- **`--debug`.** After an unexpected failure, `--debug` prints the traceback on standard error,
+  under the `error:` line. It may stand before or after the subcommand.
+- **`docs/cli-look.md` and `docs/cli-look-notes.md`** in the source distribution: the
+  command-line rules the command follows, and where Graph differs from them.
+
 ## 0.1.2 — 2026-12-08
 
 ### Added

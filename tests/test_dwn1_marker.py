@@ -243,12 +243,12 @@ def test_dwn1_31_nothing_the_command_says_on_standard_error_holds_a_marker_and_o
     (bad / "damaged.json").write_text(layer.read_text()[:-30])
     monkeypatch.chdir(home.root)
     runs = [
-        (["pricing", "--here", "cs-agents", "--layer", layer], 0), ([PROMPT, "--here", "cs-agents"], 1), (["--working-tree", "--here", "cs-agents"], 0),
+        (["pricing", "--here", "cs-agents", "--layer", layer], 0), ([PROMPT, "--here", "cs-agents"], 0), (["--working-tree", "--here", "cs-agents"], 0),
         (["--pr", "--base", BRANCH, "--here", "cs-agents"], 0), (["--file", PATH, "--file", "docs/MARKED-PATH-77aa.md", "--here", "cs-agents"], 0),
-        (["pricing", "--setup", bad / "not-toml.toml"], 3), (["pricing", "--setup", tmp / "MARKED-PATH-77aa" / "none.toml"], 3),
-        (["pricing", "--here", "cs-agents", "--layer", bad / "damaged.json"], 5), (["pricing", "--here", "cs-agents", "--layer", tmp / f"{KEY}.json"], 5),
-        (["--working-tree", "--since", "MARKED-PATH-77aa-no-such", "--here", "cs-agents"], 4), (["--pr", "--head", "MARKEDKEY5c3a9f", "--here", "cs-agents"], 4),
-        (["--working-tree"], 4), (["pricing", "--here", PROMPT], 2), (["pricing", f"--{KEY}"], 2), (["--path", f"{KEY}:../x.py"], 2),
+        (["pricing", "--setup", bad / "not-toml.toml"], 1), (["pricing", "--setup", tmp / "MARKED-PATH-77aa" / "none.toml"], 1),
+        (["pricing", "--here", "cs-agents", "--layer", bad / "damaged.json"], 1), (["pricing", "--here", "cs-agents", "--layer", tmp / f"{KEY}.json"], 1),
+        (["--working-tree", "--since", "MARKED-PATH-77aa-no-such", "--here", "cs-agents"], 1), (["--pr", "--head", "MARKEDKEY5c3a9f", "--here", "cs-agents"], 1),
+        (["--working-tree"], 1), (["pricing", "--here", PROMPT], 2), (["pricing", f"--{KEY}"], 2), (["--path", f"{KEY}:../x.py"], 2),
         (["pricing", "--kind", KEY], 2), (["pricing", "--repo", f"x={PATH}", "--repo", f"y={PATH}"], 2), ([PROMPT, PAYLOAD], 2), (["--file", PATH, "--working-tree"], 2),
         (["pricing", "--as-of", KEY], 2), (["pricing", "--min-runs", KEY], 2),
     ]
@@ -258,13 +258,13 @@ def test_dwn1_31_nothing_the_command_says_on_standard_error_holds_a_marker_and_o
         out = capsys.readouterr()
         assert got == code, f"{args}: exit {got}, {out.err[:160]!r}"
         clean(out.err, f"standard error of {args[:2]}")
-        no_git_words(out.err, f"standard error of {args[:2]}")
+        no_git_words(out.err.removeprefix("error: "), f"standard error of {args[:2]}")
         assert str(tmp) not in out.err and BRANCH not in out.err
-        if code >= 2:
+        if code >= 1:
             assert out.out == "" and out.err.strip()
         else:
             assert out.out.count("\n") == 1 and str(tmp) not in out.out
     done = b.command("--working-tree", "--since", "MARKED-PATH-77aa-no-such", "--here", "cs-agents", cwd=home.root)
-    assert done.returncode == 4 and done.stdout == b""
+    assert done.returncode == 1 and done.stdout == b""
     clean(done.stderr.decode(), "the console script's standard error")
     assert "Traceback" not in done.stderr.decode()

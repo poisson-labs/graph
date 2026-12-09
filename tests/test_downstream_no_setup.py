@@ -4,7 +4,7 @@ The command looks in the current folder, then in each folder above it up to the 
 (only the current folder outside a checkout). When none is there, nobody gave a path, so the line
 on standard error says that no setup file was found where the command looks, and never "at the
 path given". The refusal is unchanged otherwise: a `SetupError` with the reason `not_found`, exit
-3, nothing on standard output, one line in the command's own words that names no path.
+1, nothing on standard output, one line in the command's own words that names no path.
 
 With `--setup` naming a file that does not exist, a path was given, and the line stays as it is.
 """
@@ -19,7 +19,7 @@ import pytest
 from tests.support.dwn1_kit import build as b
 from tests.support.dwn1_kit.build import D
 
-PREFIX = "poisson-graph downstream: "
+PREFIX = "error: "
 GIVEN_LINE = "there is no setup file at the path given"
 
 
@@ -69,7 +69,7 @@ def test_with_no_setup_given_and_none_found_the_line_says_none_was_found_where_g
     folder = places(tmp_path)[where]
     monkeypatch.chdir(folder)
     code, out, err = run(capsys, *ask)
-    assert (code, out) == (3, ""), "still exit 3 with nothing on standard output"
+    assert (code, out) == (1, ""), "still exit 1 with nothing on standard output"
     assert err.endswith("\n") and err.count("\n") == 1, f"not one line on standard error: {err!r}"
     assert err.startswith(PREFIX), err
     line = err[len(PREFIX):-1]
@@ -87,5 +87,5 @@ def test_with_setup_naming_a_missing_file_the_line_stays_at_the_path_given(
 ) -> None:
     monkeypatch.chdir(b.checkout(tmp_path / "agent"))
     code, out, err = run(capsys, "pricing", "--setup", tmp_path / "missing.toml")
-    assert (code, out, err) == (3, "", f"{PREFIX}{GIVEN_LINE}\n")
+    assert (code, out, err) == (1, "", f"{PREFIX}{GIVEN_LINE}\n")
     assert ("SetupError", "not_found", GIVEN_LINE) in made
