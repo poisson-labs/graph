@@ -3,6 +3,12 @@
 # - suite: the whole test suite on Linux with Python 3.11, 3.12, 3.13 and 3.14, and on macOS with
 #   3.11 and 3.14. Each job prints the git it runs against first, since the tests drive the real
 #   `git` program, and pytest lists the reason for every skipped test.
+#   On Linux with 3.13 the suite runs with a recording `git` first on PATH, and the test files
+#   that started git must be exactly tests/old_git_files.txt.
+# - old-git: git 2.24.0 (the oldest git the README supports) and 2.43.0 (the last before partial
+#   clones can be read) built from kernel.org's release tarballs, each checked against the SHA-256
+#   written below, and the files in tests/old_git_files.txt run against each. A skipped test must
+#   be listed in tests/old_git_skips.txt, and a listed test must skip.
 # - build, then clean-install: the sdist and the wheel built once from the tree; the wheel
 #   installed into a fresh environment outside the checkout on 3.11 and 3.14, where the command
 #   and the import are run from an empty folder.
@@ -78,8 +84,151 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install --quiet -e ".[dev]"
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: A git that writes down which test started it
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.13'
+        run: |
+          real=$(command -v git)
+          mkdir "$RUNNER_TEMP/recording-git"
+          {
+            echo '#!/bin/sh'
+            echo "printf '%s\\n' \"\${PYTEST_CURRENT_TEST:-(no test)}\" >> '$RUNNER_TEMP/git-starts.log'"
+            echo "exec '$real' \"\$@\""
+          } > "$RUNNER_TEMP/recording-git/git"
+          chmod +x "$RUNNER_TEMP/recording-git/git"
+          cat "$RUNNER_TEMP/recording-git/git"
+          echo "$RUNNER_TEMP/recording-git" >> "$GITHUB_PATH"
       - name: Tests
         run: python -m pytest -q -rs
+      - name: The test files that started git are tests/old_git_files.txt
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.13'
+        run: |
+          python - <<'PY'
+          import os, sys
+          from pathlib import Path
+          log = Path(os.environ["RUNNER_TEMP"]) / "git-starts.log"
+          starts = log.read_text(encoding="utf-8").splitlines() if log.is_file() else []
+          outside = sorted({line for line in starts if "::" not in line})
+          started = sorted({line.split("::", 1)[0] for line in starts if "::" in line})
+          print(f"git was started {len(starts)} times, by tests in {len(started)} files:")
+          print("\n".join(started))
+          listed_path = Path("tests/old_git_files.txt")
+          listed = listed_path.read_text(encoding="utf-8").splitlines() if listed_path.is_file() else []
+          failed = False
+          if outside:
+              failed = True
+              print(f"::error::git was started outside any test: {outside}")
+          for path in sorted(set(started) - set(listed)):
+              failed = True
+              print(f"::error::{path} started git and is not in tests/old_git_files.txt")
+          for path in sorted(set(listed) - set(started)):
+              failed = True
+              print(f"::error::{path} is in tests/old_git_files.txt and started no git")
+          sys.exit(1 if failed else 0)
+          PY
+
+  old-git:
+    name: old-git (${{ matrix.version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: "2.24.0"
+            sha256: 9f71d61973626d8b28c4cdf8e2484b4bf13870ed643fed982d68b2cfd754371b
+          - version: "2.43.0"
+            sha256: 5446603e73d911781d259e565750dcd277a42836c8e392cac91cf137aa9b76ec
+    env:
+      OLD_GIT: ${{ matrix.version }}
+      OLD_GIT_SHA256: ${{ matrix.sha256 }}
+      # The build, kept here so the cache key is the SHA-256 of exactly this text. No network
+      # transport and no TLS library is built: the tests use local and file:// remotes only, and
+      # without OpenSSL git uses its own SHA-1.
+      OLD_GIT_BUILD: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP"
+        curl --fail --location --silent --show-error --output git.tar.xz \
+          "https://mirrors.edge.kernel.org/pub/software/scm/git/git-$OLD_GIT.tar.xz"
+        echo "$OLD_GIT_SHA256  git.tar.xz" | sha256sum --check --strict
+        if dpkg-query -W -f='${Status}' zlib1g-dev 2>/dev/null | grep -q 'install ok installed'; then
+          echo "zlib1g-dev: already on the image"
+        else
+          echo "zlib1g-dev: not on the image, installed from Ubuntu's archive"
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends zlib1g-dev
+        fi
+        cc --version | head -n 1
+        tar -xJf git.tar.xz
+        cd "git-$OLD_GIT"
+        make -j"$(nproc)" prefix="$HOME/old-git/$OLD_GIT" NO_OPENSSL=1 NO_CURL=1 NO_EXPAT=1 \
+          NO_GETTEXT=1 NO_TCLTK=1 NO_PERL=1 NO_PYTHON=1 install
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - id: key
+        name: The cache key
+        run: echo "key=old-git-$OLD_GIT-ubuntu-24.04-$(printf '%s' "$OLD_GIT_BUILD" | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/old-git/${{ matrix.version }}
+          key: ${{ steps.key.outputs.key }}
+      - name: Build git ${{ matrix.version }} from source
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: bash -c "$OLD_GIT_BUILD"
+      - name: Put git ${{ matrix.version }} first on PATH
+        run: echo "$HOME/old-git/$OLD_GIT/bin" >> "$GITHUB_PATH"
+      - name: Install
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --quiet -e ".[dev]"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      # The version check sits in the same shell as pytest, so the tests can only run on this git.
+      - name: Tests on git ${{ matrix.version }}
+        run: |
+          git --version
+          if [ "$(git --version)" != "git version $OLD_GIT" ]; then
+            echo "::error::this job runs $(git --version), not git version $OLD_GIT"; exit 1
+          fi
+          files=$(cat tests/old_git_files.txt)
+          test -n "$files"
+          python -m pytest -q -rs --junitxml=old-git.xml $files
+      - name: Every skipped test is in tests/old_git_skips.txt, and every listed test skipped
+        if: ${{ !cancelled() && hashFiles('old-git.xml') != '' }}
+        run: |
+          python - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          def test_id(case):
+              # junit's classname is the module's dotted path, then any class: find the file.
+              parts = case.get("classname", "").split(".")
+              for cut in range(len(parts), 0, -1):
+                  path = Path(*parts[:cut]).with_suffix(".py")
+                  if path.is_file():
+                      return "::".join([path.as_posix(), *parts[cut:], case.get("name")])
+              sys.exit(f"::error::no test file for {case.get('classname')}")
+
+          cases = list(ET.parse("old-git.xml").getroot().iter("testcase"))
+          skipped = {test_id(c): c.find("skipped").get("message", "") for c in cases if c.find("skipped") is not None}
+          allowed = Path("tests/old_git_skips.txt").read_text(encoding="utf-8").splitlines()
+          print(f"{len(cases)} tests, {len(skipped)} skipped:")
+          for test, why in sorted(skipped.items()):
+              print(f"  {test}: {why}")
+          failed = False
+          for test in sorted(set(skipped) - set(allowed)):
+              failed = True
+              print(f"::error::{test} skipped on this git and is not in tests/old_git_skips.txt")
+          for test in sorted(set(allowed) - set(skipped)):
+              failed = True
+              print(f"::error::{test} is in tests/old_git_skips.txt and did not skip")
+          sys.exit(1 if failed else 0)
+          PY
 
   build:
     runs-on: ubuntu-24.04
