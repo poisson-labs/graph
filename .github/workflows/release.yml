@@ -16,10 +16,14 @@
 # - testpypi: uploads `dist` to TestPyPI by trusted publishing, in the environment `testpypi`.
 # - testpypi-check: TestPyPI serves those files byte for byte, and `poisson-graph==<version>`
 #   installed from there into a fresh environment runs its version and help commands.
+# - examples-check: the stored Graph answers in poisson-labs/examples (graph-examples), asked
+#   again of the TestPyPI candidate with the examples' own regenerate.py --all --check; any byte
+#   that differs from a stored export fails it.
 # By hand on the tag (workflow_dispatch, version typed in):
 # - check, as above, and the version typed is the tag's.
 # - pypi-ready: the run on this tag's push has a successful testpypi-check; otherwise it fails.
-# - pypi: uploads that run's `dist`, the files build made, to PyPI by trusted publishing, in the
+# - examples-check, as above, against the files TestPyPI serves for this version.
+# - pypi: needs both; uploads that run's `dist`, the files build made, to PyPI by trusted publishing, in the
 #   environment `pypi`.
 # - pypi-check: `poisson-graph==<version>` installed from PyPI on 3.11 and 3.14 runs its version
 #   and help commands.
@@ -258,6 +262,70 @@ jobs:
           poisson-graph --help
           poisson-graph downstream --help
 
+  # The examples' stored answers, asked again of the candidate. Runs after testpypi-check on the
+  # tag's push, and again by hand before pypi, which cannot start without it. The candidate's
+  # wheel is downloaded from TestPyPI into a folder that regenerate.py installs from, and only
+  # this job's copy of the examples has its pins raised to the candidate's version: source.json's
+  # `graph` and the matching line of each manifest.json, which records the version it was made
+  # with. Every export and every other manifest byte is compared as stored.
+  examples-check:
+    needs: [testpypi-check, pypi-ready]
+    if: ${{ !cancelled() && (needs.testpypi-check.result == 'success' || needs.pypi-ready.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: poisson-labs/examples
+          ref: main
+          path: examples
+          persist-credentials: false
+      - name: The candidate's wheel, from TestPyPI
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          echo "CANDIDATE=$version" >> "$GITHUB_ENV"
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if python -m pip download --quiet --no-deps --only-binary :all: --dest "$RUNNER_TEMP/candidate" \
+                --index-url https://test.pypi.org/simple/ "poisson-graph==$version"; then break; fi
+            [ "$attempt" = 10 ] && { echo "::error::TestPyPI does not serve poisson-graph $version"; exit 1; }
+            sleep 30
+          done
+          ls -l "$RUNNER_TEMP/candidate"
+      - name: The examples' Graph pins raised to the candidate, in this checkout only
+        working-directory: examples/graph-examples
+        run: |
+          echo "examples at $(git -C .. rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          python - <<'PY'
+          import json, os, re, sys
+          from pathlib import Path
+          version = os.environ["CANDIDATE"]
+          folders = sorted(p.parent for p in Path(".").glob("*/source.json"))
+          if not folders:
+              sys.exit("::error::no example holds a source.json")
+          for folder in folders:
+              source = json.loads((folder / "source.json").read_text(encoding="utf-8"))
+              old = source["graph"]
+              source["graph"] = version
+              (folder / "source.json").write_text(json.dumps(source, indent=2) + "\n", encoding="utf-8")
+              manifest = folder / "manifest.json"
+              text = manifest.read_text(encoding="utf-8")
+              line = f'{{\n  "graph": "{old}",\n'
+              if not text.startswith(line):
+                  sys.exit(f"::error::{manifest} does not begin with the graph line for {old}")
+              manifest.write_text(f'{{\n  "graph": "{version}",\n' + text[len(line):], encoding="utf-8")
+              print(f"{folder.name}: poisson-graph {old} -> {version}")
+          PY
+      - name: Every stored export, asked again of the candidate
+        working-directory: examples
+        env:
+          GRAPH_EXAMPLES_WHEELS: ${{ runner.temp }}/candidate
+        run: |
+          set -o pipefail
+          python graph-examples/regenerate.py --all --check | tee -a "$GITHUB_STEP_SUMMARY"
+
   pypi-ready:
     if: github.event_name == 'workflow_dispatch'
     needs: check
@@ -288,7 +356,7 @@ jobs:
 
   pypi:
     if: github.event_name == 'workflow_dispatch'
-    needs: pypi-ready
+    needs: [pypi-ready, examples-check]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment:
