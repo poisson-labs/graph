@@ -84,19 +84,52 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install --quiet -e ".[dev]"
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      # The recording git appends the id of the running test, which a small pytest plugin keeps
+      # in a file, so a test is found even when git is run with an environment of its own.
       - name: A git that writes down which test started it
         if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.13'
         run: |
           real=$(command -v git)
-          mkdir "$RUNNER_TEMP/recording-git"
+          rec="$RUNNER_TEMP/recording-git"
+          mkdir "$rec"
+          echo '(no test)' > "$rec/current"
+          cat > "$rec/record_git_starts.py" <<'PY'
+          import os
+          from pathlib import Path
+
+          FOLDER = Path(os.environ["RECORD_GIT_FOLDER"])
+
+
+          def _now(text):
+              part = FOLDER / "current.part"
+              part.write_text(text + "\n", encoding="utf-8")
+              os.replace(part, FOLDER / "current")
+
+
+          def pytest_collectstart(collector):
+              _now(f"(collecting) {collector.nodeid}")
+
+
+          def pytest_collection_finish(session):
+              _now("(no test)")
+
+
+          def pytest_runtest_logstart(nodeid, location):
+              _now(nodeid)
+
+
+          def pytest_runtest_logfinish(nodeid, location):
+              _now("(no test)")
+          PY
+          printf '%s\n' '#!/bin/sh' "cat '$rec/current' >> '$rec/starts.log'" "exec '$real' \"\$@\"" > "$rec/git"
+          chmod +x "$rec/git"
+          cat "$rec/git"
+          echo "$rec" >> "$GITHUB_PATH"
           {
-            echo '#!/bin/sh'
-            echo "printf '%s\\n' \"\${PYTEST_CURRENT_TEST:-(no test)}\" >> '$RUNNER_TEMP/git-starts.log'"
-            echo "exec '$real' \"\$@\""
-          } > "$RUNNER_TEMP/recording-git/git"
-          chmod +x "$RUNNER_TEMP/recording-git/git"
-          cat "$RUNNER_TEMP/recording-git/git"
-          echo "$RUNNER_TEMP/recording-git" >> "$GITHUB_PATH"
+            echo "RECORD_GIT_FOLDER=$rec"
+            echo "PYTHONPATH=$rec"
+            echo "PYTEST_PLUGINS=record_git_starts"
+          } >> "$GITHUB_ENV"
       - name: Tests
         run: python -m pytest -q -rs
       - name: The test files that started git are tests/old_git_files.txt
@@ -105,10 +138,12 @@ jobs:
           python - <<'PY'
           import os, sys
           from pathlib import Path
-          log = Path(os.environ["RUNNER_TEMP"]) / "git-starts.log"
+          log = Path(os.environ["RECORD_GIT_FOLDER"]) / "starts.log"
           starts = log.read_text(encoding="utf-8").splitlines() if log.is_file() else []
           outside = sorted({line for line in starts if "::" not in line})
-          started = sorted({line.split("::", 1)[0] for line in starts if "::" in line})
+          started = sorted({line.split("::", 1)[0] for line in starts if "::" in line and not line.startswith("(")})
+          for line in outside:
+              print(f"{sum(1 for s in starts if s == line)} starts outside any test: {line}")
           print(f"git was started {len(starts)} times, by tests in {len(started)} files:")
           print("\n".join(started))
           listed_path = Path("tests/old_git_files.txt")
