@@ -437,6 +437,29 @@ class Repo:
         return bases, paths
 
 
+def user_config(monkeypatch: Any, folder: Path, text: str) -> Path:
+    """Make `text` the user's own git config for the rest of the test, the way every git reads
+    it: as `$HOME/.gitconfig`, which every version reads, and through GIT_CONFIG_GLOBAL, which git
+    2.32 and later read in its place."""
+    home = folder / "user-home"
+    home.mkdir(parents=True, exist_ok=True)
+    path = home / ".gitconfig"
+    path.write_text(text)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(path))
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    return path
+
+
+def user_config_env() -> dict[str, str]:
+    """The variables that carry the user's own config the test has set, for a git run with the
+    kit's own environment: none set, and the user's config is empty."""
+    user = os.environ.get("GIT_CONFIG_GLOBAL", NULL)
+    if user == NULL:
+        return {"GIT_CONFIG_GLOBAL": NULL}
+    return {"GIT_CONFIG_GLOBAL": user, "HOME": os.environ["HOME"]}
+
+
 class World:
     """One temporary folder of repositories, planted programs, marks and the recorded git."""
 
@@ -476,6 +499,8 @@ class World:
         root.mkdir(parents=True, exist_ok=True)
         if init:
             self.git(root, "init", "-q")
+            # init.defaultBranch is read from git 2.28 on; naming HEAD works on every git
+            self.git(root, "symbolic-ref", "HEAD", "refs/heads/main")
         repo = Repo(self, name, Path(os.path.realpath(root)), racy)
         self.repos[name] = repo
         return repo
@@ -575,7 +600,7 @@ class World:
     def drivers(self, cwd: Path | str) -> list[str]:
         """The filter drivers a folder's git config names, asked of the real git with row G5a's
         own arguments: sorted, each once. The user's own config is the one the test has set."""
-        env = {**self.env(), "GIT_CONFIG_GLOBAL": os.environ.get("GIT_CONFIG_GLOBAL", NULL)}
+        env = {**self.env(), **user_config_env()}
         done = subprocess.run([self.real, *OPENING, *G5A], cwd=cwd, env=env, capture_output=True, check=False)
         assert done.returncode in (0, 1), f"the listing of filter drivers failed: {done.stderr.decode()[:300]}"
         return driver_names(name for name in done.stdout.decode("utf-8", "replace").split("\0") if name)

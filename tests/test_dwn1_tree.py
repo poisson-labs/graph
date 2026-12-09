@@ -113,10 +113,8 @@ def test_dwn1_17_ignored_is_git_s_own_answer_on_this_machine_the_user_s_own_excl
     solo = world.recipe("clean")["solo"]
     solo.write("scratch/mine.tmp", "t\n")
     assert unmatched(b.doc(b.ask(b.tree(), setup=solo.root / "poisson.toml")), "solo") == {"scratch/mine.tmp"}
-    config = tmp_path / "user-gitconfig"
     (tmp_path / "user-excludes").write_text("*.tmp\n")
-    config.write_text(f"[core]\n\texcludesFile = {tmp_path / 'user-excludes'}\n")
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    r.user_config(monkeypatch, tmp_path, f"[core]\n\texcludesFile = {tmp_path / 'user-excludes'}\n")
     assert unmatched(b.doc(b.ask(b.tree(), setup=solo.root / "poisson.toml")), "solo") == set()
 
 

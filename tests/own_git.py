@@ -81,7 +81,9 @@ class Repo:
         self._batch = 0
         if init:
             self.path.mkdir(parents=True, exist_ok=True)
-            self.git("init", "-q", "-b", "main", ".")
+            # `init -b` needs git 2.28; naming HEAD works on every git
+            self.git("init", "-q", ".")
+            self.git("symbolic-ref", "HEAD", "refs/heads/main")
 
     @property
     def dot_git(self) -> Path:

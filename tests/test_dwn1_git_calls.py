@@ -494,7 +494,7 @@ def _small(world: r.World, name: str, attributes: str, *, sub: str | None = None
 
 def _plain_diff_index(world: r.World, root: Path, commit: str, *settings: str) -> int:
     """Run row G5 with the real git under the git-environment rule, with these settings and no other."""
-    env = {**world.env(), **r.SET, "GIT_CEILING_DIRECTORIES": str(Path(root).parent), "GIT_CONFIG_GLOBAL": os.environ.get("GIT_CONFIG_GLOBAL", os.devnull)}
+    env = {**world.env(), **r.SET, "GIT_CEILING_DIRECTORIES": str(Path(root).parent), **r.user_config_env()}
     done = subprocess.run([world.real, *r.OPENING, *settings, *G5_TAIL, commit, "--"], cwd=root, env=env, capture_output=True, stdin=subprocess.DEVNULL)
     return done.returncode
 
@@ -628,14 +628,14 @@ def test_dwn1_23_every_driver_is_switched_off_wherever_it_is_named_and_whatever_
     (where Git LFS puts its driver); names with a dot, a capital and a letter outside ASCII; and
     one that only says `required`. G5 names every one, sorted, each once."""
     repo = _small(world, "solo", "*.py filter=spy\n*.md filter=inc\n*.txt filter=lfs\n*.toml filter=a.b\napp.py filter=Cap\n*.cfg filter=spü\n")
-    included, user = tmp_path / "included.cfg", tmp_path / "user-gitconfig"
+    included = tmp_path / "included.cfg"
     included.write_text(f'[filter "inc"]\n\tclean = {world.marker("inc-clean", True)}\n\trequired = true\n')
-    user.write_text(f'[filter "lfs"]\n\tclean = {world.marker("lfs-clean", True)}\n\tprocess = {world.process_filter("lfs-process")}\n\trequired = true\n')
+    user = f'[filter "lfs"]\n\tclean = {world.marker("lfs-clean", True)}\n\tprocess = {world.process_filter("lfs-process")}\n\trequired = true\n'
     repo.config("include.path", str(included))
     for name in ("spy", "a.b", "Cap", "spü"):
         repo.config(f"filter.{name}.clean", world.marker(f"{name}-clean", True))
     repo.config("filter.only.required", "true")
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(user))
+    r.user_config(monkeypatch, tmp_path, user)
     # Git compares file times to the second, and reports a file whose times moved as modified
     # without reading it, so no filter runs. Put the built modification time back and leave the
     # change time, which cannot be set, out of the comparison: the rewrite is then read through
