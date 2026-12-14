@@ -332,11 +332,9 @@ def edges_from_spans(
                 parent = by_id[up].parent_id
         if span.span_kind == "CLIENT" and key not in named_children:
             if span.remote_service and not message:
+                # a remote name that is the caller's own lands on one node: counted below
                 remote = name_of(span.remote_service)
-                if remote != mine:
-                    found.add(
-                        (mine, "service"), (remote, "service"), "calls", span.at, by_caller=True
-                    )
+                found.add((mine, "service"), (remote, "service"), "calls", span.at, by_caller=True)
             elif not span.remote_service and not message:
                 counts["unnamed_remote"] += 1
 
@@ -359,9 +357,11 @@ def edges_from_spans(
     for (a_name, a_kind, b_name, b_kind, relation), sightings in sorted(found.stated.items()):
         for dependent, dependent_kind in placed((a_name, a_kind)):
             for dependency, dependency_kind in placed((b_name, b_kind)):
-                if dependent == dependency:
-                    continue
-                if not pair_allowed(relation, dependent_kind, dependency_kind):
+                if dependent == dependency or not pair_allowed(
+                    relation, dependent_kind, dependency_kind
+                ):
+                    # a pair whose two ends are one node, or of kinds the relation does not
+                    # allow, gives no edge and no node, and each sighting is counted
                     counts["refused_pairs"] += len(sightings)
                     continue
                 for node_id, kind, text in (
