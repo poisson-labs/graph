@@ -15,8 +15,8 @@ holds no path, URL, branch name, remote, secret or content: only what the reader
 Exit codes: 0 the report was made and delivered wherever it was asked to go, or nothing changed;
 1 refused before anything was made: the variable `--secret-env` names is unset or empty, or a
 commit could not be resolved to one full id; 2 the arguments are wrong; 3 the report was made and
-could not be delivered (the line is still on standard output), or something failed that no case
-names; 130 interrupted.
+could not be delivered (the line is still on standard output), standard output could not be
+written, or something failed that no case names; 130 interrupted.
 """
 
 from __future__ import annotations
@@ -120,7 +120,12 @@ class _Run:
 
 
 class _Helped(Exception):
-    """`--help` printed the usage; the command ends with 0 and says nothing more."""
+    """`--help` printed the usage; the command ends with 0 and says nothing more, or, when
+    standard output could not be written (`written` is false), with 3 and its `error:` line."""
+
+    def __init__(self, written: bool = True) -> None:
+        super().__init__()
+        self.written = written
 
 
 class _Parser(argparse.ArgumentParser):
@@ -138,7 +143,8 @@ class _Parser(argparse.ArgumentParser):
         return HELP
 
     def print_help(self, file: object = None) -> None:
-        _lines.put(HELP)
+        if not _lines.put(HELP):
+            raise _Helped(written=False)
 
 
 def _parser() -> _Parser:
@@ -422,8 +428,11 @@ def _deploy(argv: Sequence[str]) -> int:
     run = _Run(as_json, debug)
     try:
         return _report(argv, run)
-    except _Helped:
-        return OK
+    except _Helped as helped:
+        if helped.written:
+            return OK
+        _lines.error(_lines.OUTPUT_LOST)
+        return FAILED
     except _Stop as stop:
         _lines.error(str(stop), _lines.DEPLOY_HELP)
         return stop.code
@@ -438,6 +447,9 @@ def _deploy(argv: Sequence[str]) -> int:
         return _lines.stopped("deploy", as_json, kept, run.members())
     except Exception as raised:  # noqa: BLE001 - whatever it was, it ends in one plain line
         return _lines.failed("deploy", as_json, debug, raised, run.members())
+    finally:
+        # From here an interrupt is not this subcommand's to end: it has ended the run.
+        _lines.end()
 
 
 def _downstream(argv: Sequence[str]) -> int:
@@ -455,8 +467,9 @@ def _downstream(argv: Sequence[str]) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """The `poisson-graph` command. Its subcommands are `deploy` and `downstream`. Returns
-    the exit code: 0, 1, 2, 3 or 130.
+    """The `poisson-graph` command. Its subcommands are `deploy` and `downstream`, and
+    `--debug` may stand before or after the subcommand. Returns the exit code: 0, 1, 2, 3 or
+    130.
 
     `downstream` is another package's. It is loaded by its name, and only when the
     first word is `downstream`: this module's own imports stay the standard library and Poisson
@@ -464,6 +477,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if not _lines.all_text(args):
         return _lines.not_text()
+    # A `--debug` before the subcommand is read as if it had been given after it.
+    args, _debug = _lines.lead(args)
     if args[:1] == ["downstream"]:
         return _downstream(args[1:])
     if args[:1] != ["deploy"]:

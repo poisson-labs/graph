@@ -355,14 +355,15 @@ def edges_from_spans(
         return [(f"{end[1]}:{end[0]}", end[1])]
 
     for (a_name, a_kind, b_name, b_kind, relation), sightings in sorted(found.stated.items()):
+        refused = False
         for dependent, dependent_kind in placed((a_name, a_kind)):
             for dependency, dependency_kind in placed((b_name, b_kind)):
                 if dependent == dependency or not pair_allowed(
                     relation, dependent_kind, dependency_kind
                 ):
                     # a pair whose two ends are one node, or of kinds the relation does not
-                    # allow, gives no edge and no node, and each sighting is counted
-                    counts["refused_pairs"] += len(sightings)
+                    # allow, gives no edge and no node
+                    refused = True
                     continue
                 for node_id, kind, text in (
                     (dependent, dependent_kind, a_name),
@@ -399,6 +400,10 @@ def edges_from_spans(
                         ),
                     )
                 )
+        if refused:
+            # each sighting is counted once, however many nodes hold a name it gives: models
+            # may share an alias
+            counts["refused_pairs"] += len(sightings)
     # one batch may state one edge under two names of one node: combine within the batch first
     within: dict[EdgeKey, Edge] = {}
     for edge in new_edges:

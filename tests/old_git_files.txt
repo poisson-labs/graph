@@ -2,6 +2,7 @@ tests/test_cli2_deploy.py
 tests/test_cli2_downstream.py
 tests/test_cli2_failures.py
 tests/test_cli2_help.py
+tests/test_cli2_help_output_and_debug.py
 tests/test_cli2_interrupt.py
 tests/test_cli2_marker.py
 tests/test_cli2_rows.py

@@ -584,11 +584,13 @@ def edges_from_spans(m: Mapping[str, Any], *, spans: Iterable[Mapping[str, Any]]
     new_nodes: dict[str, dict[str, Any]] = {}
 
     def place(name: str, kind: str) -> str:
-        if name not in table_names:  # rule 7: a name that matches nothing becomes a node of the origin given
-            made = a_node(kind, name, origins=[origin])
-            new_nodes[made["id"]] = made
-            table_names[name] = made["id"]
-        return table_names[name]
+        if name in table_names:  # a declared name or alias places on its declared node
+            return table_names[name]
+        # rule 7: a name that matches nothing becomes a node of the origin given, of kind service
+        # for a service name and channel for a destination: the two kinds are two nodes
+        made = a_node(kind, name, origins=[origin])
+        new_nodes.setdefault(made["id"], made)
+        return made["id"]
 
     def kind_of(node_id: str) -> str:
         return (by_id.get(node_id) or new_nodes[node_id])["kind"]

@@ -130,6 +130,44 @@ def flags(verb: str, words: Sequence[object]) -> tuple[bool, bool]:
     return as_json, debug
 
 
+def lead(args: Sequence[str]) -> tuple[list[str], bool]:
+    """A `--debug` given before the subcommand, read as if it had been given after it: the
+    words with it moved there (or dropped, when no subcommand follows it), and whether it was
+    given. This is the one place that reads it, for `poisson_graph.cli.main` and
+    `poisson_graph.git.main` alike."""
+    if args[:1] != ["--debug"]:
+        return list(args), False
+    if args[1:2] and args[1] in VERBS:
+        return [args[1], "--debug", *args[2:]], True
+    return list(args[1:]), True
+
+
+# --- who ends a run -------------------------------------------------------------------------------
+
+
+class _Ending:
+    """Whether a subcommand's own code has ended the run, or is ending it: it printed its
+    `stopped` or failure line, or it returned. Until it has, an interrupt or a failure is the
+    command's to end, in that subcommand's words."""
+
+    ended = False
+
+
+def begin() -> None:
+    """A run of the command starts: nothing has ended it yet."""
+    _Ending.ended = False
+
+
+def end() -> None:
+    """A subcommand's own code has ended the run."""
+    _Ending.ended = True
+
+
+def ended() -> bool:
+    """Whether a subcommand's own code has ended the run."""
+    return _Ending.ended
+
+
 # --- the sentences --------------------------------------------------------------------------------
 
 
@@ -268,6 +306,7 @@ def stopped(
     """The command was interrupted. Writes the `stopped` line and, under `--json` for a
     subcommand, its stop document; returns 130. `sentence` is what was kept, when a subcommand
     had made something; `members` is then the document's `delivered` and `record`."""
+    end()
     words = NOTHING_YET[verb] if sentence is None else sentence
     say(f"stopped  {words}")
     if as_json and verb is not None:
@@ -281,6 +320,7 @@ def failed(
     """Something failed that no case names. Writes one line with the exception's class and none
     of its words, the traceback after it with `--debug`, and, under `--json` for a subcommand,
     its failure document; returns 3."""
+    end()
     sentence = failed_sentence(raised)
     say(f"error: {sentence}; run it again with --debug to print the traceback")
     if debug:

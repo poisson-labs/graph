@@ -183,8 +183,8 @@ Their keys, in the order they are written:
 | `verdict` | both, every verdict | one of the document's verdicts |
 | `sentence` | both, every verdict | one plain sentence for a person |
 | `next` | both, every verdict | a list of the commands to run next, empty when there is none |
-| `reason` | both, `refused` | `deploy`: `unresolved` (a commit could not be resolved to one full id) or `no_secret` (the secret's variable is unset or empty). `downstream`: the refusal's reason word from the table below, or null for a class that has none |
 | `class` | `downstream`, `refused` | the refusal's class: `SetupError`, `RepoError`, `LayerError`, `InvalidMap` or `NewerFormat` |
+| `reason` | both, `refused` | `deploy`: `unresolved` (a commit could not be resolved to one full id) or `no_secret` (the secret's variable is unset or empty). `downstream`: the refusal's reason word from the table below, or null for a class that has none |
 | `delivered` | `deploy`: `reported` and `not delivered`, and `stopped` or `failed` once the report was made | an object with `out` and `to`: each is null when that delivery was not asked for, true when it was done, false when it was asked for and not done |
 | `record` | `deploy`, wherever `delivered` is | the report line: one `poisson.change/1` document |
 | `answer` | `downstream`: `answered` and `no match` | one `poisson.downstream/1` document |
@@ -709,7 +709,7 @@ failure there too.
 Exit codes: 0 reported and delivered wherever it was asked to go, or nothing changed; 1 refused
 before anything was made, because a commit could not be resolved to one full id or the secret's
 variable is unset or empty; 2 wrong arguments; 3 made and not delivered (the line is still
-printed), or an unexpected failure; 130 interrupted.
+printed), standard output could not be written, or an unexpected failure; 130 interrupted.
 
 A job with no Python can write the same line itself. In Node:
 
@@ -765,9 +765,9 @@ line under it that names the help when the arguments are wrong. `--debug` prints
 of an unexpected failure there too.
 
 Exit codes: 0 answered, a node's name that matches no node included; 1 refused: the setup file,
-the declaration, a map file, git or the run layer; 2 wrong arguments; 3 an unexpected failure;
-130 interrupted. Without `--json`, standard output is empty unless the command answered. With
-it, only wrong arguments print nothing there.
+the declaration, a map file, git or the run layer; 2 wrong arguments; 3 standard output could
+not be written, or an unexpected failure; 130 interrupted. Without `--json`, standard output is
+empty unless the command answered. With it, only wrong arguments print nothing there.
 
 The same thing as a function, with no defaults and absolute paths only:
 
