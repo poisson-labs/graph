@@ -668,10 +668,24 @@ def from_setup(
             readers.setdefault(edge.dependency, set()).add(edge.dependent)
     table_of = {node_id[name]: tables[name] for name in tables}
 
+    def reaches_a_unit(this: str) -> bool:
+        """Whether a node with a unit uses `this` through unreleased `uses` edges, directly or
+        through other shared nodes. A shared node that only other unused shared nodes use runs in
+        no unit, so nothing can overlay it."""
+        seen, queue = {this}, [this]
+        while queue:
+            for user in users.get(queue.pop(), ()):
+                if user not in seen:
+                    seen.add(user)
+                    if unit_of(table_of[user]) is not None:
+                        return True
+                    queue.append(user)
+        return False
+
     def how_of(table: _Table, change_kind: str) -> str:
         this = node_id[table.name]
         if table.kind == "shared":
-            return "overlay" if users.get(this) else "outside"
+            return "overlay" if reaches_a_unit(this) else "outside"
         if table.kind == "prompt":
             units = {unit_of(table_of[r]) for r in readers.get(this, ())} or {agent_unit}
             if len(units) > 1:
