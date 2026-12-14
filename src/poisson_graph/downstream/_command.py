@@ -9,8 +9,8 @@ words for a person: the command's own, which never repeat an argument, a path, a
 a file or anything git printed.
 
 Exit codes: 0 answered, a node ask whose name matches no node included; 1 refused: the setup
-file, the declaration, a map file, git or the run layer; 2 the arguments are wrong; 3 something
-failed that no case names; 130 interrupted.
+file, the declaration, a map file, git or the run layer; 2 the arguments are wrong; 3 standard
+output could not be written, or something failed that no case names; 130 interrupted.
 
     poisson-graph downstream NODE [--kind KIND]
     poisson-graph downstream [--file PATH ...] [--path REPO:PATH ...]
@@ -101,11 +101,14 @@ options:
   --path REPO:PATH        a changed file, by a repo's name and a path under its root; may
                       be given more than once (no default)
   --working-tree          ask about what the working tree changes (default: off)
-  --since REV             with the working tree: the commit to compare against (no default)
+  --since REV             with the working tree: the commit to compare against
+                      (default: HEAD)
   --pr                    ask about what a pull request changes (default: off)
-  --base REV              with a pull request: the commit it starts from (no default)
-  --head REV              with a pull request: the commit it ends at (no default)
-  --in REPO               with a pull request: the repo it is in, by name (no default)
+  --base REV              with a pull request: the commit it starts from
+                      (default: refs/remotes/origin/HEAD)
+  --head REV              with a pull request: the commit it ends at (default: HEAD)
+  --in REPO               with a pull request: the repo it is in, by name
+                      (default: the repo the setup file is in)
   --setup FILE            the setup file
                       (default: poisson.toml here or above, up to the checkout's root)
   --map FILE              a stored map file to read in place of a setup file (no default)
@@ -337,8 +340,9 @@ def run(argv: Sequence[str]) -> int:
     """The `downstream` subcommand: the words after `downstream`. Prints the envelope as one
     line and returns the exit code: 0 answered, a node ask whose name matches no node included;
     1 the setup file, the declaration, a map file, git or the run layer was refused; 2 the
-    arguments are wrong; 3 something failed that no case names; 130 interrupted. A `-h` or
-    `--help` anywhere among the words prints the help on standard output and returns 0."""
+    arguments are wrong; 3 standard output could not be written, or something failed that no
+    case names; 130 interrupted. A `-h` or `--help` anywhere among the words prints the help on
+    standard output and returns 0."""
     if not _lines.all_text(argv):
         return _lines.not_text()
     as_json, debug = _lines.flags("downstream", argv)
@@ -348,6 +352,9 @@ def run(argv: Sequence[str]) -> int:
         return _lines.stopped("downstream", as_json)
     except Exception as raised:  # noqa: BLE001 - whatever it was, it ends in one plain line
         return _lines.failed("downstream", as_json, debug, raised)
+    finally:
+        # From here an interrupt is not this subcommand's to end: it has ended the run.
+        _lines.end()
 
 
 def _answer(argv: Sequence[str], as_json: bool) -> int:

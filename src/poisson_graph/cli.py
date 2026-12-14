@@ -2,20 +2,22 @@
 
 `poisson-graph --help` (or `-h`) prints the command's help on standard output and exits 0.
 `poisson-graph --version` prints the distribution's name and the version its installed metadata
-records, `poisson-graph 0.1.2`, and exits 0; words after it are not read. Every other first word
-is handed to `poisson_graph.git.main`, whose subcommands are `deploy` and `downstream`; it loads
-the downstream package only when the first word is `downstream`.
+records, `poisson-graph 0.1.2`, and exits 0; words after it are not read. Either exits 3, with
+one `error:` line, when standard output cannot be written. Every other first word is handed to
+`poisson_graph.git.main`, whose subcommands are `deploy` and `downstream`; it loads the
+downstream package only when the first word is `downstream`.
 
 `--debug` is the command's one option of its own. It may stand before the subcommand or among
 its words, and it changes one thing: after a failure no case names, the traceback follows the
 `error:` line on standard error.
 
 Exit codes: 0 done; 1 refused, with nothing written or sent; 2 the command line is wrong; 3
-stopped or failed after work started; 130 interrupted. A word that is not UTF-8 text is exit 2,
-wherever it stands. Ctrl-C ends the command with exit 130 and one line on standard error,
-`stopped  interrupted: ...`, which says what was kept. A failure no case names is exit 3 with one
-`error:` line and no traceback. Under a subcommand's `--json`, an interrupt and such a failure
-also print that subcommand's document. `python -m poisson_graph` runs the same `main`.
+stopped or failed after work started, or standard output could not be written; 130 interrupted.
+A word that is not UTF-8 text is exit 2, wherever it stands. Ctrl-C ends the command with exit
+130 and one line on standard error, `stopped  interrupted: ...`, which says what was kept. A
+failure no case names is exit 3 with one `error:` line and no traceback. Under a subcommand's
+`--json`, an interrupt and such a failure also print that subcommand's document.
+`python -m poisson_graph` runs the same `main`.
 
 `import poisson_graph` does not import this module, and this module imports the standard library
 only: the subcommands' packages, and the module that writes the lines and documents, are loaded
@@ -27,6 +29,7 @@ from __future__ import annotations
 import importlib as _importlib
 import sys as _sys
 from collections.abc import Sequence as _Sequence
+from typing import Any as _Any
 
 __all__ = ["main"]
 
@@ -54,61 +57,58 @@ poisson-graph deploy --help and poisson-graph downstream --help print each subco
 """
 
 
-class _Progress:
-    """How far one run of the command got: whether a subcommand's own code was reached."""
-
-    def __init__(self) -> None:
-        self.handed_on = False
-
-
 def main(argv: _Sequence[str] | None = None) -> int:
     """The `poisson-graph` command. Returns the exit code: 0, 1, 2, 3 or 130."""
     args = list(_sys.argv[1:] if argv is None else argv)
-    progress = _Progress()
     try:
-        return _run(args, progress)
+        return _run(args)
     except KeyboardInterrupt:
-        return _ended(args, progress, None)
+        return _ended(args, None)
     except Exception as raised:  # noqa: BLE001 - whatever it was, it ends in one plain line
-        return _ended(args, progress, raised)
+        return _ended(args, raised)
 
 
-def _run(args: list[str], progress: _Progress) -> int:
+def _run(args: list[str]) -> int:
     lines = _importlib.import_module("poisson_graph._cli_document")
+    lines.begin()
     if not lines.all_text(args):
         code: int = lines.not_text()
         return code
-    if args[:1] == ["--debug"]:
-        # Before the subcommand it is read as if it had been given after it.
-        args = [args[1], "--debug", *args[2:]] if args[1:2] and args[1] in _VERBS else args[1:]
-    if args[:1] in (["--help"], ["-h"]):
-        lines.put(_USAGE)
-        return 0
-    if args[:1] == ["--version"]:
+    words, _debug = lines.lead(args)
+    if words[:1] in (["--help"], ["-h"]):
+        return _printed(lines, _USAGE)
+    if words[:1] == ["--version"]:
         # Loaded here only: importlib.metadata brings in more of the standard library than the
         # subcommands need.
         from importlib import metadata
 
-        lines.put(f"{_DISTRIBUTION} {metadata.version(_DISTRIBUTION)}\n")
-        return 0
+        return _printed(lines, f"{_DISTRIBUTION} {metadata.version(_DISTRIBUTION)}\n")
     dispatcher = _importlib.import_module("poisson_graph.git")
-    progress.handed_on = True
     code = dispatcher.main(args)
     return code
 
 
-def _ended(args: list[str], progress: _Progress, raised: Exception | None) -> int:
-    """The command was interrupted (`raised` is `None`) or failed, outside a subcommand's own
-    code: while a package loaded, or in this module. Says so in the subcommand's own words when
-    the first word names one, and under its `--json` prints its stop or failure document."""
+def _printed(lines: _Any, text: str) -> int:
+    """The help or the version on standard output: 0, or 3 with its `error:` line when standard
+    output could not be written."""
+    if lines.put(text):
+        return int(lines.DONE)
+    lines.error(lines.OUTPUT_LOST)
+    return int(lines.FAILED)
+
+
+def _ended(args: list[str], raised: Exception | None) -> int:
+    """The command was interrupted (`raised` is `None`) or failed before a subcommand's own code
+    could end the run: while a package loaded, in this module, or in a subcommand's first lines.
+    Says so in the subcommand's own words when the words name one, and under its `--json`
+    prints its stop or failure document."""
     code = 130 if raised is None else 3
-    if progress.handed_on:
-        # A subcommand ends its own runs; this was a second interrupt while it did.
-        return code
     try:
         lines = _importlib.import_module("poisson_graph._cli_document")
-        debug = args[:1] == ["--debug"]
-        rest = args[1:] if debug else args
+        if lines.ended():
+            # A subcommand ended the run; this was a second interrupt while it did.
+            return code
+        rest, debug = lines.lead(args)
         verb = rest[0] if rest[:1] and rest[0] in _VERBS else None
         as_json = False
         if verb is not None:

@@ -10,10 +10,23 @@ All notable changes to Poisson Graph are written here. The format follows
 
 The `poisson-graph` command now uses the exit codes and the line shapes that every Poisson Labs
 command line shares: 0 done, 1 refused, 2 wrong arguments, 3 failed, 130 interrupted. A script
-that reads the command's exit code, its error lines or `downstream --json` needs to change. The
-`/1` documents and the library are unchanged, but for the three functions that are the command
-itself: `poisson_graph.cli.main`, `poisson_graph.git.main` and `poisson_graph.downstream.run`
-return the new codes. Without `--json`, standard output is byte for byte what 0.1.1 printed.
+that reads the command's exit code, its error lines or `downstream --json` needs to change.
+
+No public name, argument or document key changes, and the `/1` documents and the library are
+unchanged but in three places. The three functions that are the command itself,
+`poisson_graph.cli.main`, `poisson_graph.git.main` and `poisson_graph.downstream.run`, return the
+new codes, and return 3 after an unexpected failure and 130 after an interrupt, where they
+raised. A shared part that no running part uses is `outside` in `poisson.system_map/1` and in the
+map inside `poisson.downstream/1`, so both documents' ids change for a map that holds one, and
+`poisson_graph.map.pin_nodes` gives such a part an `outside` pin where it gave an `overlay` pin
+with no units. And `refused_pairs`, among the span counts of `poisson.system_map/1`, now counts
+the span pairs whose two ends land on one part (both under "Fixed").
+
+Without `--json`, standard output is what 0.1.2 printed but in four places: each `--help`
+prints the new help; a command given `--debug` runs, where 0.1.2 refused it as wrong arguments;
+a word that is not UTF-8 text exits 2 with nothing on standard output, where 0.1.2 printed for
+`--version`, `--help` and `downstream`; and `downstream` prints the changed
+`poisson.downstream/1` above for a map that holds a shared part no running part uses.
 
 - `deploy`: a commit that cannot be resolved to one full id exits 1 (was 3).
 - `deploy`: a secret variable that is unset or empty exits 1 (was 5).
@@ -40,6 +53,13 @@ return the new codes. Without `--json`, standard output is byte for byte what 0.
   It is the same text on every Python version and at every terminal width.
 - **A wrong command line points at the help.** Under its `error:` line, a `next:` line names the
   help command to run.
+- **A refusal for an unknown repo points at the help too.** When `downstream` refuses because it
+  does not know which repo to read (the reason `repo_unknown`), its `error:` line has a
+  `next: poisson-graph downstream --help` line under it, and under `--json` the refusal document
+  names that command in `next`. It still exits 1.
+- **`deploy`'s line for an unchanged commit begins `note: `** (was `poisson-graph deploy: `):
+  when `--before` and `--commit` are one commit, the line on standard error that says nothing is
+  reported.
 
 ### Added
 
@@ -59,7 +79,10 @@ return the new codes. Without `--json`, standard output is byte for byte what 0.
 - A shared part that no running part uses, even through other shared parts, is now `outside`
   rather than `overlay` in `poisson.system_map/1`, so a map that holds one can be planned.
 - A span pair whose two ends are the same part of the system is now counted in `refused_pairs`
-  instead of being dropped without a count.
+  instead of being dropped without a count. A refused span is counted once, also when a name it
+  gives is an alias that several models share.
+- `deploy --to` signs the report with the secret variable's own bytes when its value is not UTF-8
+  text; it failed with an encoding error before.
 
 ## 0.1.2 — 2026-12-08
 
