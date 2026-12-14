@@ -58,6 +58,8 @@ return the new codes. Without `--json`, standard output is byte for byte what 0.
 
 - A shared part that no running part uses, even through other shared parts, is now `outside`
   rather than `overlay` in `poisson.system_map/1`, so a map that holds one can be planned.
+- A span pair whose two ends are the same part of the system is now counted in `refused_pairs`
+  instead of being dropped without a count.
 
 ## 0.1.2 — 2026-12-08
 
