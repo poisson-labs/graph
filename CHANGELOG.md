@@ -54,6 +54,11 @@ return the new codes. Without `--json`, standard output is byte for byte what 0.
 - **`docs/cli-look.md` and `docs/cli-look-notes.md`** in the source distribution: the
   command-line rules the command follows, and where Graph differs from them.
 
+### Fixed
+
+- A shared part that no running part uses, even through other shared parts, is now `outside`
+  rather than `overlay` in `poisson.system_map/1`, so a map that holds one can be planned.
+
 ## 0.1.2 — 2026-12-08
 
 ### Added
