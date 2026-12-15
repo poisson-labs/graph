@@ -1,5 +1,5 @@
 # On every pull request, every push to main, and by hand:
-# - lint: ruff check and mypy, as pyproject.toml configures them.
+# - lint: ruff check, ruff format --check and mypy, as pyproject.toml configures them.
 # - suite: the whole test suite on Linux with Python 3.11, 3.12, 3.13 and 3.14, and on macOS with
 #   3.11 and 3.14. Each job prints the git it runs against first, since the tests drive the real
 #   `git` program, and pytest lists the reason for every skipped test.
@@ -52,7 +52,9 @@ jobs:
           .venv/bin/python -m pip install --quiet -e ".[dev]"
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Ruff
-        run: ruff check .
+        run: |
+          ruff check .
+          ruff format --check .
       - name: Mypy
         run: mypy
 
