@@ -427,9 +427,7 @@ def _gaps(
         # gap of its source, and it never closes one, whatever it claims to cover.
         why = "error" if any(intake.error is not None for intake in mine) else "not_polled"
         covers = sorted(
-            intake.covered
-            for intake in mine
-            if intake.error is None and intake.covered is not None
+            intake.covered for intake in mine if intake.error is None and intake.covered is not None
         )
         heard_to = since
         for start, end in covers:
@@ -556,9 +554,7 @@ def next_before(change_set: ChangeSet) -> BeforePoint:
     known, unless its only held changes cross the close: the next set places those."""
     if not isinstance(change_set, ChangeSet):
         raise TypeError("next_before takes a ChangeSet")
-    versions = {
-        (entry.service, entry.kind): entry.version for entry in change_set.before.measured
-    }
+    versions = {(entry.service, entry.kind): entry.version for entry in change_set.before.measured}
     for candidate in change_set.candidates:
         versions[(candidate.service, candidate.kind)] = candidate.after
     for rolled in change_set.rolled_back:

@@ -58,7 +58,12 @@ def history(root: Path, moves: int) -> tuple[og.Repo, list[str], dict[str, Any]]
     """A clone whose watched ref was created at `cases.CREATED` and then moved `moves` times, at
     minutes 1, 2, ...; each commit changes the declared prompt, so both sources report each move."""
     r = og.Repo(root / "pricing-service")
-    ids = r.commits([Spec({"prompts/system.md": f"{n}\n"}, parent=None if n == 0 else n - 1) for n in range(moves + 1)])
+    ids = r.commits(
+        [
+            Spec({"prompts/system.md": f"{n}\n"}, parent=None if n == 0 else n - 1)
+            for n in range(moves + 1)
+        ]
+    )
     r.move(ids[0], cases.CREATED)
     for minute, tip in enumerate(ids[1:], start=1):
         r.move(tip, at(minute))
@@ -87,7 +92,9 @@ def migrated(r: og.Repo, *, loses: bool | None = None) -> None:
         pytest.skip(f"this machine's git ({version}) cannot migrate to a reftable")
     later = rt.entries(r.dot_git, og.WATCHED)[1:]
     if loses is True and any(e[0] is not None for e in later):
-        pytest.skip(f"this machine's git ({version}) keeps each entry's earlier commit when it migrates, so it makes no such log")
+        pytest.skip(
+            f"this machine's git ({version}) keeps each entry's earlier commit when it migrates, so it makes no such log"
+        )
     if loses is False and any(e[0] is None for e in later):
         pytest.skip(f"this machine's git ({version}) migrates every entry with no earlier commit")
 
@@ -111,11 +118,16 @@ def assert_every_poll_fails(loaded: Any, windows: Any = WINDOWS) -> None:
 @pytest.mark.parametrize("which", sorted(SOURCES))
 @pytest.mark.parametrize("position", [1, 2, 4], ids=["second", "middle", "newest"])
 def test_cs2_no_earlier_commit_a_files_log_with_an_entry_other_than_the_oldest_with_no_earlier_commit_is_an_instrument_error(
-    which: str, position: int, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    which: str,
+    position: int,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
     r, _, registered = history(tmp_path, 4)
-    assert oh.polled(SOURCES[which]([registered])), "before the entry loses its earlier commit, the log reports"
+    assert oh.polled(SOURCES[which]([registered])), (
+        "before the entry loses its earlier commit, the log reports"
+    )
     without_earlier_commit(r, position)
     assert not rt.is_reftable(r.path)
     assert_every_poll_fails(SOURCES[which]([registered]))
@@ -123,13 +135,19 @@ def test_cs2_no_earlier_commit_a_files_log_with_an_entry_other_than_the_oldest_w
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 def test_cs2_no_earlier_commit_one_such_log_fails_the_whole_poll_of_a_registry_whose_other_clone_is_whole(
-    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    which: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
     whole, _, first = history(tmp_path / "a", 3)
     broken, _, second = history(tmp_path / "b", 3)
-    second = {**second, "name": "search-service", "services": [{**second["services"][0], "service": "search"}],
-              "declared": [decl("search-prompt", "prompt", ["prompts/system.md"])]}
+    second = {
+        **second,
+        "name": "search-service",
+        "services": [{**second["services"][0], "service": "search"}],
+        "declared": [decl("search-prompt", "prompt", ["prompts/system.md"])],
+    }
     without_earlier_commit(broken, 2)
     assert oh.polled(SOURCES[which]([first]))
     assert_every_poll_fails(SOURCES[which]([first, second]))
@@ -137,7 +155,9 @@ def test_cs2_no_earlier_commit_one_such_log_fails_the_whole_poll_of_a_registry_w
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 def test_cs2_no_earlier_commit_a_files_log_whose_only_entry_with_no_earlier_commit_is_its_oldest_is_read_as_before(
-    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    which: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
     r, ids, registered = history(tmp_path, 4)
@@ -153,7 +173,9 @@ def test_cs2_no_earlier_commit_a_files_log_whose_only_entry_with_no_earlier_comm
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 def test_cs2_no_earlier_commit_a_reftable_made_by_git_refs_migrate_is_an_instrument_error(
-    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    which: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
     r, ids, registered = history(tmp_path, 4)
@@ -169,7 +191,9 @@ def test_cs2_no_earlier_commit_a_reftable_made_by_git_refs_migrate_is_an_instrum
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 def test_cs2_no_earlier_commit_a_migrated_reftable_that_keeps_each_earlier_commit_is_read_as_its_files_log_was(
-    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    which: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
     r, _, registered = history(tmp_path, 4)
@@ -179,12 +203,16 @@ def test_cs2_no_earlier_commit_a_migrated_reftable_that_keeps_each_earlier_commi
     migrated(r, loses=False)
     assert rt.entries(r.dot_git, og.WATCHED) == before
     assert not (r.dot_git / "logs" / "refs").exists()
-    assert [oh.polled(SOURCES[which]([registered]), since, until) for since, until in WINDOWS] == want
+    assert [
+        oh.polled(SOURCES[which]([registered]), since, until) for since, until in WINDOWS
+    ] == want
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 def test_cs2_no_earlier_commit_a_migrated_reftable_log_of_one_entry_is_read_as_before(
-    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    which: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
     r, _, registered = history(tmp_path, 0)
@@ -196,7 +224,9 @@ def test_cs2_no_earlier_commit_a_migrated_reftable_log_of_one_entry_is_read_as_b
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 def test_cs2_no_earlier_commit_a_migrated_reftable_that_moves_on_afterwards_is_still_an_instrument_error(
-    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    which: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     # Git goes on writing whole entries once the clone keeps a reftable; the migrated entries
     # before them still have no earlier commit, so the log still cannot say what moved.
@@ -227,15 +257,22 @@ def window_of(start: int, length: int) -> tuple[datetime, datetime]:
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 def test_cs2_no_earlier_commit_over_generated_logs_any_entry_but_the_oldest_with_no_earlier_commit_fails_every_poll(
-    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    which: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     needs_the_adapter()
     with folder(tmp_path) as probe:
         loses = migration_loses_earlier_commits(probe)
 
     @MOVED
-    @given(data=st.data(), moves=st.integers(1, 5), start=st.integers(-1, 6), length=st.integers(1, 8),
-           reftable=st.booleans())
+    @given(
+        data=st.data(),
+        moves=st.integers(1, 5),
+        start=st.integers(-1, 6),
+        length=st.integers(1, 8),
+        reftable=st.booleans(),
+    )
     def holds(data: st.DataObject, moves: int, start: int, length: int, reftable: bool) -> None:
         since, until = window_of(start, length)
         with folder(tmp_path) as root, pytest.MonkeyPatch.context() as patched:

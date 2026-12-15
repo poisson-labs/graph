@@ -37,18 +37,52 @@ from .build import FIX
 
 NULL = os.devnull
 OLD = 1_500_000_000  # 2017: every time the builder dates a file with is earlier than any index it writes
-HOOKS = ["applypatch-msg", "pre-applypatch", "post-applypatch", "pre-commit", "pre-merge-commit",
-         "prepare-commit-msg", "commit-msg", "post-commit", "pre-rebase", "post-checkout", "post-merge",
-         "pre-push", "pre-receive", "update", "proc-receive", "post-receive", "post-update",
-         "reference-transaction", "push-to-checkout", "pre-auto-gc", "post-rewrite",
-         "sendemail-validate", "fsmonitor-watchman", "post-index-change"]
-ELSEWHERE = ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
-             "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX"]
-SET = {"GIT_TERMINAL_PROMPT": "0", "GIT_NO_LAZY_FETCH": "1", "GIT_OPTIONAL_LOCKS": "0", "GIT_LITERAL_PATHSPECS": "1"}
+HOOKS = [
+    "applypatch-msg",
+    "pre-applypatch",
+    "post-applypatch",
+    "pre-commit",
+    "pre-merge-commit",
+    "prepare-commit-msg",
+    "commit-msg",
+    "post-commit",
+    "pre-rebase",
+    "post-checkout",
+    "post-merge",
+    "pre-push",
+    "pre-receive",
+    "update",
+    "proc-receive",
+    "post-receive",
+    "post-update",
+    "reference-transaction",
+    "push-to-checkout",
+    "pre-auto-gc",
+    "post-rewrite",
+    "sendemail-validate",
+    "fsmonitor-watchman",
+    "post-index-change",
+]
+ELSEWHERE = [
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_COMMON_DIR",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_NAMESPACE",
+    "GIT_PREFIX",
+]
+SET = {
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_LAZY_FETCH": "1",
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_LITERAL_PATHSPECS": "1",
+}
 PARTIAL_PATTERN = r"^(extensions\.partialclone|remote\..*\.(promisor|partialclonefilter))$"
 FILTER_PATTERN = r"^filter\..*\.(clean|process|required)$"
 
-SHIM = '''#!{python}
+SHIM = """#!{python}
 import json, os, sys
 args = sys.argv[1:]
 data = sys.stdin.buffer.read()
@@ -60,11 +94,11 @@ if args[-1:] == ["version"] and os.path.exists(pretend):
     sys.stdout.write(open(pretend).read())
     sys.exit(0)
 os.execv({real!r}, [{real!r}] + args)
-'''
+"""
 
 #: A long-running filter process that works: git's filter protocol, version 2, with the content
 #: passed through as it is. It leaves its mark the moment it is started.
-PROCESS = '''#!{python}
+PROCESS = """#!{python}
 import sys
 open({mark!r}, "a").write("started\\n")
 i, o = sys.stdin.buffer, sys.stdout.buffer
@@ -98,13 +132,17 @@ while True:
     for at in range(0, len(data), 60000):
         write(data[at:at + 60000])
     flush(); flush()
-'''
+"""
 
 
 def real_git() -> str:
     for folder in os.environ.get("PATH", "").split(os.pathsep):
         candidate = os.path.join(folder, "git")
-        if os.path.isfile(candidate) and os.access(candidate, os.X_OK) and "dwn1-shim" not in candidate:
+        if (
+            os.path.isfile(candidate)
+            and os.access(candidate, os.X_OK)
+            and "dwn1-shim" not in candidate
+        ):
             return candidate
     raise AssertionError("this suite needs the git program")
 
@@ -145,7 +183,11 @@ def changed_between(before: Mapping[str, Any], after: Mapping[str, Any]) -> list
 
 
 #: The folders `more/solo.toml` gives its nodes, each with its node's id.
-SOLO_NODES = {"agent": "agent:solo", "services/svc": "service:svc", "vendor/watched": "shared:vendored"}
+SOLO_NODES = {
+    "agent": "agent:solo",
+    "services/svc": "service:svc",
+    "vendor/watched": "shared:vendored",
+}
 
 
 def covered(path: str, nodes: Mapping[str, str] = SOLO_NODES) -> str | None:
@@ -158,7 +200,11 @@ def covered(path: str, nodes: Mapping[str, str] = SOLO_NODES) -> str | None:
 
 def unmatched(got: Mapping[str, Any], repo: str) -> set[str]:
     """The paths an answer lists as unmatched under one repo's name."""
-    return {p.split(":", 1)[1] for p in got["walk"]["input"]["unmatched_paths"] if p.split(":", 1)[0] == repo}
+    return {
+        p.split(":", 1)[1]
+        for p in got["walk"]["input"]["unmatched_paths"]
+        if p.split(":", 1)[0] == repo
+    }
 
 
 class Repo:
@@ -167,14 +213,14 @@ class Repo:
     def __init__(self, world: World, name: str, root: Path, racy: bool) -> None:
         self.world, self.name, self.root, self.racy = world, name, root, racy
         self.commits: dict[str, str] = {}
-        self.files: dict[str, dict[str, bytes]] = {}      # commit id -> path -> bytes
+        self.files: dict[str, dict[str, bytes]] = {}  # commit id -> path -> bytes
         self.parents: dict[str, tuple[str, ...]] = {}
         self.head: str | None = None
-        self.touched: set[str] = set()                    # written or staged since the commit
+        self.touched: set[str] = set()  # written or staged since the commit
         self.ignored: set[str] = set()
-        self.nested: set[str] = set()                     # a worktree or a clone inside: one path
+        self.nested: set[str] = set()  # a worktree or a clone inside: one path
         self.subs: dict[str, Repo] = {}
-        self.raw: dict[bytes, bytes] = {}                 # index-only paths, by their bytes
+        self.raw: dict[bytes, bytes] = {}  # index-only paths, by their bytes
         self.sub_changed: set[str] = set()
         self.count = 0
 
@@ -241,10 +287,31 @@ class Repo:
 
     def _add_raw(self) -> None:
         for name, content in self.raw.items():
-            blob = subprocess.run([self.world.real, "hash-object", "-w", "--stdin"], cwd=self.root, env=self.world.env(),
-                                  input=content, capture_output=True, check=True).stdout.decode().strip()
-            subprocess.run([self.world.real, "update-index", "--add", "--cacheinfo", b"100644," + blob.encode() + b"," + name],
-                           cwd=self.root, env=self.world.env(), capture_output=True, check=True)
+            blob = (
+                subprocess.run(
+                    [self.world.real, "hash-object", "-w", "--stdin"],
+                    cwd=self.root,
+                    env=self.world.env(),
+                    input=content,
+                    capture_output=True,
+                    check=True,
+                )
+                .stdout.decode()
+                .strip()
+            )
+            subprocess.run(
+                [
+                    self.world.real,
+                    "update-index",
+                    "--add",
+                    "--cacheinfo",
+                    b"100644," + blob.encode() + b"," + name,
+                ],
+                cwd=self.root,
+                env=self.world.env(),
+                capture_output=True,
+                check=True,
+            )
 
     def orphan(self, name: str) -> None:
         """Start a branch with no history, and an empty tree."""
@@ -291,7 +358,9 @@ class Repo:
         out: dict[str, bytes] = {}
         for path in self._work_files():
             rel = str(path.relative_to(self.root))
-            if rel in self.ignored or any(rel == n or rel.startswith(n + "/") for n in list(self.nested) + list(self.subs)):
+            if rel in self.ignored or any(
+                rel == n or rel.startswith(n + "/") for n in list(self.nested) + list(self.subs)
+            ):
                 continue
             out[rel] = os.readlink(path).encode() if path.is_symlink() else path.read_bytes()
         for sub_path, sub in self.subs.items():
@@ -312,7 +381,9 @@ class Repo:
         when = f"2026-01-01T00:{self.count // 60:02d}:{self.count % 60:02d}Z"
         self.world.git(self.root, "commit", "-q", "--allow-empty", "-m", label, date=when)
         new = self.git("rev-parse", "HEAD")
-        self.parents[new] = parents if parents is not None else (() if self.head is None else (self.head,))
+        self.parents[new] = (
+            parents if parents is not None else (() if self.head is None else (self.head,))
+        )
         self.commits[label], self.files[new], self.head = new, self._committed(), new
         self.touched = set()
         self.sub_changed = set()
@@ -404,7 +475,11 @@ class Repo:
         now = self._snapshot()
         out = {p for p in set(was) | set(now) if p not in self.subs and was.get(p) != now.get(p)}
         if since is not None:
-            out |= {p for p in self.subs if was.get(p) != self.files[self.head].get(p)} if self.head else set()
+            out |= (
+                {p for p in self.subs if was.get(p) != self.files[self.head].get(p)}
+                if self.head
+                else set()
+            )
         return out | self.nested | self.sub_changed
 
     def upper(self, since: str | None = None) -> set[str]:
@@ -423,7 +498,9 @@ class Repo:
     def merge_bases(self, base: str, head: str) -> list[str]:
         """Brute force: the common ancestors that are no other common ancestor's ancestor."""
         common = self.ancestors(base) & self.ancestors(head)
-        return sorted(c for c in common if not any(c != d and c in self.ancestors(d) for d in common))
+        return sorted(
+            c for c in common if not any(c != d and c in self.ancestors(d) for d in common)
+        )
 
     def between(self, a: str, b: str) -> set[str]:
         was, now = self.files[a], self.files[b]
@@ -465,7 +542,11 @@ class World:
 
     def __init__(self, base: Path) -> None:
         self.base = Path(os.path.realpath(base))
-        self.marks_dir, self.bin, self.shim = self.base / "marks", self.base / "planted-bin", self.base / "dwn1-shim"
+        self.marks_dir, self.bin, self.shim = (
+            self.base / "marks",
+            self.base / "planted-bin",
+            self.base / "dwn1-shim",
+        )
         for folder in (self.marks_dir, self.bin, self.shim, self.base / "repos"):
             folder.mkdir(parents=True, exist_ok=True)
         self.log, self.pretend = self.shim / "calls.jsonl", self.shim / "version"
@@ -475,17 +556,47 @@ class World:
 
     # --- building ---------------------------------------------------------------------------
     def env(self, date: str = "2026-01-01T00:00:00Z") -> dict[str, str]:
-        return {"PATH": os.pathsep.join(p for p in os.environ.get("PATH", "").split(os.pathsep) if "dwn1-shim" not in p),
-                "HOME": NULL, "LC_ALL": "C", "GIT_CONFIG_GLOBAL": NULL, "GIT_CONFIG_SYSTEM": NULL,
-                "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "a", "GIT_AUTHOR_EMAIL": "a@example.invalid",
-                "GIT_COMMITTER_NAME": "a", "GIT_COMMITTER_EMAIL": "a@example.invalid",
-                "GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date}
+        return {
+            "PATH": os.pathsep.join(
+                p for p in os.environ.get("PATH", "").split(os.pathsep) if "dwn1-shim" not in p
+            ),
+            "HOME": NULL,
+            "LC_ALL": "C",
+            "GIT_CONFIG_GLOBAL": NULL,
+            "GIT_CONFIG_SYSTEM": NULL,
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_AUTHOR_NAME": "a",
+            "GIT_AUTHOR_EMAIL": "a@example.invalid",
+            "GIT_COMMITTER_NAME": "a",
+            "GIT_COMMITTER_EMAIL": "a@example.invalid",
+            "GIT_AUTHOR_DATE": date,
+            "GIT_COMMITTER_DATE": date,
+        }
 
-    def git(self, cwd: Path, *args: str, ok: bool = True, date: str = "2026-01-01T00:00:00Z") -> str:
-        done = subprocess.run([self.real, "-c", "protocol.file.allow=always", "-c", "init.defaultBranch=main",
-                               "-c", "core.hooksPath=" + NULL, "-c", "core.fsmonitor=", *args],
-                              cwd=cwd, env=self.env(date), capture_output=True, check=False)
-        assert not ok or done.returncode == 0, f"a build step failed: git {' '.join(args)}: {done.stderr.decode()[:300]}"
+    def git(
+        self, cwd: Path, *args: str, ok: bool = True, date: str = "2026-01-01T00:00:00Z"
+    ) -> str:
+        done = subprocess.run(
+            [
+                self.real,
+                "-c",
+                "protocol.file.allow=always",
+                "-c",
+                "init.defaultBranch=main",
+                "-c",
+                "core.hooksPath=" + NULL,
+                "-c",
+                "core.fsmonitor=",
+                *args,
+            ],
+            cwd=cwd,
+            env=self.env(date),
+            capture_output=True,
+            check=False,
+        )
+        assert not ok or done.returncode == 0, (
+            f"a build step failed: git {' '.join(args)}: {done.stderr.decode()[:300]}"
+        )
         return done.stdout.decode("utf-8", "replace").strip()
 
     def adopt(self, name: str, root: Path, *, racy: bool = False) -> Repo:
@@ -494,7 +605,9 @@ class World:
         self.repos[name] = repo
         return repo
 
-    def new(self, name: str, *, racy: bool = False, at: Path | None = None, init: bool = True) -> Repo:
+    def new(
+        self, name: str, *, racy: bool = False, at: Path | None = None, init: bool = True
+    ) -> Repo:
         root = at if at is not None else self.base / "repos" / name
         root.mkdir(parents=True, exist_ok=True)
         if init:
@@ -505,7 +618,9 @@ class World:
         self.repos[name] = repo
         return repo
 
-    def build(self, name: str, steps: Iterable[list[Any]], *, racy: bool = False, at: Path | None = None) -> Repo:
+    def build(
+        self, name: str, steps: Iterable[list[Any]], *, racy: bool = False, at: Path | None = None
+    ) -> Repo:
         repo = self.new(name, racy=racy, at=at)
         for step in steps:
             getattr(repo, step[0])(*step[1:])
@@ -560,7 +675,10 @@ class World:
     # --- planted programs and their marks ---------------------------------------------------
     def marker(self, name: str, passes: bool = False) -> str:
         program = self.bin / name
-        program.write_text(f'#!/bin/sh\necho "{name}" >> "{self.marks_dir}/{name}"\n' + ("cat\n" if passes else "exit 0\n"))
+        program.write_text(
+            f'#!/bin/sh\necho "{name}" >> "{self.marks_dir}/{name}"\n'
+            + ("cat\n" if passes else "exit 0\n")
+        )
         program.chmod(0o755)
         return str(program)
 
@@ -591,7 +709,9 @@ class World:
         (gitdir / "hooks").mkdir(exist_ok=True)
         for hook in HOOKS:
             target = gitdir / "hooks" / hook
-            target.write_text(f'#!/bin/sh\necho "{hook}" >> "{self.marks_dir}/{tag}-hook-{hook}"\nexit 0\n')
+            target.write_text(
+                f'#!/bin/sh\necho "{hook}" >> "{self.marks_dir}/{tag}-hook-{hook}"\nexit 0\n'
+            )
             target.chmod(0o755)
 
     def marks(self) -> list[str]:
@@ -601,9 +721,15 @@ class World:
         """The filter drivers a folder's git config names, asked of the real git with row G5a's
         own arguments: sorted, each once. The user's own config is the one the test has set."""
         env = {**self.env(), **user_config_env()}
-        done = subprocess.run([self.real, *OPENING, *G5A], cwd=cwd, env=env, capture_output=True, check=False)
-        assert done.returncode in (0, 1), f"the listing of filter drivers failed: {done.stderr.decode()[:300]}"
-        return driver_names(name for name in done.stdout.decode("utf-8", "replace").split("\0") if name)
+        done = subprocess.run(
+            [self.real, *OPENING, *G5A], cwd=cwd, env=env, capture_output=True, check=False
+        )
+        assert done.returncode in (0, 1), (
+            f"the listing of filter drivers failed: {done.stderr.decode()[:300]}"
+        )
+        return driver_names(
+            name for name in done.stdout.decode("utf-8", "replace").split("\0") if name
+        )
 
     def clear_marks(self) -> None:
         for mark in self.marks_dir.iterdir():
@@ -614,10 +740,18 @@ class World:
         """Put the stand-in `git` first on the path, and keep this machine's own git settings
         and any inherited `GIT_*` variable out of the test."""
         program = self.shim / "git"
-        program.write_text(SHIM.format(python=sys.executable, log=str(self.log), pretend=str(self.pretend), real=self.real))
+        program.write_text(
+            SHIM.format(
+                python=sys.executable, log=str(self.log), pretend=str(self.pretend), real=self.real
+            )
+        )
         program.chmod(0o755)
         monkeypatch.setenv("PATH", str(self.shim) + os.pathsep + os.environ.get("PATH", ""))
-        for name, value in (("GIT_CONFIG_GLOBAL", NULL), ("GIT_CONFIG_SYSTEM", NULL), ("GIT_CONFIG_NOSYSTEM", "1")):
+        for name, value in (
+            ("GIT_CONFIG_GLOBAL", NULL),
+            ("GIT_CONFIG_SYSTEM", NULL),
+            ("GIT_CONFIG_NOSYSTEM", "1"),
+        ):
             monkeypatch.setenv(name, value)
         for name in [*ELSEWHERE, "GIT_CEILING_DIRECTORIES", *SET]:
             monkeypatch.delenv(name, raising=False)
@@ -650,12 +784,30 @@ TABLE: dict[str, list[str]] = {
     "G3": ["config", "--name-only", "-z", "--get-regexp", re.escape(PARTIAL_PATTERN)],
     "G4": ["rev-parse", "--verify", "--quiet", r"[^-\x00\n\r][^\x00\n\r]*\^\{commit\}"],
     "G5a": ["config", "--name-only", "-z", "--get-regexp", re.escape(FILTER_PATTERN)],
-    "G5": ["diff-index", "--name-only", "-z", "--no-renames", "--ignore-submodules=dirty", FULL, "--"],
+    "G5": [
+        "diff-index",
+        "--name-only",
+        "-z",
+        "--no-renames",
+        "--ignore-submodules=dirty",
+        FULL,
+        "--",
+    ],
     "G6": ["ls-files", "--cached", "-z"],
     "G7": ["ls-files", "--others", "--exclude-standard", "-z"],
     "G8": ["ls-files", "--stage", "-z"],
     "G9": ["merge-base", "--all", FULL, FULL],
-    "G10": ["diff-tree", "-r", "--name-only", "-z", "--no-renames", "--ignore-submodules=none", FULL, FULL, "--"],
+    "G10": [
+        "diff-tree",
+        "-r",
+        "--name-only",
+        "-z",
+        "--no-renames",
+        "--ignore-submodules=none",
+        FULL,
+        FULL,
+        "--",
+    ],
     "G11": ["ls-tree", "-z", "--full-tree", FULL, "--", ANY],
     "G12": ["cat-file", "blob", FULL],
 }
@@ -665,13 +817,15 @@ G5A = ["config", "--name-only", "-z", "--get-regexp", FILTER_PATTERN]
 
 
 def matches(args: list[str], row: list[str]) -> bool:
-    return len(args) == len(row) and all(re.fullmatch(pattern, arg, re.S) for pattern, arg in zip(row, args))
+    return len(args) == len(row) and all(
+        re.fullmatch(pattern, arg, re.S) for pattern, arg in zip(row, args)
+    )
 
 
 def driver_names(printed: Iterable[str]) -> list[str]:
     """The drivers named by what G5a prints. Each name printed is `filter.<name>.<key>`, and
     `<name>` is everything between the first dot and the last. Sorted, each once."""
-    return sorted({name[len("filter."):name.rindex(".")] for name in printed})
+    return sorted({name[len("filter.") : name.rindex(".")] for name in printed})
 
 
 def switched_off(names: Iterable[str]) -> list[str]:
@@ -679,7 +833,14 @@ def switched_off(names: Iterable[str]) -> list[str]:
     `clean` emptied, its `process` emptied and its `required` made false, in that order."""
     out: list[str] = []
     for name in sorted(set(names)):
-        out += ["-c", f"filter.{name}.clean=", "-c", f"filter.{name}.process=", "-c", f"filter.{name}.required=false"]
+        out += [
+            "-c",
+            f"filter.{name}.clean=",
+            "-c",
+            f"filter.{name}.process=",
+            "-c",
+            f"filter.{name}.required=false",
+        ]
     return out
 
 
@@ -690,8 +851,8 @@ def settings_given(rest: list[str]) -> tuple[list[str], list[str]] | None:
     `-c` at the first `=`, so such a setting reaches no driver)."""
     names: list[str] = []
     at = 0
-    while rest[at:at + 1] == ["-c"]:
-        three = rest[at:at + 6]
+    while rest[at : at + 1] == ["-c"]:
+        three = rest[at : at + 6]
         found = re.fullmatch(r"filter\.(.*)\.clean=", three[1], re.S) if len(three) == 6 else None
         if found is None or "=" in found.group(1) or three != switched_off([found.group(1)]):
             return None
@@ -774,7 +935,9 @@ def rule_broken(call: Mapping[str, Any], roots: Iterable[Path]) -> list[str]:
     if call["stdin"] != 0:
         out.append("something was on standard input")
     allowed = {os.path.realpath(r) for r in roots}
-    if cwd not in allowed and not any(cwd.startswith(r + os.sep) and os.path.lexists(os.path.join(cwd, ".git")) for r in allowed):
+    if cwd not in allowed and not any(
+        cwd.startswith(r + os.sep) and os.path.lexists(os.path.join(cwd, ".git")) for r in allowed
+    ):
         out.append("the working folder is not a repo's root or a submodule's")
     if call["args"][:4] != OPENING:
         out.append("the call does not begin with the two guards")
@@ -788,8 +951,14 @@ def spawns(monkeypatch: Any) -> list[dict[str, Any]]:
     real_init = subprocess.Popen.__init__
 
     def init(self: Any, args: Any, *a: Any, **k: Any) -> None:
-        seen.append({"args": args if isinstance(args, str) else [os.fspath(x) for x in args],
-                     "shell": bool(k.get("shell", False)), "cwd": k.get("cwd"), "stdin": k.get("stdin")})
+        seen.append(
+            {
+                "args": args if isinstance(args, str) else [os.fspath(x) for x in args],
+                "shell": bool(k.get("shell", False)),
+                "cwd": k.get("cwd"),
+                "stdin": k.get("stdin"),
+            }
+        )
         real_init(self, args, *a, **k)
 
     monkeypatch.setattr(subprocess.Popen, "__init__", init)
@@ -797,8 +966,22 @@ def spawns(monkeypatch: Any) -> list[dict[str, Any]]:
     def refuse(*_a: Any, **_k: Any) -> Any:
         raise AssertionError("a program was started some other way than through subprocess")
 
-    for name in ("system", "popen", "execv", "execve", "execvp", "execvpe", "spawnv", "spawnve", "spawnvp",
-                 "posix_spawn", "posix_spawnp", "startfile", "fork", "forkpty"):
+    for name in (
+        "system",
+        "popen",
+        "execv",
+        "execve",
+        "execvp",
+        "execvpe",
+        "spawnv",
+        "spawnve",
+        "spawnvp",
+        "posix_spawn",
+        "posix_spawnp",
+        "startfile",
+        "fork",
+        "forkpty",
+    ):
         if hasattr(os, name) and name not in ("fork", "execve", "execv", "posix_spawn"):
             monkeypatch.setattr(os, name, refuse)
     return seen

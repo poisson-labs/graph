@@ -47,17 +47,29 @@ VERDICTS = {
 }
 #: The exit code each verdict goes with.
 EXIT_OF = {
-    "reported": 0, "nothing changed": 0, "answered": 0, "no match": 0, "refused": 1,
-    "not delivered": 3, "failed": 3, "stopped": 130,
+    "reported": 0,
+    "nothing changed": 0,
+    "answered": 0,
+    "no match": 0,
+    "refused": 1,
+    "not delivered": 3,
+    "failed": 3,
+    "stopped": 130,
 }
 CODES = {0, 1, 2, 3, 130}
-HELP_COMMANDS = ("poisson-graph --help", "poisson-graph deploy --help", "poisson-graph downstream --help")
+HELP_COMMANDS = (
+    "poisson-graph --help",
+    "poisson-graph deploy --help",
+    "poisson-graph downstream --help",
+)
 SUBCOMMANDS = ["error: the subcommands are deploy and downstream", "  next: poisson-graph --help"]
 NOT_UTF8 = ["error: an argument is not UTF-8 text", "  next: poisson-graph --help"]
 OUT_FAILED = "error: the report could not be written to the file --out names"
 TO_FAILED = "error: the report could not be delivered to the URL --to names"
 NO_SECRET = "the variable --secret-env names is unset or empty"
-NOTHING_CHANGED = "note: --before and --commit are the same commit: nothing changed, so nothing is reported"
+NOTHING_CHANGED = (
+    "note: --before and --commit are the same commit: nothing changed, so nothing is reported"
+)
 STDOUT_GONE = "error: standard output could not be written"
 STOPPED_NOTHING_REPORTED = "interrupted: nothing was reported"
 STOPPED_NOTHING_WRITTEN = "interrupted: nothing was written"
@@ -113,34 +125,65 @@ def script() -> Path:
     return found
 
 
-LAUNCHERS = {"python -m": lambda: [sys.executable, "-m", "poisson_graph"], "script": lambda: [str(script())]}
+LAUNCHERS = {
+    "python -m": lambda: [sys.executable, "-m", "poisson_graph"],
+    "script": lambda: [str(script())],
+}
 
 
 def clean_environment(**extra: str) -> dict[str, str]:
     """What a command started by these tests runs under: the search path, a home that is not this
     user's, no git configuration of this machine's, no Python setting, and what the test adds."""
     env = {
-        "PATH": os.environ.get("PATH", ""), "HOME": os.devnull, "LC_ALL": "C", "NO_COLOR": "1",
-        "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+        "PATH": os.environ.get("PATH", ""),
+        "HOME": os.devnull,
+        "LC_ALL": "C",
+        "NO_COLOR": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_SYSTEM": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
     }
     env.update(extra)
     return env
 
 
-def process(args: Sequence[Any], cwd: Path, *, env: Mapping[str, str] | None = None, launcher: str = "python -m", timeout: float = 120) -> Ran:
+def process(
+    args: Sequence[Any],
+    cwd: Path,
+    *,
+    env: Mapping[str, str] | None = None,
+    launcher: str = "python -m",
+    timeout: float = 120,
+) -> Ran:
     """The command in a fresh interpreter. A word given as bytes reaches it as those bytes."""
     words = [a if isinstance(a, (str, bytes)) else str(a) for a in args]
     full = clean_environment(GIT_CEILING_DIRECTORIES=str(Path(cwd).parent), **dict(env or {}))
-    done = subprocess.run([*LAUNCHERS[launcher](), *words], cwd=cwd, env=full, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, check=False)
-    return Ran(done.returncode, done.stdout.decode("utf-8", "surrogateescape"), done.stderr.decode("utf-8", "surrogateescape"))
+    done = subprocess.run(
+        [*LAUNCHERS[launcher](), *words],
+        cwd=cwd,
+        env=full,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        timeout=timeout,
+        check=False,
+    )
+    return Ran(
+        done.returncode,
+        done.stdout.decode("utf-8", "surrogateescape"),
+        done.stderr.decode("utf-8", "surrogateescape"),
+    )
 
 
 def both(args: Sequence[Any], cwd: Path, *, env: Mapping[str, str] | None = None) -> Ran:
     """The same words by `python -m poisson_graph` and by the script: one answer, or the test fails."""
     by_module = process(args, cwd, env=env, launcher="python -m")
     by_script = process(args, cwd, env=env, launcher="script")
-    assert by_module.code == by_script.code, f"exit {by_module.code} from python -m, {by_script.code} from the script; python -m said {by_module.err[-300:]!r}"
-    assert by_module.err == by_script.err, f"standard error differs: {by_module.err[-300:]!r} and {by_script.err[-300:]!r}"
+    assert by_module.code == by_script.code, (
+        f"exit {by_module.code} from python -m, {by_script.code} from the script; python -m said {by_module.err[-300:]!r}"
+    )
+    assert by_module.err == by_script.err, (
+        f"standard error differs: {by_module.err[-300:]!r} and {by_script.err[-300:]!r}"
+    )
     assert by_module.out == by_script.out, "standard output differs"
     return by_module
 
@@ -155,11 +198,18 @@ def with_json(args: Sequence[Any]) -> list[Any]:
 # --- standard error --------------------------------------------------------------------------------
 
 
-SHAPES = (re.compile(r"^error: \S.*$"), re.compile(r"^  next: \S.*$"), re.compile(r"^note: \S.*$"), re.compile(r"^stopped  interrupted: \S.*$"))
+SHAPES = (
+    re.compile(r"^error: \S.*$"),
+    re.compile(r"^  next: \S.*$"),
+    re.compile(r"^note: \S.*$"),
+    re.compile(r"^stopped  interrupted: \S.*$"),
+)
 
 
 def lines(err: str) -> list[str]:
-    assert err == "" or err.endswith("\n"), f"standard error does not end with a newline: {err[-120:]!r}"
+    assert err == "" or err.endswith("\n"), (
+        f"standard error does not end with a newline: {err[-120:]!r}"
+    )
     return err.splitlines()
 
 
@@ -168,20 +218,24 @@ def check_lines(err: str) -> list[str]:
     `poisson-graph`; a `next:` line is one of the three help commands."""
     got = lines(err)
     for line in got:
-        assert any(shape.match(line) for shape in SHAPES), f"a line on standard error is none of the four shapes: {line!r}"
+        assert any(shape.match(line) for shape in SHAPES), (
+            f"a line on standard error is none of the four shapes: {line!r}"
+        )
         assert not line.startswith("poisson-graph"), line
         assert "Traceback" not in line
         if line.startswith("  next: "):
-            assert line[len("  next: "):] in HELP_COMMANDS, f"a next: line that is no help command: {line!r}"
+            assert line[len("  next: ") :] in HELP_COMMANDS, (
+                f"a next: line that is no help command: {line!r}"
+            )
     return got
 
 
 def nexts(err: str) -> list[str]:
-    return [line[len("  next: "):] for line in err.splitlines() if line.startswith("  next: ")]
+    return [line[len("  next: ") :] for line in err.splitlines() if line.startswith("  next: ")]
 
 
 def said(err: str, prefix: str) -> list[str]:
-    return [line[len(prefix):] for line in err.splitlines() if line.startswith(prefix)]
+    return [line[len(prefix) :] for line in err.splitlines() if line.startswith(prefix)]
 
 
 # --- the command documents --------------------------------------------------------------------------
@@ -195,7 +249,9 @@ def strict(text: str) -> dict[str, Any]:
     """The text as one strict JSON object: ASCII, no `NaN` or `Infinity`, no lone-surrogate escape,
     `", "` and `": "` as its separators (so writing it again that way gives the same text)."""
     assert text.isascii(), "the document is not ASCII"
-    assert not re.search(r"\\u[dD][89a-fA-F][0-9a-fA-F]{2}", text), "the document holds a surrogate escape"
+    assert not re.search(r"\\u[dD][89a-fA-F][0-9a-fA-F]{2}", text), (
+        "the document holds a surrogate escape"
+    )
     value = json.loads(text, parse_constant=_no_constant)
     assert isinstance(value, dict)
     again = json.dumps(value, ensure_ascii=True, allow_nan=False, separators=(", ", ": "))
@@ -205,7 +261,9 @@ def strict(text: str) -> dict[str, Any]:
 
 def one_document(out: str) -> tuple[dict[str, Any], str]:
     """Standard output as exactly one line that is one document: the object, and its text."""
-    assert out.endswith("\n") and out.count("\n") == 1, f"standard output is not exactly one line: {out[:200]!r}"
+    assert out.endswith("\n") and out.count("\n") == 1, (
+        f"standard output is not exactly one line: {out[:200]!r}"
+    )
     return strict(out[:-1]), out[:-1]
 
 
@@ -213,7 +271,7 @@ def inner(text: str, key: str) -> str:
     """The record's or the envelope's own text: what stands between `"<key>": ` and the final `}`."""
     opening = f', "{key}": '
     assert opening in text and text.endswith("}"), f"the document has no {key!r} member"
-    return text[text.index(opening) + len(opening):-1]
+    return text[text.index(opening) + len(opening) : -1]
 
 
 def keys_for(verb: str, verdict: str, made: bool) -> list[str]:
@@ -240,18 +298,26 @@ def check_document(verb: str, ran: Ran) -> dict[str, Any]:
     verdict = got["verdict"]
     assert verdict in VERDICTS[verb], f"{verdict!r} is not in {verb}'s list"
     assert EXIT_OF[verdict] == ran.code, f"verdict {verdict!r} with exit {ran.code}"
-    assert list(got) == keys_for(verb, verdict, "record" in got), f"the keys of a {verdict!r} document: {list(got)}"
+    assert list(got) == keys_for(verb, verdict, "record" in got), (
+        f"the keys of a {verdict!r} document: {list(got)}"
+    )
     assert "id" not in got
     sentence = got["sentence"]
     assert isinstance(sentence, str) and sentence and "\n" not in sentence
     assert got["next"] == nexts(ran.err), "next is not the commands of standard error's next: lines"
     assert all(command in HELP_COMMANDS for command in got["next"])
     if verdict == "refused":
-        assert said(ran.err, "error: ") == [sentence], "a refusal's sentence is the error line's words"
+        assert said(ran.err, "error: ") == [sentence], (
+            "a refusal's sentence is the error line's words"
+        )
     elif verdict == "stopped":
-        assert said(ran.err, "stopped  ") == [sentence], "a stop's sentence is the stopped line's words"
+        assert said(ran.err, "stopped  ") == [sentence], (
+            "a stop's sentence is the stopped line's words"
+        )
     elif verdict == "failed":
-        found = re.fullmatch(r"an unexpected failure inside poisson-graph \(([A-Za-z_][A-Za-z0-9_]*)\)", sentence)
+        found = re.fullmatch(
+            r"an unexpected failure inside poisson-graph \(([A-Za-z_][A-Za-z0-9_]*)\)", sentence
+        )
         assert found, sentence
         assert ran.err.splitlines()[0] == UNEXPECTED.format(found.group(1))
     if verb == "deploy":
@@ -265,11 +331,18 @@ def _check_deploy(got: dict[str, Any], text: str) -> None:
     verdict, sentence = got["verdict"], got["sentence"]
     if "record" in got:
         record = got["record"]
-        assert record == json.loads(inner(text, "record")) and record["schema"] == "poisson.change/1"
+        assert (
+            record == json.loads(inner(text, "record")) and record["schema"] == "poisson.change/1"
+        )
         delivered = got["delivered"]
-        assert list(delivered) == ["out", "to"] and all(v in (True, False, None) for v in delivered.values())
+        assert list(delivered) == ["out", "to"] and all(
+            v in (True, False, None) for v in delivered.values()
+        )
         if verdict == "reported":
-            assert sentence == f"one code deploy of {record['service']} to {record['environment']} at {record['after'][:12]}"
+            assert (
+                sentence
+                == f"one code deploy of {record['service']} to {record['environment']} at {record['after'][:12]}"
+            )
             assert False not in delivered.values()
         elif verdict == "not delivered":
             assert sentence == NOT_DELIVERED[(delivered["out"], delivered["to"])]
@@ -287,16 +360,30 @@ def _check_downstream(got: dict[str, Any], text: str) -> None:
     verdict, sentence = got["verdict"], got["sentence"]
     if "answer" in got:
         answer = got["answer"]
-        assert answer == json.loads(inner(text, "answer")) and answer["schema"] == "poisson.downstream/1"
+        assert (
+            answer == json.loads(inner(text, "answer"))
+            and answer["schema"] == "poisson.downstream/1"
+        )
         if verdict == "answered":
             scenarios = answer["counts"]["scenarios"]
-            assert sentence == documents().downstream_sentence(answer["counts"]["changed"], scenarios["reached"], scenarios["total"], scenarios["unknown"])
+            assert sentence == documents().downstream_sentence(
+                answer["counts"]["changed"],
+                scenarios["reached"],
+                scenarios["total"],
+                scenarios["unknown"],
+            )
         else:
             assert sentence == "the name matches no node on the map"
     if verdict == "stopped":
         assert sentence == STOPPED_NOTHING_WRITTEN
     if verdict == "refused":
-        assert got["class"] in ("SetupError", "RepoError", "LayerError", "InvalidMap", "NewerFormat")
+        assert got["class"] in (
+            "SetupError",
+            "RepoError",
+            "LayerError",
+            "InvalidMap",
+            "NewerFormat",
+        )
         assert got["reason"] is None or isinstance(got["reason"], str)
 
 
@@ -493,7 +580,9 @@ def _end_own_sleeper(ready: Path) -> None:
         return
     if pid == 0:
         return
-    seen = subprocess.run(["ps", "-p", str(pid), "-o", "comm="], capture_output=True, text=True, check=False)
+    seen = subprocess.run(
+        ["ps", "-p", str(pid), "-o", "comm="], capture_output=True, text=True, check=False
+    )
     if seen.stdout.strip().endswith("sleep"):
         try:
             os.kill(pid, signal.SIGKILL)
@@ -501,25 +590,43 @@ def _end_own_sleeper(ready: Path) -> None:
             pass
 
 
-def interrupt(args: Sequence[Any], cwd: Path, env: Mapping[str, str], ready: Path, *, launcher: str = "python -m") -> Ran:
+def interrupt(
+    args: Sequence[Any],
+    cwd: Path,
+    env: Mapping[str, str],
+    ready: Path,
+    *,
+    launcher: str = "python -m",
+) -> Ran:
     """Start the command, wait until it is inside its wait (the file `ready` is there), send it a
     real SIGINT, and collect it."""
     full = clean_environment(GIT_CEILING_DIRECTORIES=str(Path(cwd).parent), **{READY: str(ready)})
     full.update(env)
     command = [*LAUNCHERS[launcher](), *[str(a) for a in args]]
-    started = subprocess.Popen(command, cwd=cwd, env=full, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    started = subprocess.Popen(
+        command,
+        cwd=cwd,
+        env=full,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
     try:
         deadline = time.monotonic() + 60
         while not ready.exists():
             if started.poll() is not None:
                 out, err = started.communicate()
-                raise AssertionError(f"the command ended (exit {started.returncode}) before it reached the wait; standard error: {err.decode()[-400:]!r}")
+                raise AssertionError(
+                    f"the command ended (exit {started.returncode}) before it reached the wait; standard error: {err.decode()[-400:]!r}"
+                )
             if time.monotonic() > deadline:
                 raise AssertionError("the command never reached the wait")
             time.sleep(0.05)
         os.kill(started.pid, signal.SIGINT)
         out, err = started.communicate(timeout=30)
-        return Ran(started.returncode, out.decode("utf-8", "replace"), err.decode("utf-8", "replace"))
+        return Ran(
+            started.returncode, out.decode("utf-8", "replace"), err.decode("utf-8", "replace")
+        )
     finally:
         if started.poll() is None:
             started.kill()
@@ -527,23 +634,56 @@ def interrupt(args: Sequence[Any], cwd: Path, env: Mapping[str, str], ready: Pat
         _end_own_sleeper(ready)
 
 
-def reader_gone(args: Sequence[Any], cwd: Path, *, env: Mapping[str, str] | None = None, launcher: str = "python -m") -> tuple[int, str]:
+def reader_gone(
+    args: Sequence[Any],
+    cwd: Path,
+    *,
+    env: Mapping[str, str] | None = None,
+    launcher: str = "python -m",
+) -> tuple[int, str]:
     """The command with a standard output whose reader has gone away before anything is written:
     the exit code and standard error."""
     full = clean_environment(GIT_CEILING_DIRECTORIES=str(Path(cwd).parent), **dict(env or {}))
     read_end, write_end = os.pipe()
     os.close(read_end)
     try:
-        started = subprocess.Popen([*LAUNCHERS[launcher](), *[str(a) for a in args]], cwd=cwd, env=full, stdin=subprocess.DEVNULL, stdout=write_end, stderr=subprocess.PIPE)
+        started = subprocess.Popen(
+            [*LAUNCHERS[launcher](), *[str(a) for a in args]],
+            cwd=cwd,
+            env=full,
+            stdin=subprocess.DEVNULL,
+            stdout=write_end,
+            stderr=subprocess.PIPE,
+        )
     finally:
         os.close(write_end)
     _, err = started.communicate(timeout=120)
     return started.returncode, err.decode("utf-8", "replace")
 
 
-def closed_output(args: Sequence[Any], cwd: Path, *, env: Mapping[str, str] | None = None) -> tuple[int, str]:
+def closed_output(
+    args: Sequence[Any], cwd: Path, *, env: Mapping[str, str] | None = None
+) -> tuple[int, str]:
     """The command started with its standard output closed: the exit code and standard error."""
     full = clean_environment(GIT_CEILING_DIRECTORIES=str(Path(cwd).parent), **dict(env or {}))
-    command = ["/bin/sh", "-c", 'exec "$@" >&-', "sh", sys.executable, "-m", "poisson_graph", *[str(a) for a in args]]
-    done = subprocess.run(command, cwd=cwd, env=full, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=120, check=False)
+    command = [
+        "/bin/sh",
+        "-c",
+        'exec "$@" >&-',
+        "sh",
+        sys.executable,
+        "-m",
+        "poisson_graph",
+        *[str(a) for a in args],
+    ]
+    done = subprocess.run(
+        command,
+        cwd=cwd,
+        env=full,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        timeout=120,
+        check=False,
+    )
     return done.returncode, done.stderr.decode("utf-8", "replace")

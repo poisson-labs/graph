@@ -26,29 +26,85 @@ from typing import Any
 MAP_FORMAT = "poisson.system_map/1"
 WALK_FORMAT = "poisson.walk/1"
 RECEIPT_FORMAT = "poisson.walk_receipt/1"
-NODE_KINDS = ("agent", "service", "job", "channel", "shared", "memory", "index", "model", "prompt", "tool", "scenario")
+NODE_KINDS = (
+    "agent",
+    "service",
+    "job",
+    "channel",
+    "shared",
+    "memory",
+    "index",
+    "model",
+    "prompt",
+    "tool",
+    "scenario",
+)
 TABLE_KINDS = NODE_KINDS[:9]
 RELATIONS = ("served_by", "calls", "reads", "consumes", "fed_by", "uses")
-CLASS_OF = {"served_by": "sync", "calls": "sync", "reads": "sync", "consumes": "async", "fed_by": "async", "uses": "shared_code"}
+CLASS_OF = {
+    "served_by": "sync",
+    "calls": "sync",
+    "reads": "sync",
+    "consumes": "async",
+    "fed_by": "async",
+    "uses": "shared_code",
+}
 HOW = ("container", "recording", "snapshot", "tree", "outside", "overlay")
 SHARED_FORMS = ("path", "lockfile", "submodule", "library")
 DOORS = ("changes", "paths", "node")
-CHANGE_KINDS = ("code_deploy", "model", "prompt", "tool_schema", "index", "memory", "flag", "config")
+CHANGE_KINDS = (
+    "code_deploy",
+    "model",
+    "prompt",
+    "tool_schema",
+    "index",
+    "memory",
+    "flag",
+    "config",
+)
 STATUSES = ("connected", "dead_end", "pending_only", "no_path")
 OUTCOMES = ("reached", "not_seen", "unknown")
-COUNTS = ("other_environment", "unnamed", "unnamed_remote", "no_destination", "message_unsided", "refused_pairs",
-          "release_unpinned", "new_nodes", "hashed_names", "unlisted_rows")
+COUNTS = (
+    "other_environment",
+    "unnamed",
+    "unnamed_remote",
+    "no_destination",
+    "message_unsided",
+    "refused_pairs",
+    "release_unpinned",
+    "new_nodes",
+    "hashed_names",
+    "unlisted_rows",
+)
 SPAN_COUNTS = COUNTS[:6]
 
 #: The change kinds a node kind is expected to carry, and its primary one.
 EXPECTED = {
-    "agent": ("code_deploy", "prompt", "tool_schema", "config"), "service": ("code_deploy", "config", "flag"),
-    "job": ("code_deploy", "config"), "channel": ("config",), "shared": ("code_deploy", "config"),
-    "memory": ("memory",), "index": ("index",), "model": ("model",), "prompt": ("prompt",),
-    "tool": ("tool_schema",), "scenario": (),
+    "agent": ("code_deploy", "prompt", "tool_schema", "config"),
+    "service": ("code_deploy", "config", "flag"),
+    "job": ("code_deploy", "config"),
+    "channel": ("config",),
+    "shared": ("code_deploy", "config"),
+    "memory": ("memory",),
+    "index": ("index",),
+    "model": ("model",),
+    "prompt": ("prompt",),
+    "tool": ("tool_schema",),
+    "scenario": (),
 }
-PRIMARY = {"agent": "code_deploy", "service": "code_deploy", "job": "code_deploy", "channel": None, "shared": "code_deploy",
-           "memory": "memory", "index": "index", "model": "model", "prompt": "prompt", "tool": None, "scenario": None}
+PRIMARY = {
+    "agent": "code_deploy",
+    "service": "code_deploy",
+    "job": "code_deploy",
+    "channel": None,
+    "shared": "code_deploy",
+    "memory": "memory",
+    "index": "index",
+    "model": "model",
+    "prompt": "prompt",
+    "tool": None,
+    "scenario": None,
+}
 
 #: Relation, the kinds the dependent may be, the kinds the dependency may be.
 ALLOWED = (
@@ -64,19 +120,44 @@ ALLOWED = (
 
 #: Where each key is required (R), optional (o) or refused (-), by kind in `TABLE_KINDS`' order.
 KEYS = {
-    "kind": "RRRRRRRRR", "cited": "RRRRRRRRR", "tools": "oo---oooo", "repo": "Roo-Roooo",
-    "version_from": "RRR-oRRRR", "paths": "ooo-o----", "deploys": "ooo------", "files": "ooo-ooooo",
-    "read": "ooo-ooooo", "key": "ooo-ooooo", "versions": "ooooo----", "names": "ooooooooo",
-    "calls": "ooo------", "reads": "ooo------", "consumes": "ooo------", "publishes": "ooo------",
-    "writes": "ooo------", "serves": "-o-------", "uses": "ooo-o----", "uses_release": "ooo-o----",
-    "cites": "ooo-ooo--", "core": "-o---oooo", "role": "-o-----o-", "form": "----R----",
-    "run": "ooooooooo", "unit": "ooo--oooo",
+    "kind": "RRRRRRRRR",
+    "cited": "RRRRRRRRR",
+    "tools": "oo---oooo",
+    "repo": "Roo-Roooo",
+    "version_from": "RRR-oRRRR",
+    "paths": "ooo-o----",
+    "deploys": "ooo------",
+    "files": "ooo-ooooo",
+    "read": "ooo-ooooo",
+    "key": "ooo-ooooo",
+    "versions": "ooooo----",
+    "names": "ooooooooo",
+    "calls": "ooo------",
+    "reads": "ooo------",
+    "consumes": "ooo------",
+    "publishes": "ooo------",
+    "writes": "ooo------",
+    "serves": "-o-------",
+    "uses": "ooo-o----",
+    "uses_release": "ooo-o----",
+    "cites": "ooo-ooo--",
+    "core": "-o---oooo",
+    "role": "-o-----o-",
+    "form": "----R----",
+    "run": "ooooooooo",
+    "unit": "ooo--oooo",
 }
 NEVER = ("version", "commit", "sha", "ref")
 #: An edge key: the relation it makes, and whether the declaring table is the dependent.
 EDGE_KEYS = {
-    "calls": ("calls", True), "reads": ("reads", True), "consumes": ("consumes", True), "uses": ("uses", True),
-    "uses_release": ("uses", True), "publishes": ("fed_by", False), "writes": ("fed_by", False), "serves": ("served_by", False),
+    "calls": ("calls", True),
+    "reads": ("reads", True),
+    "consumes": ("consumes", True),
+    "uses": ("uses", True),
+    "uses_release": ("uses", True),
+    "publishes": ("fed_by", False),
+    "writes": ("fed_by", False),
+    "serves": ("served_by", False),
 }
 
 PLAIN = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}\Z")
@@ -96,7 +177,11 @@ class Refused(Exception):
 
 def is_identifier(value: object) -> bool:
     """The change record's identifier rule: 1 to 200 characters of printable ASCII, no space."""
-    return isinstance(value, str) and 1 <= len(value) <= 200 and all("\x21" <= ch <= "\x7e" for ch in value)
+    return (
+        isinstance(value, str)
+        and 1 <= len(value) <= 200
+        and all("\x21" <= ch <= "\x7e" for ch in value)
+    )
 
 
 def is_plain(value: object) -> bool:
@@ -141,7 +226,9 @@ def seal(doc: dict[str, Any]) -> dict[str, Any]:
 
 
 def bad_path(path: object) -> bool:
-    return not isinstance(path, str) or path == "" or path.startswith("/") or ".." in path.split("/")
+    return (
+        not isinstance(path, str) or path == "" or path.startswith("/") or ".." in path.split("/")
+    )
 
 
 def citation(text: object, table: str, key: str) -> tuple[str, str, int]:
@@ -150,8 +237,18 @@ def citation(text: object, table: str, key: str) -> tuple[str, str, int]:
         raise Refused("a citation is not repo:path:line", table=table, key=key)
     repo, rest = text.split(":", 1)
     path, line = rest.rsplit(":", 1)
-    if not is_plain(repo) or bad_path(path) or not line.isascii() or not line.isdigit() or int(line) < 1:
-        raise Refused("a citation is not repo:path:line with a relative path and a line from 1", table=table, key=key)
+    if (
+        not is_plain(repo)
+        or bad_path(path)
+        or not line.isascii()
+        or not line.isdigit()
+        or int(line) < 1
+    ):
+        raise Refused(
+            "a citation is not repo:path:line with a relative path and a line from 1",
+            table=table,
+            key=key,
+        )
     return repo, path, int(line)
 
 
@@ -161,24 +258,38 @@ def covers(declared: Sequence[str], path: str) -> bool:
 
 
 def _strings(value: object, table: str, key: str, *, empty: bool = True) -> list[str]:
-    if not isinstance(value, list) or not all(isinstance(item, str) and item for item in value) or (not empty and not value):
+    if (
+        not isinstance(value, list)
+        or not all(isinstance(item, str) and item for item in value)
+        or (not empty and not value)
+    ):
         raise Refused("not a list of non-empty strings", table=table, key=key)
     return list(value)
 
 
-def _setup_read(body: Mapping[str, Any], table: str, key: str, *, wanted: bool) -> tuple[list[str], str | None, str | None]:
+def _setup_read(
+    body: Mapping[str, Any], table: str, key: str, *, wanted: bool
+) -> tuple[list[str], str | None, str | None]:
     """`files`, `read` and `key`: only beside a version read by `setup`, where the first two are required."""
     if not wanted:
         for k in ("files", "read", "key"):
             if k in body:
-                raise Refused("only where the version is read by setup", table=table, key=k if key == "" else key)
+                raise Refused(
+                    "only where the version is read by setup",
+                    table=table,
+                    key=k if key == "" else key,
+                )
         return [], None, None
     for k in ("files", "read"):
         if k not in body:
             raise Refused("missing", table=table, key=k if key == "" else key)
     files = _strings(body["files"], table, "files" if key == "" else key, empty=False)
     if any(bad_path(p) for p in files):
-        raise Refused("a path is absolute, has a .. part or is empty", table=table, key="files" if key == "" else key)
+        raise Refused(
+            "a path is absolute, has a .. part or is empty",
+            table=table,
+            key="files" if key == "" else key,
+        )
     if body["read"] not in ("hash", "id"):
         raise Refused("read is not hash or id", table=table, key="read" if key == "" else key)
     dotted = body.get("key")
@@ -189,28 +300,63 @@ def _setup_read(body: Mapping[str, Any], table: str, key: str, *, wanted: bool) 
 
 def a_node(kind: str, name: str, **fields: Any) -> dict[str, Any]:
     """A node as the map document writes it, in its key order."""
-    made = {"id": f"{kind}:{name}", "kind": kind, "name": name, "names": [], "code": False, "core": False, "role": None,
-            "repo": None, "paths": [], "form": None, "unit": None, "versions": [], "origins": ["declared"]}
+    made = {
+        "id": f"{kind}:{name}",
+        "kind": kind,
+        "name": name,
+        "names": [],
+        "code": False,
+        "core": False,
+        "role": None,
+        "repo": None,
+        "paths": [],
+        "form": None,
+        "unit": None,
+        "versions": [],
+        "origins": ["declared"],
+    }
     made.update(fields)
     return made
 
 
 def an_origin(kind: str, source: str, **fields: Any) -> dict[str, Any]:
-    made = {"origin": kind, "source": source, "as_of": None, "cited": [], "cited_count": 0, "count": None,
-            "first_seen": None, "last_seen": None, "named_by_caller": False, "through_unnamed": False}
+    made = {
+        "origin": kind,
+        "source": source,
+        "as_of": None,
+        "cited": [],
+        "cited_count": 0,
+        "count": None,
+        "first_seen": None,
+        "last_seen": None,
+        "named_by_caller": False,
+        "through_unnamed": False,
+    }
     made.update(fields)
     return made
 
 
-def an_edge(dependent: str, dependency: str, relation: str, origins: list[dict[str, Any]], **fields: Any) -> dict[str, Any]:
-    made = {"dependent": dependent, "dependency": dependency, "relation": relation, "class": CLASS_OF[relation],
-            "released": False, "unconfirmed": False, "stale": False, "origins": origins}
+def an_edge(
+    dependent: str, dependency: str, relation: str, origins: list[dict[str, Any]], **fields: Any
+) -> dict[str, Any]:
+    made = {
+        "dependent": dependent,
+        "dependency": dependency,
+        "relation": relation,
+        "class": CLASS_OF[relation],
+        "released": False,
+        "unconfirmed": False,
+        "stale": False,
+        "origins": origins,
+    }
     made.update(fields)
     return made
 
 
 def allowed(relation: str, dependent_kind: str, dependency_kind: str) -> bool:
-    return any(r == relation and dependent_kind in a and dependency_kind in b for r, a, b in ALLOWED)
+    return any(
+        r == relation and dependent_kind in a and dependency_kind in b for r, a, b in ALLOWED
+    )
 
 
 def default_how(kind: str, change_kind: str) -> str | None:
@@ -226,8 +372,15 @@ def default_how(kind: str, change_kind: str) -> str | None:
     return None  # a prompt and a shared node: by who reads or uses it
 
 
-def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[str, Any]], scenarios: Sequence[str],
-               granted: Iterable[str], as_of: datetime) -> dict[str, Any]:
+def from_setup(
+    *,
+    system: str,
+    environment: str,
+    depends: Mapping[str, Mapping[str, Any]],
+    scenarios: Sequence[str],
+    granted: Iterable[str],
+    as_of: datetime,
+) -> dict[str, Any]:
     granted = set(granted)
     agent_name = name_of(system)
     for table, body in depends.items():
@@ -248,9 +401,13 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
         raise Refused("a second agent table", table=sorted(agents)[1], key="kind")
     if is_plain(system):
         if agents and agents[0] != system:
-            raise Refused("the agent's table is not named as the system", table=agents[0], key="kind")
+            raise Refused(
+                "the agent's table is not named as the system", table=agents[0], key="kind"
+            )
         if system in kinds and kinds[system] != "agent":
-            raise Refused("a table has the agent's name and is not the agent's", table=system, key="kind")
+            raise Refused(
+                "a table has the agent's name and is not the agent's", table=system, key="kind"
+            )
 
     def name_for(table: str) -> str:
         return agent_name if kinds[table] == "agent" else table
@@ -260,7 +417,9 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
 
     # each table's own keys and values
     nodes: dict[str, dict[str, Any]] = {}
-    held: dict[str, list[str]] = {}  # a name or alias among the table names, and the tables that hold it
+    held: dict[
+        str, list[str]
+    ] = {}  # a name or alias among the table names, and the tables that hold it
     for table, body in depends.items():
         kind = kinds[table]
         column = TABLE_KINDS.index(kind)
@@ -312,28 +471,68 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
         files, read, dotted = _setup_read(body, table, "", wanted=source == "setup")
         if source is not None:
             carries = kind in ("agent", "service", "job", "shared")
-            deploys = body.get("deploys", "branch" if source == "git" else "recorded") if carries else None
-            versions.append({"change_kind": PRIMARY[kind], "source": source, "deploys": deploys, "files": files,
-                             "read": read, "key": dotted, "how": body.get("run", default_how(kind, PRIMARY[kind]))})
+            deploys = (
+                body.get("deploys", "branch" if source == "git" else "recorded")
+                if carries
+                else None
+            )
+            versions.append(
+                {
+                    "change_kind": PRIMARY[kind],
+                    "source": source,
+                    "deploys": deploys,
+                    "files": files,
+                    "read": read,
+                    "key": dotted,
+                    "how": body.get("run", default_how(kind, PRIMARY[kind])),
+                }
+            )
         further = body.get("versions", {})
         if not isinstance(further, Mapping):
             raise Refused("versions is not a table", table=table, key="versions")
         for change_kind, entry in further.items():
-            if change_kind not in EXPECTED[kind] or change_kind == PRIMARY[kind] or not isinstance(entry, Mapping):
-                raise Refused("a version the node kind does not carry, or its primary one", table=table, key="versions")
-            if set(entry) - {"from", "files", "read", "key", "run"} or not is_plain(entry.get("from")):
-                raise Refused("a further version names where it is read from", table=table, key="versions")
+            if (
+                change_kind not in EXPECTED[kind]
+                or change_kind == PRIMARY[kind]
+                or not isinstance(entry, Mapping)
+            ):
+                raise Refused(
+                    "a version the node kind does not carry, or its primary one",
+                    table=table,
+                    key="versions",
+                )
+            if set(entry) - {"from", "files", "read", "key", "run"} or not is_plain(
+                entry.get("from")
+            ):
+                raise Refused(
+                    "a further version names where it is read from", table=table, key="versions"
+                )
             if "run" in entry and entry["run"] not in HOW:
                 raise Refused("run is not one of its words", table=table, key="versions")
             f, r, k = _setup_read(entry, table, "versions", wanted=entry["from"] == "setup")
-            versions.append({"change_kind": change_kind, "source": entry["from"], "deploys": None, "files": f, "read": r,
-                             "key": k, "how": entry.get("run", default_how(kind, change_kind))})
+            versions.append(
+                {
+                    "change_kind": change_kind,
+                    "source": entry["from"],
+                    "deploys": None,
+                    "files": f,
+                    "read": r,
+                    "key": k,
+                    "how": entry.get("run", default_how(kind, change_kind)),
+                }
+            )
 
         name = name_for(table)
         nodes[table] = a_node(
-            kind, name, names=sorted(set(aliases)), code=body.get("repo") in granted if "repo" in body else False,
-            core=bool(body.get("core", body.get("role") == "harness")), role=body.get("role"), repo=body.get("repo"),
-            paths=sorted(set(paths)), form=body.get("form"),
+            kind,
+            name,
+            names=sorted(set(aliases)),
+            code=body.get("repo") in granted if "repo" in body else False,
+            core=bool(body.get("core", body.get("role") == "harness")),
+            role=body.get("role"),
+            repo=body.get("repo"),
+            paths=sorted(set(paths)),
+            form=body.get("form"),
             unit=None if kind in ("channel", "shared") else body.get("unit", table),
             versions=sorted(versions, key=lambda v: v["change_kind"]),
         )
@@ -343,18 +542,31 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
         if len(tables) > 1:
             shared_alias = all(kinds[t] == "model" and held_name != t for t in tables)
             if not shared_alias:
-                raise Refused("a name or an alias is held by two nodes", table=sorted(tables)[1], key="names")
+                raise Refused(
+                    "a name or an alias is held by two nodes", table=sorted(tables)[1], key="names"
+                )
     if not agents:
         if agent_name in held:
-            raise Refused("a name or an alias equals the agent's", table=sorted(held[agent_name])[0], key="names")
+            raise Refused(
+                "a name or an alias equals the agent's",
+                table=sorted(held[agent_name])[0],
+                key="names",
+            )
         nodes[""] = a_node("agent", agent_name)  # exactly one agent per map, table or no table
 
     # the edges
     made: dict[tuple[str, str, str], dict[str, Any]] = {}
     unpinned = 0
 
-    def state(table: str, target: str, dependent: str, dependency: str, relation: str, mine: str,
-              released: bool | None = None) -> None:
+    def state(
+        table: str,
+        target: str,
+        dependent: str,
+        dependency: str,
+        relation: str,
+        mine: str,
+        released: bool | None = None,
+    ) -> None:
         nonlocal unpinned
         body = depends[table]
         cites = body.get("cites", {})
@@ -363,25 +575,45 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
             cited = [(mine, text) for text in body["cited"]]
             unconfirmed = False
         else:
-            cited = [(end, text) for end in ("dependent", "dependency") for text in entry.get(end, [])]
+            cited = [
+                (end, text) for end in ("dependent", "dependency") for text in entry.get(end, [])
+            ]
             unconfirmed = bool(entry.get("unconfirmed", False))
         if released is not None:
             user = nodes[table]
             pinned = entry is not None and any(
-                end == "dependent" and citation(text, table, "cites")[0] == user["repo"]
-                and covers(user["paths"], citation(text, table, "cites")[1]) for end, text in cited)
+                end == "dependent"
+                and citation(text, table, "cites")[0] == user["repo"]
+                and covers(user["paths"], citation(text, table, "cites")[1])
+                for end, text in cited
+            )
             if released and not pinned:
                 unpinned += 1
             released = released and pinned
         identity = (dependent, dependency, relation)
         if identity in made:
-            cited = sorted(set(cited) | {(c["end"], c["at"]) for c in made[identity]["origins"][0]["cited"]})
+            cited = sorted(
+                set(cited) | {(c["end"], c["at"]) for c in made[identity]["origins"][0]["cited"]}
+            )
             unconfirmed = unconfirmed or made[identity]["unconfirmed"]
             released = bool(released) and made[identity]["released"]
         cited = sorted(set(cited))
-        made[identity] = an_edge(dependent, dependency, relation, [an_origin(
-            "declared", "setup", as_of=time_text(as_of), cited=[{"end": end, "at": at} for end, at in cited],
-            cited_count=len(cited))], released=bool(released), unconfirmed=unconfirmed)
+        made[identity] = an_edge(
+            dependent,
+            dependency,
+            relation,
+            [
+                an_origin(
+                    "declared",
+                    "setup",
+                    as_of=time_text(as_of),
+                    cited=[{"end": end, "at": at} for end, at in cited],
+                    cited_count=len(cited),
+                )
+            ],
+            released=bool(released),
+            unconfirmed=unconfirmed,
+        )
 
     tools: dict[str, list[str]] = {}
     for table, body in depends.items():
@@ -392,10 +624,26 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
         targets = set(body.get("tools", [])) | {o for key in EDGE_KEYS for o in body.get(key, [])}
         for target, entry in cites.items():
             if target not in targets:
-                raise Refused("neither one of the table's tools nor a table this table has an edge to", table=table, key="cites")
-            if not isinstance(entry, Mapping) or set(entry) - {"dependent", "dependency", "unconfirmed"}:
-                raise Refused("a cites entry holds dependent, dependency and unconfirmed", table=table, key="cites")
-            texts = [t for end in ("dependent", "dependency") for t in _strings(entry.get(end, []), table, "cites")]
+                raise Refused(
+                    "neither one of the table's tools nor a table this table has an edge to",
+                    table=table,
+                    key="cites",
+                )
+            if not isinstance(entry, Mapping) or set(entry) - {
+                "dependent",
+                "dependency",
+                "unconfirmed",
+            }:
+                raise Refused(
+                    "a cites entry holds dependent, dependency and unconfirmed",
+                    table=table,
+                    key="cites",
+                )
+            texts = [
+                t
+                for end in ("dependent", "dependency")
+                for t in _strings(entry.get(end, []), table, "cites")
+            ]
             if not texts:
                 raise Refused("both lists are empty", table=table, key="cites")
             for text in texts:
@@ -407,12 +655,28 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
         for key, (relation, is_dependent) in EDGE_KEYS.items():
             for other in body.get(key, []):
                 dependent, dependency = (table, other) if is_dependent else (other, table)
-                if (key == "publishes") != (kinds[other] == "channel") and key in ("publishes", "writes"):
-                    raise Refused("publishes names channels only, and writes never names one", table=table, key=key)
+                if (key == "publishes") != (kinds[other] == "channel") and key in (
+                    "publishes",
+                    "writes",
+                ):
+                    raise Refused(
+                        "publishes names channels only, and writes never names one",
+                        table=table,
+                        key=key,
+                    )
                 if not allowed(relation, kinds[dependent], kinds[dependency]):
-                    raise Refused("a pair of kinds the relation does not allow", table=table, key=key)
-                state(table, other, id_for(dependent), id_for(dependency), relation,
-                      "dependent" if is_dependent else "dependency", released=(key == "uses_release") if relation == "uses" else None)
+                    raise Refused(
+                        "a pair of kinds the relation does not allow", table=table, key=key
+                    )
+                state(
+                    table,
+                    other,
+                    id_for(dependent),
+                    id_for(dependency),
+                    relation,
+                    "dependent" if is_dependent else "dependency",
+                    released=(key == "uses_release") if relation == "uses" else None,
+                )
     ends = {end for identity in made for end in identity[:2]}
     for table, kind in kinds.items():
         if kind in ("service", "job", "memory", "index") and id_for(table) not in ends:
@@ -424,15 +688,26 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
     for table, body in depends.items():
         made_node, kind = nodes[table], kinds[table]
         if "core" not in body and agent_table is not None:
-            if (kind == "model" and table in depends[agent_table].get("calls", [])) or \
-                    (kind == "prompt" and table in depends[agent_table].get("reads", [])):
+            if (kind == "model" and table in depends[agent_table].get("calls", [])) or (
+                kind == "prompt" and table in depends[agent_table].get("reads", [])
+            ):
                 made_node["core"] = True
         if kind in ("prompt", "shared"):
-            units = _units({"nodes": list(nodes.values()), "edges": list(made.values())}, made_node["id"], agent_unit)
+            units = _units(
+                {"nodes": list(nodes.values()), "edges": list(made.values())},
+                made_node["id"],
+                agent_unit,
+            )
             if kind == "shared":
                 how = "overlay" if units else "outside"
             else:
-                how = "tree" if units == [agent_unit] else "container" if len(units) == 1 else "overlay"
+                how = (
+                    "tree"
+                    if units == [agent_unit]
+                    else "container"
+                    if len(units) == 1
+                    else "overlay"
+                )
             for version in made_node["versions"]:
                 if version["how"] is None:
                     version["how"] = how
@@ -440,8 +715,14 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
     # as the agent's. It is core whatever its `core` key says, so a change to it reaches every scenario.
     walked = [e for e in made.values() if not (e["relation"] == "uses" and e["released"])]
     joined = {n["id"] for n in nodes.values() if n["kind"] == "agent" or n["core"]}
-    alone = [n for n in nodes.values() if n["kind"] in ("model", "prompt") and not any(
-        other in joined or other.startswith("tool:") for other in _down(walked, [n["id"]]))]
+    alone = [
+        n
+        for n in nodes.values()
+        if n["kind"] in ("model", "prompt")
+        and not any(
+            other in joined or other.startswith("tool:") for other in _down(walked, [n["id"]])
+        )
+    ]
     for n in alone:
         n["core"] = True
     all_nodes = list(nodes.values())
@@ -454,20 +735,34 @@ def from_setup(*, system: str, environment: str, depends: Mapping[str, Mapping[s
             raise Refused("a scenario is listed twice")
         seen.add(scenario_name)
         all_nodes.append(a_node("scenario", scenario_name))
-    doc = {"schema": MAP_FORMAT, "id": "", "form": "full", "full_id": None, "system": agent_name, "environment": environment,
-           "observes": [], "nodes": all_nodes, "edges": list(made.values()), "scenarios": [],
-           "counts": {**dict.fromkeys(COUNTS, 0), "release_unpinned": unpinned}}
+    doc = {
+        "schema": MAP_FORMAT,
+        "id": "",
+        "form": "full",
+        "full_id": None,
+        "system": agent_name,
+        "environment": environment,
+        "observes": [],
+        "nodes": all_nodes,
+        "edges": list(made.values()),
+        "scenarios": [],
+        "counts": {**dict.fromkeys(COUNTS, 0), "release_unpinned": unpinned},
+    }
     return finish(doc)
 
 
 def finish(doc: dict[str, Any]) -> dict[str, Any]:
     """Sorted as the map document is, the derived counts worked out, and the id written."""
     doc["nodes"] = sorted(doc["nodes"], key=lambda n: n["id"])
-    doc["edges"] = sorted(doc["edges"], key=lambda e: (e["dependent"], e["dependency"], e["relation"]))
+    doc["edges"] = sorted(
+        doc["edges"], key=lambda e: (e["dependent"], e["dependency"], e["relation"])
+    )
     for e in doc["edges"]:
         e["origins"] = sorted(e["origins"], key=lambda o: (o["origin"], o["source"]))
     doc["scenarios"] = sorted(doc["scenarios"], key=lambda r: r["scenario"])
-    declared = {n["name"] for n in doc["nodes"] if n["kind"] == "scenario" and "declared" in n["origins"]}
+    declared = {
+        n["name"] for n in doc["nodes"] if n["kind"] == "scenario" and "declared" in n["origins"]
+    }
     doc["counts"]["new_nodes"] = sum("declared" not in n["origins"] for n in doc["nodes"])
     doc["counts"]["hashed_names"] = sum(is_hash(n["name"]) for n in doc["nodes"])
     doc["counts"]["unlisted_rows"] = sum(r["scenario"] not in declared for r in doc["scenarios"])
@@ -482,13 +777,22 @@ def _units(m: Mapping[str, Any], node_id: str, agent_unit: str) -> list[str]:
     """The units a prompt or a shared node runs in."""
     by_id = {n["id"]: n for n in m["nodes"]}
     if by_id[node_id]["kind"] == "prompt":
-        readers = [e["dependent"] for e in m["edges"] if e["dependency"] == node_id and e["relation"] == "reads"]
+        readers = [
+            e["dependent"]
+            for e in m["edges"]
+            if e["dependency"] == node_id and e["relation"] == "reads"
+        ]
         return sorted({_unit_of(by_id[r]) for r in readers}) or [agent_unit]
     users, frontier = set(), [node_id]
     while frontier:
         current = frontier.pop()
         for e in m["edges"]:
-            if e["dependency"] == current and e["relation"] == "uses" and not e["released"] and e["dependent"] not in users:
+            if (
+                e["dependency"] == current
+                and e["relation"] == "uses"
+                and not e["released"]
+                and e["dependent"] not in users
+            ):
                 users.add(e["dependent"])
                 frontier.append(e["dependent"])
     return sorted({_unit_of(by_id[u]) for u in users if by_id[u]["kind"] != "shared"})
@@ -499,22 +803,33 @@ def _units(m: Mapping[str, Any], node_id: str, agent_unit: str) -> list[str]:
 
 def _combine(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
     """The same origin and source stated twice: the earlier, the later, the larger, a mark only if both."""
+
     def pick(key: str, choose: Any) -> Any:
         both = [v for v in (a[key], b[key]) if v is not None]
         return choose(both) if both else None
-    return {**a, "first_seen": pick("first_seen", min), "last_seen": pick("last_seen", max), "count": pick("count", max),
-            "named_by_caller": a["named_by_caller"] and b["named_by_caller"],
-            "through_unnamed": a["through_unnamed"] and b["through_unnamed"]}
+
+    return {
+        **a,
+        "first_seen": pick("first_seen", min),
+        "last_seen": pick("last_seen", max),
+        "count": pick("count", max),
+        "named_by_caller": a["named_by_caller"] and b["named_by_caller"],
+        "through_unnamed": a["through_unnamed"] and b["through_unnamed"],
+    }
 
 
-def merge(m: Mapping[str, Any], *, edges: Iterable[Mapping[str, Any]], nodes: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+def merge(
+    m: Mapping[str, Any], *, edges: Iterable[Mapping[str, Any]], nodes: Iterable[Mapping[str, Any]]
+) -> dict[str, Any]:
     doc = copy.deepcopy(dict(m))
     by_id = {n["id"]: n for n in doc["nodes"]}
     for given in nodes:
         if "declared" in given["origins"]:
             raise Refused("only from_setup makes a declared node")
         if given["id"] in by_id:
-            by_id[given["id"]]["origins"] = sorted(set(by_id[given["id"]]["origins"]) | set(given["origins"]))
+            by_id[given["id"]]["origins"] = sorted(
+                set(by_id[given["id"]]["origins"]) | set(given["origins"])
+            )
         else:
             by_id[given["id"]] = copy.deepcopy(dict(given))
     by_identity = {(e["dependent"], e["dependency"], e["relation"]): e for e in doc["edges"]}
@@ -524,15 +839,25 @@ def merge(m: Mapping[str, Any], *, edges: Iterable[Mapping[str, Any]], nodes: It
             raise Refused("only from_setup makes a declared edge")
         if identity[0] not in by_id or identity[1] not in by_id:
             raise Refused("an end is not a node of the map")
-        if identity[0] == identity[1] or not allowed(identity[2], by_id[identity[0]]["kind"], by_id[identity[1]]["kind"]):
+        if identity[0] == identity[1] or not allowed(
+            identity[2], by_id[identity[0]]["kind"], by_id[identity[1]]["kind"]
+        ):
             raise Refused("a pair of kinds the relation does not allow")
         if identity not in by_identity:
-            by_identity[identity] = an_edge(*identity, [], released=given["released"], unconfirmed=given["unconfirmed"])
+            by_identity[identity] = an_edge(
+                *identity, [], released=given["released"], unconfirmed=given["unconfirmed"]
+            )
         target = by_identity[identity]
         for stated in given["origins"]:
-            same = [o for o in target["origins"] if (o["origin"], o["source"]) == (stated["origin"], stated["source"])]
+            same = [
+                o
+                for o in target["origins"]
+                if (o["origin"], o["source"]) == (stated["origin"], stated["source"])
+            ]
             if same:
-                target["origins"][target["origins"].index(same[0])] = _combine(same[0], dict(stated))
+                target["origins"][target["origins"].index(same[0])] = _combine(
+                    same[0], dict(stated)
+                )
             else:
                 target["origins"].append(copy.deepcopy(dict(stated)))
     doc["nodes"], doc["edges"] = list(by_id.values()), list(by_identity.values())
@@ -552,14 +877,25 @@ def span_name(span: Mapping[str, Any]) -> str | None:
 def span_side(span: Mapping[str, Any]) -> str | None:
     """Which side of a message a span is on. `None` for a span that is no message span; `""` for a message span with no side."""
     operation, kind = span.get("operation"), span.get("span_kind")
-    if operation is None and span.get("destination") is None and kind not in ("PRODUCER", "CONSUMER"):
+    if (
+        operation is None
+        and span.get("destination") is None
+        and kind not in ("PRODUCER", "CONSUMER")
+    ):
         return None
     if operation is not None:
-        return {"create": "producer", "send": "producer", "receive": "consumer", "process": "consumer"}.get(operation, "")
+        return {
+            "create": "producer",
+            "send": "producer",
+            "receive": "consumer",
+            "process": "consumer",
+        }.get(operation, "")
     return {"PRODUCER": "producer", "CONSUMER": "consumer"}.get(kind, "")
 
 
-def edges_from_spans(m: Mapping[str, Any], *, spans: Iterable[Mapping[str, Any]], origin: str, source: str) -> dict[str, Any]:
+def edges_from_spans(
+    m: Mapping[str, Any], *, spans: Iterable[Mapping[str, Any]], origin: str, source: str
+) -> dict[str, Any]:
     if origin not in ("trace", "partner"):
         raise ValueError("origin is trace or partner")
     counts = dict.fromkeys(SPAN_COUNTS, 0)
@@ -597,8 +933,15 @@ def edges_from_spans(m: Mapping[str, Any], *, spans: Iterable[Mapping[str, Any]]
 
     sightings: dict[tuple[str, str, str], list[tuple[datetime, bool, bool]]] = {}
 
-    def give(dependent: tuple[str, str], dependency: tuple[str, str], relation: str, at: datetime, *,
-             by_caller: bool = False, bridged: bool = False) -> None:
+    def give(
+        dependent: tuple[str, str],
+        dependency: tuple[str, str],
+        relation: str,
+        at: datetime,
+        *,
+        by_caller: bool = False,
+        bridged: bool = False,
+    ) -> None:
         names_before, nodes_before = dict(table_names), dict(new_nodes)
         a, b = place(*dependent), place(*dependency)
         if a == b or not allowed(relation, kind_of(a), kind_of(b)):
@@ -609,12 +952,16 @@ def edges_from_spans(m: Mapping[str, Any], *, spans: Iterable[Mapping[str, Any]]
             return
         sightings.setdefault((a, b, relation), []).append((at, by_caller, bridged))
 
-    paired: set[tuple[str, str]] = set()  # message spans with no destination that took part in an edge
+    paired: set[tuple[str, str]] = (
+        set()
+    )  # message spans with no destination that took part in an edge
     for s in read:
         name, side = span_name(s), span_side(s)
         if name is None or side is None or s.get("destination") is not None or side != "consumer":
             continue
-        partners = [by_key.get((s["trace_id"], s["parent_id"]))] if s.get("parent_id") is not None else []
+        partners = (
+            [by_key.get((s["trace_id"], s["parent_id"]))] if s.get("parent_id") is not None else []
+        )
         partners += [by_key.get(tuple(link)) for link in s.get("links", ())]
         for p in partners:
             if p is None or span_side(p) != "producer" or p.get("destination") is not None:
@@ -632,7 +979,9 @@ def edges_from_spans(m: Mapping[str, Any], *, spans: Iterable[Mapping[str, Any]]
         if side is not None:
             destination = s.get("destination")
             if destination is not None and side == "producer":
-                give((name_of(destination), "channel"), (name, "service"), "fed_by", s["at"])  # rule 5
+                give(
+                    (name_of(destination), "channel"), (name, "service"), "fed_by", s["at"]
+                )  # rule 5
             elif destination is not None and side == "consumer":
                 give((name, "service"), (name_of(destination), "channel"), "consumes", s["at"])
             elif destination is None and (s["trace_id"], s["span_id"]) not in paired:
@@ -641,41 +990,93 @@ def edges_from_spans(m: Mapping[str, Any], *, spans: Iterable[Mapping[str, Any]]
                 counts["message_unsided"] += 1
             continue
         # rule 3: the nearest named ancestor, in the same trace
-        bridged, up = False, by_key.get((s["trace_id"], s["parent_id"])) if s.get("parent_id") is not None else None
+        bridged, up = (
+            False,
+            by_key.get((s["trace_id"], s["parent_id"])) if s.get("parent_id") is not None else None,
+        )
         hops = 0
         while up is not None and span_name(up) is None and hops <= len(read):
             bridged, hops = True, hops + 1
-            up = by_key.get((up["trace_id"], up["parent_id"])) if up.get("parent_id") is not None else None
-        if up is not None and span_name(up) is not None and span_side(up) is None and span_name(up) != name:
+            up = (
+                by_key.get((up["trace_id"], up["parent_id"]))
+                if up.get("parent_id") is not None
+                else None
+            )
+        if (
+            up is not None
+            and span_name(up) is not None
+            and span_side(up) is None
+            and span_name(up) != name
+        ):
             give((span_name(up), "service"), (name, "service"), "calls", s["at"], bridged=bridged)
         # rule 4: a client span to a callee that is not instrumented
         if s.get("span_kind") == "CLIENT":
-            named_child = any(span_name(c) is not None for c in children.get((s["trace_id"], s["span_id"]), ()))
+            named_child = any(
+                span_name(c) is not None for c in children.get((s["trace_id"], s["span_id"]), ())
+            )
             if not named_child:
                 if s.get("remote_service"):
-                    give((name, "service"), (name_of(s["remote_service"]), "service"), "calls", s["at"], by_caller=True)
+                    give(
+                        (name, "service"),
+                        (name_of(s["remote_service"]), "service"),
+                        "calls",
+                        s["at"],
+                        by_caller=True,
+                    )
                 else:
                     counts["unnamed_remote"] += 1
 
     stated = []
     for (a, b, relation), seen in sightings.items():
         times = [at for at, _, _ in seen]
-        stated.append(an_edge(a, b, relation, [an_origin(
-            origin, source, count=len(seen), first_seen=time_text(min(times)), last_seen=time_text(max(times)),
-            named_by_caller=all(c for _, c, _ in seen), through_unnamed=all(u for _, _, u in seen))]))
+        stated.append(
+            an_edge(
+                a,
+                b,
+                relation,
+                [
+                    an_origin(
+                        origin,
+                        source,
+                        count=len(seen),
+                        first_seen=time_text(min(times)),
+                        last_seen=time_text(max(times)),
+                        named_by_caller=all(c for _, c, _ in seen),
+                        through_unnamed=all(u for _, _, u in seen),
+                    )
+                ],
+            )
+        )
     used = {end for e in stated for end in (e["dependent"], e["dependency"])}
-    named = [new_nodes[i] if i in new_nodes else {**by_id[i], "origins": [origin]} for i in sorted(used)]
-    doc = merge(m, edges=stated, nodes=named)  # a node an edge of this batch names gains the batch's origin
+    named = [
+        new_nodes[i] if i in new_nodes else {**by_id[i], "origins": [origin]} for i in sorted(used)
+    ]
+    doc = merge(
+        m, edges=stated, nodes=named
+    )  # a node an edge of this batch names gains the batch's origin
     doc["counts"].update(counts)  # this call's, not running totals
     return seal(doc)
 
 
-def run_reach(m: Mapping[str, Any], *, scenario: str, at: datetime, tools: Iterable[str]) -> dict[str, Any]:
-    held = {name: n["id"] for n in m["nodes"] if n["kind"] == "tool" for name in (n["name"], *n["names"])}
-    return {"scenario": name_of(scenario), "at": at, "nodes": sorted({held.get(t, f"tool:{name_of(t)}") for t in tools})}
+def run_reach(
+    m: Mapping[str, Any], *, scenario: str, at: datetime, tools: Iterable[str]
+) -> dict[str, Any]:
+    held = {
+        name: n["id"]
+        for n in m["nodes"]
+        if n["kind"] == "tool"
+        for name in (n["name"], *n["names"])
+    }
+    return {
+        "scenario": name_of(scenario),
+        "at": at,
+        "nodes": sorted({held.get(t, f"tool:{name_of(t)}") for t in tools}),
+    }
 
 
-def layer(m: Mapping[str, Any], *, runs: Iterable[Mapping[str, Any]], observes: Sequence[str]) -> dict[str, Any]:
+def layer(
+    m: Mapping[str, Any], *, runs: Iterable[Mapping[str, Any]], observes: Sequence[str]
+) -> dict[str, Any]:
     if any(word not in NODE_KINDS for word in observes):
         raise ValueError("observes holds a word that is no node kind")
     doc = copy.deepcopy(dict(m))
@@ -685,24 +1086,38 @@ def layer(m: Mapping[str, Any], *, runs: Iterable[Mapping[str, Any]], observes: 
         row = rows.setdefault(run["scenario"], {"times": [], "reaches": {}})
         row["times"].append(run["at"])
         signature = tuple(sorted(run["nodes"]))
-        row["reaches"][signature] = row["reaches"].get(signature, 0) + 1  # each run once, in exactly its own set
+        row["reaches"][signature] = (
+            row["reaches"].get(signature, 0) + 1
+        )  # each run once, in exactly its own set
         for node_id in signature:
             if node_id not in have and node_id.startswith("tool:"):
                 have.add(node_id)
-                doc["nodes"].append(a_node("tool", node_id[len("tool:"):], origins=["trace"]))
+                doc["nodes"].append(a_node("tool", node_id[len("tool:") :], origins=["trace"]))
     doc["scenarios"] = [
-        {"scenario": scenario, "runs": len(row["times"]), "since": time_text(min(row["times"])),
-         "last_at": time_text(max(row["times"])),
-         "reaches": [{"nodes": list(signature), "runs": count} for signature, count in sorted(row["reaches"].items())]}
-        for scenario, row in rows.items()]
+        {
+            "scenario": scenario,
+            "runs": len(row["times"]),
+            "since": time_text(min(row["times"])),
+            "last_at": time_text(max(row["times"])),
+            "reaches": [
+                {"nodes": list(signature), "runs": count}
+                for signature, count in sorted(row["reaches"].items())
+            ],
+        }
+        for scenario, row in rows.items()
+    ]
     doc["observes"] = [kind for kind in NODE_KINDS if kind in observes]
     for e in doc["edges"]:
         e["stale"] = False
     return finish(doc)
 
 
-def mark_stale(m: Mapping[str, Any], *, touched: Mapping[str, Iterable[tuple[str, datetime]]],
-               changed_at: Mapping[str, datetime]) -> dict[str, Any]:
+def mark_stale(
+    m: Mapping[str, Any],
+    *,
+    touched: Mapping[str, Iterable[tuple[str, datetime]]],
+    changed_at: Mapping[str, datetime],
+) -> dict[str, Any]:
     doc = copy.deepcopy(dict(m))
     touches = {repo: list(pairs) for repo, pairs in touched.items()}
 
@@ -716,7 +1131,10 @@ def mark_stale(m: Mapping[str, Any], *, touched: Mapping[str, Iterable[tuple[str
                     return True
             return False
         last = time_of(o["last_seen"])
-        return last is not None and any(end in changed_at and last < changed_at[end] for end in (e["dependent"], e["dependency"]))
+        return last is not None and any(
+            end in changed_at and last < changed_at[end]
+            for end in (e["dependent"], e["dependency"])
+        )
 
     for e in doc["edges"]:
         e["stale"] = all(stale(e, o) for o in e["origins"])
@@ -726,10 +1144,21 @@ def mark_stale(m: Mapping[str, Any], *, touched: Mapping[str, Iterable[tuple[str
 # --- the front doors -----------------------------------------------------------------------------
 
 
-def item(name: str, change_kind: str | None = None, *, environment: str | None = None, keys: Iterable[str] = (),
-         events: Iterable[str] = ()) -> dict[str, Any]:
-    return {"name": name, "change_kind": change_kind, "environment": environment, "keys": sorted(set(keys)),
-            "events": sorted(set(events))}
+def item(
+    name: str,
+    change_kind: str | None = None,
+    *,
+    environment: str | None = None,
+    keys: Iterable[str] = (),
+    events: Iterable[str] = (),
+) -> dict[str, Any]:
+    return {
+        "name": name,
+        "change_kind": change_kind,
+        "environment": environment,
+        "keys": sorted(set(keys)),
+        "events": sorted(set(events)),
+    }
 
 
 def changed_from_changes(changes: Iterable[Any]) -> list[dict[str, Any]]:
@@ -738,52 +1167,100 @@ def changed_from_changes(changes: Iterable[Any]) -> list[dict[str, Any]]:
     for c in changes:
         if hasattr(c, "steps"):
             last = c.steps[-1].change
-            out.append(item(c.service, c.kind, environment=last.environment, keys=[c.key],
-                            events=[s.id for step in c.steps for s in step.change.sightings]))
+            out.append(
+                item(
+                    c.service,
+                    c.kind,
+                    environment=last.environment,
+                    keys=[c.key],
+                    events=[s.id for step in c.steps for s in step.change.sightings],
+                )
+            )
         else:
-            out.append(item(c.service, c.kind, environment=c.environment, keys=[c.key], events=[s.id for s in c.sightings]))
+            out.append(
+                item(
+                    c.service,
+                    c.kind,
+                    environment=c.environment,
+                    keys=[c.key],
+                    events=[s.id for s in c.sightings],
+                )
+            )
     return out
 
 
-def changed_from_paths(m: Mapping[str, Any], *, touches: Iterable[Mapping[str, Any]],
-                       services: Iterable[str]) -> tuple[list[dict[str, Any]], list[str]]:
+def changed_from_paths(
+    m: Mapping[str, Any], *, touches: Iterable[Mapping[str, Any]], services: Iterable[str]
+) -> tuple[list[dict[str, Any]], list[str]]:
     found: set[tuple[str, str | None]] = set()
     unmatched: set[str] = set()
     for touch in touches:
         here = [n for n in m["nodes"] if n["repo"] == touch["repo"]]
-        if touch["whole"]:  # the node's code, and a version read by git or by setup; none read elsewhere
-            found.update((n["name"], v["change_kind"]) for n in here for v in n["versions"] if v["source"] in ("git", "setup") or (
-                v["change_kind"] == PRIMARY[n["kind"]] and n["kind"] in ("agent", "service", "job", "shared")))
+        if touch[
+            "whole"
+        ]:  # the node's code, and a version read by git or by setup; none read elsewhere
+            found.update(
+                (n["name"], v["change_kind"])
+                for n in here
+                for v in n["versions"]
+                if v["source"] in ("git", "setup")
+                or (
+                    v["change_kind"] == PRIMARY[n["kind"]]
+                    and n["kind"] in ("agent", "service", "job", "shared")
+                )
+            )
             continue
         for path in (*touch["paths"], *touch["renamed_from"]):
             gave = False
             for n in here:
                 for v in n["versions"]:
                     primary = v["change_kind"] == PRIMARY[n["kind"]]
-                    by_paths = primary and n["kind"] in ("agent", "service", "job", "shared") and covers(n["paths"], path)
+                    by_paths = (
+                        primary
+                        and n["kind"] in ("agent", "service", "job", "shared")
+                        and covers(n["paths"], path)
+                    )
                     if by_paths or path in v["files"]:
                         found.add((n["name"], v["change_kind"]))
                         gave = True
             if not gave:
                 unmatched.add(f"{touch['repo']}:{path}")
     for stated in services:
-        kinds = {PRIMARY[n["kind"]] for n in m["nodes"] if n["kind"] != "scenario" and stated in (n["name"], *n["names"])}
+        kinds = {
+            PRIMARY[n["kind"]]
+            for n in m["nodes"]
+            if n["kind"] != "scenario" and stated in (n["name"], *n["names"])
+        }
         found.update((stated, kind) for kind in (kinds or {None}))
     return sort_items([item(name, kind) for name, kind in found]), sorted(unmatched)
 
 
-def changed_from_node(m: Mapping[str, Any], *, name: str, change_kind: str | None) -> list[dict[str, Any]]:
+def changed_from_node(
+    m: Mapping[str, Any], *, name: str, change_kind: str | None
+) -> list[dict[str, Any]]:
     if change_kind is not None:
         return [item(name, change_kind)]
-    kinds = {v["change_kind"] for n in m["nodes"] if n["kind"] != "scenario" and name in (n["name"], *n["names"])
-             for v in n["versions"]}
+    kinds = {
+        v["change_kind"]
+        for n in m["nodes"]
+        if n["kind"] != "scenario" and name in (n["name"], *n["names"])
+        for v in n["versions"]
+    }
     return sort_items([item(name, kind) for kind in (kinds or {None})])
 
 
 def sort_items(items: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     def order(i: Mapping[str, Any]) -> tuple[Any, ...]:
-        return (i["name"], i["change_kind"] is not None, i["change_kind"] or "", i["environment"] is not None,
-                i["environment"] or "", i["keys"], i["events"])
+        return (
+            i["name"],
+            i["change_kind"] is not None,
+            i["change_kind"] or "",
+            i["environment"] is not None,
+            i["environment"] or "",
+            i["keys"],
+            i["events"],
+        )
+
     return [dict(i) for i in sorted(items, key=order)]
 
 
@@ -848,10 +1325,17 @@ class _Walked:
         self.not_async = _down([e for e in self.followed if e["class"] != "async"], self.starts)
         self.fresh = _down([e for e in self.followed if not e["stale"]], self.starts)
         depended_on = {e["dependency"] for e in m["edges"]}
-        self.dead_ends = sorted({e["dependent"] for e in self.path if e["class"] == "async"} - depended_on)
+        self.dead_ends = sorted(
+            {e["dependent"] for e in self.path if e["class"] == "async"} - depended_on
+        )
         waits: dict[str, set[str]] = {}
         for e in m["edges"]:
-            if e["relation"] == "uses" and e["released"] and e["dependency"] in self.down and e["dependent"] not in self.down:
+            if (
+                e["relation"] == "uses"
+                and e["released"]
+                and e["dependency"] in self.down
+                and e["dependent"] not in self.down
+            ):
                 waits.setdefault(e["dependent"], set()).add(e["dependency"])
         self.pending = {n: sorted(on) for n, on in sorted(waits.items())}
         self.agent = next(n["id"] for n in m["nodes"] if n["kind"] == "agent")
@@ -869,9 +1353,14 @@ class _Walked:
         for n in self.down - self.starts:
             if self.by_id[n]["core"]:
                 rows.add((n, "downstream"))
-        if self.agent in self.down and any(e["dependent"] == self.agent and e["relation"] == "uses" for e in self.path):
+        if self.agent in self.down and any(
+            e["dependent"] == self.agent and e["relation"] == "uses" for e in self.path
+        ):
             rows.add((self.agent, "uses"))
-        return [{"node": n, "harness": self.by_id[n]["role"] == "harness", "how": how} for n, how in sorted(rows)]
+        return [
+            {"node": n, "harness": self.by_id[n]["role"] == "harness", "how": how}
+            for n, how in sorted(rows)
+        ]
 
     def status(self) -> str:
         """The status of the walk from one node alone."""
@@ -885,20 +1374,35 @@ class _Walked:
 
     def async_only(self) -> bool:
         (start,) = self.starts
-        return self.status() == "connected" and not self.special(start) and all(
-            n not in self.not_async for n in self.down if self.special(n))
+        return (
+            self.status() == "connected"
+            and not self.special(start)
+            and all(n not in self.not_async for n in self.down if self.special(n))
+        )
 
     def entry_nodes(self) -> set[str]:
         tools = {n for n in self.down if self.by_id[n]["kind"] == "tool"}
-        return tools | {e["dependency"] for e in self.path if e["dependent"] == self.agent and e["relation"] != "uses"}
+        return tools | {
+            e["dependency"]
+            for e in self.path
+            if e["dependent"] == self.agent and e["relation"] != "uses"
+        }
 
-    def judge(self, row: Mapping[str, Any] | None, *, min_runs: int, core_changed_at: datetime | None,
-              unmatched_in_a_mapped_repo: bool) -> tuple[str, str | None, int]:
+    def judge(
+        self,
+        row: Mapping[str, Any] | None,
+        *,
+        min_runs: int,
+        core_changed_at: datetime | None,
+        unmatched_in_a_mapped_repo: bool,
+    ) -> tuple[str, str | None, int]:
         """The outcome rules, in their order: the outcome, the reason, and how many runs reached the set."""
         runs = row["runs"] if row else 0
         if self.core():
             return "reached", "core", runs
-        reaching = sum(r["runs"] for r in row["reaches"] if set(r["nodes"]) & self.down) if row else 0
+        reaching = (
+            sum(r["runs"] for r in row["reaches"] if set(r["nodes"]) & self.down) if row else 0
+        )
         if reaching:
             return "reached", None, reaching
         if runs == 0:
@@ -924,12 +1428,25 @@ class _Walked:
 
 def row_stale(row: Mapping[str, Any] | None, core_changed_at: datetime | None) -> bool:
     """A stale row: its first run is from before the last change to the agent or a core node."""
-    return bool(row) and core_changed_at is not None and row["since"] is not None and time_of(row["since"]) < core_changed_at
+    return (
+        bool(row)
+        and core_changed_at is not None
+        and row["since"] is not None
+        and time_of(row["since"]) < core_changed_at
+    )
 
 
-def walk(m: Mapping[str, Any], *, door: str, changed: Iterable[Mapping[str, Any]], min_runs: int,
-         core_changed_at: datetime | None, change_set: str | None, unmatched_paths: Iterable[str],
-         declaration_changed: bool) -> dict[str, Any]:
+def walk(
+    m: Mapping[str, Any],
+    *,
+    door: str,
+    changed: Iterable[Mapping[str, Any]],
+    min_runs: int,
+    core_changed_at: datetime | None,
+    change_set: str | None,
+    unmatched_paths: Iterable[str],
+    declaration_changed: bool,
+) -> dict[str, Any]:
     if door not in DOORS:
         raise ValueError("door is not one of the doors")
     if isinstance(min_runs, bool) or not isinstance(min_runs, int):
@@ -949,18 +1466,25 @@ def walk(m: Mapping[str, Any], *, door: str, changed: Iterable[Mapping[str, Any]
     lost: dict[tuple[str, str | None, str], set[str]] = {}
     for i in items:
         if i["environment"] is not None and i["environment"] != m["environment"]:
-            lost.setdefault((i["name"], i["change_kind"], "other_environment"), set()).update(i["keys"])
+            lost.setdefault((i["name"], i["change_kind"], "other_environment"), set()).update(
+                i["keys"]
+            )
         elif i["name"] not in holders:
             lost.setdefault((i["name"], i["change_kind"], "no_match"), set()).update(i["keys"])
         else:
             for node_id in holders[i["name"]]:
-                entry = placed.setdefault((node_id, i["change_kind"]), {"keys": set(), "events": set()})
+                entry = placed.setdefault(
+                    (node_id, i["change_kind"]), {"keys": set(), "events": set()}
+                )
                 entry["keys"].update(i["keys"])
                 entry["events"].update(i["events"])
     starts = sorted({node_id for node_id, _ in placed})
     whole = _Walked(m, starts)
     alone = {c: _Walked(m, [c]) for c in starts}
-    events = {c: set().union(*(entry["events"] for (node_id, _), entry in placed.items() if node_id == c)) for c in starts}
+    events = {
+        c: set().union(*(entry["events"] for (node_id, _), entry in placed.items() if node_id == c))
+        for c in starts
+    }
 
     def kind_status(node_id: str, change_kind: str | None) -> str:
         n = by_id[node_id]
@@ -997,45 +1521,109 @@ def walk(m: Mapping[str, Any], *, door: str, changed: Iterable[Mapping[str, Any]
             if n["kind"] != "scenario":
                 continue
             row = rows.get(n["name"])
-            outcome, reason, reaching = whole.judge(row, min_runs=min_runs, core_changed_at=core_changed_at,
-                                                    unmatched_in_a_mapped_repo=unmatched_mapped)
+            outcome, reason, reaching = whole.judge(
+                row,
+                min_runs=min_runs,
+                core_changed_at=core_changed_at,
+                unmatched_in_a_mapped_repo=unmatched_mapped,
+            )
             per_change = []
             for c in judged:
-                o, r, k = alone[c].judge(row, min_runs=min_runs, core_changed_at=core_changed_at,
-                                         unmatched_in_a_mapped_repo=False)
+                o, r, k = alone[c].judge(
+                    row,
+                    min_runs=min_runs,
+                    core_changed_at=core_changed_at,
+                    unmatched_in_a_mapped_repo=False,
+                )
                 per_change.append({"node": c, "outcome": o, "reason": r, "reaching": k})
-            outcomes.append({"scenario": n["name"], "outcome": outcome, "reason": reason, "runs": row["runs"] if row else 0,
-                             "reaching": reaching, "last_at": row["last_at"] if row else None,
-                             "stale": row_stale(row, core_changed_at), "per_change": per_change})
+            outcomes.append(
+                {
+                    "scenario": n["name"],
+                    "outcome": outcome,
+                    "reason": reason,
+                    "runs": row["runs"] if row else 0,
+                    "reaching": reaching,
+                    "last_at": row["last_at"] if row else None,
+                    "stale": row_stale(row, core_changed_at),
+                    "per_change": per_change,
+                }
+            )
 
     doc = {
-        "schema": WALK_FORMAT, "id": "", "form": "full", "full_id": None, "map": m["id"], "environment": m["environment"],
-        "input": {"door": door, "change_set": change_set, "declaration_changed": declaration_changed, "items": items,
-                  "unmatched_paths": unmatched, "unmatched_count": len(unmatched)},
-        "min_runs": min_runs, "core_changed_at": time_text(core_changed_at), "connected": connected,
+        "schema": WALK_FORMAT,
+        "id": "",
+        "form": "full",
+        "full_id": None,
+        "map": m["id"],
+        "environment": m["environment"],
+        "input": {
+            "door": door,
+            "change_set": change_set,
+            "declaration_changed": declaration_changed,
+            "items": items,
+            "unmatched_paths": unmatched,
+            "unmatched_count": len(unmatched),
+        },
+        "min_runs": min_runs,
+        "core_changed_at": time_text(core_changed_at),
+        "connected": connected,
         "changed": [
-            {"node": node_id, "change_kind": change_kind, "keys": sorted(entry["keys"]),
-             "kind_status": kind_status(node_id, change_kind), "status": alone[node_id].status(),
-             "async_only": alone[node_id].async_only(), "folded_into": folded(node_id, change_kind)}
-            for (node_id, change_kind), entry in sorted(placed.items(), key=lambda p: (p[0][0], none_first(p[0][1])))],
+            {
+                "node": node_id,
+                "change_kind": change_kind,
+                "keys": sorted(entry["keys"]),
+                "kind_status": kind_status(node_id, change_kind),
+                "status": alone[node_id].status(),
+                "async_only": alone[node_id].async_only(),
+                "folded_into": folded(node_id, change_kind),
+            }
+            for (node_id, change_kind), entry in sorted(
+                placed.items(), key=lambda p: (p[0][0], none_first(p[0][1]))
+            )
+        ],
         "downstream": [
-            {"node": n, "reached_from": [c for c in starts if n in alone[c].down],
-             "through_async": n not in whole.starts and n not in whole.not_async,
-             "via": sorted(e["dependency"] for e in whole.followed if e["relation"] == "uses" and e["dependent"] == n
-                           and e["dependency"] in whole.down),
-             "through_stale": n not in whole.starts and n not in whole.fresh}
-            for n in sorted(whole.down)],
-        "path": [{"dependent": e["dependent"], "dependency": e["dependency"], "relation": e["relation"],
-                  "serves": [c for c in starts if e["dependency"] in alone[c].down]}
-                 for e in sorted(whole.path, key=lambda e: (e["dependent"], e["dependency"], e["relation"]))],
+            {
+                "node": n,
+                "reached_from": [c for c in starts if n in alone[c].down],
+                "through_async": n not in whole.starts and n not in whole.not_async,
+                "via": sorted(
+                    e["dependency"]
+                    for e in whole.followed
+                    if e["relation"] == "uses"
+                    and e["dependent"] == n
+                    and e["dependency"] in whole.down
+                ),
+                "through_stale": n not in whole.starts and n not in whole.fresh,
+            }
+            for n in sorted(whole.down)
+        ],
+        "path": [
+            {
+                "dependent": e["dependent"],
+                "dependency": e["dependency"],
+                "relation": e["relation"],
+                "serves": [c for c in starts if e["dependency"] in alone[c].down],
+            }
+            for e in sorted(
+                whole.path, key=lambda e: (e["dependent"], e["dependency"], e["relation"])
+            )
+        ],
         "core": whole.core(),
         "pending": [{"node": n, "waits_on": on} for n, on in whole.pending.items()],
         "dead_ends": whole.dead_ends,
         "scenarios": sorted(outcomes, key=lambda o: o["scenario"]),
         "not_on_map": [
-            {"name": name, "change_kind": change_kind, "keys": sorted(keys), "reason": reason,
-             "nearest": nearest(m, name=name) if reason == "no_match" else []}
-            for (name, change_kind, reason), keys in sorted(lost.items(), key=lambda p: (p[0][0], none_first(p[0][1]), p[0][2]))],
+            {
+                "name": name,
+                "change_kind": change_kind,
+                "keys": sorted(keys),
+                "reason": reason,
+                "nearest": nearest(m, name=name) if reason == "no_match" else [],
+            }
+            for (name, change_kind, reason), keys in sorted(
+                lost.items(), key=lambda p: (p[0][0], none_first(p[0][1]), p[0][2])
+            )
+        ],
         "cycles": _components(whole.down, whole.followed),
         "counts": dict(m["counts"]),
     }
@@ -1046,15 +1634,26 @@ def walk(m: Mapping[str, Any], *, door: str, changed: Iterable[Mapping[str, Any]
 
 
 def versioned(m: Mapping[str, Any]) -> list[dict[str, Any]]:
-    return [{"node": n["id"], "change_kind": v["change_kind"], "source": v["source"], "names": sorted({n["name"], *n["names"]})}
-            for n in sorted(m["nodes"], key=lambda n: n["id"]) for v in sorted(n["versions"], key=lambda v: v["change_kind"])]
+    return [
+        {
+            "node": n["id"],
+            "change_kind": v["change_kind"],
+            "source": v["source"],
+            "names": sorted({n["name"], *n["names"]}),
+        }
+        for n in sorted(m["nodes"], key=lambda n: n["id"])
+        for v in sorted(n["versions"], key=lambda v: v["change_kind"])
+    ]
 
 
 def missing(m: Mapping[str, Any], *, measured: Iterable[tuple[str, str]]) -> list[tuple[str, str]]:
     """`measured` is (service, kind) pairs. The versioned pairs none of them covers."""
     measured = set(measured)
-    return [(p["node"], p["change_kind"]) for p in versioned(m)
-            if not any((name, p["change_kind"]) in measured for name in p["names"])]
+    return [
+        (p["node"], p["change_kind"])
+        for p in versioned(m)
+        if not any((name, p["change_kind"]) in measured for name in p["names"])
+    ]
 
 
 def pin_nodes(m: Mapping[str, Any], *, measured: Iterable[tuple[str, str]]) -> list[dict[str, Any]]:
@@ -1073,7 +1672,9 @@ def pin_nodes(m: Mapping[str, Any], *, measured: Iterable[tuple[str, str]]) -> l
                 units = tuple(_units(m, n["id"], _unit_of(agent)))
             else:
                 units = (_unit_of(n),)
-            covering = sorted(name for name in {n["name"], *n["names"]} if (name, v["change_kind"]) in measured)
+            covering = sorted(
+                name for name in {n["name"], *n["names"]} if (name, v["change_kind"]) in measured
+            )
             for service in covering or [n["name"]]:
                 out.add((service, v["change_kind"], v["how"], units))
     return [{"service": s, "kind": k, "how": h, "units": list(u)} for s, k, h, u in sorted(out)]
@@ -1090,7 +1691,12 @@ def watched_paths(m: Mapping[str, Any]) -> list[dict[str, Any]]:
         while frontier:
             current = frontier.pop()
             for e in m["edges"]:
-                if e["dependent"] == current and e["relation"] == "uses" and not e["released"] and e["dependency"] not in used:
+                if (
+                    e["dependent"] == current
+                    and e["relation"] == "uses"
+                    and not e["released"]
+                    and e["dependency"] not in used
+                ):
                     used.add(e["dependency"])
                     frontier.append(e["dependency"])
         for shared in used:
@@ -1098,8 +1704,15 @@ def watched_paths(m: Mapping[str, Any]) -> list[dict[str, Any]]:
                 paths.update(by_id[shared]["paths"])
                 whole = whole or not by_id[shared]["paths"]
         primary = [v for v in n["versions"] if v["change_kind"] == PRIMARY[n["kind"]]]
-        out.append({"name": n["name"], "repo": n["repo"], "paths": [] if whole else sorted(paths), "whole": whole,
-                    "deploys": primary[0]["deploys"] if primary else None})
+        out.append(
+            {
+                "name": n["name"],
+                "repo": n["repo"],
+                "paths": [] if whole else sorted(paths),
+                "whole": whole,
+                "deploys": primary[0]["deploys"] if primary else None,
+            }
+        )
     return sorted(out, key=lambda w: w["name"])
 
 
@@ -1114,11 +1727,14 @@ def check_pair(m: Mapping[str, Any], w: Mapping[str, Any]) -> None:
 def _keeper(m: Mapping[str, Any]) -> Any:
     """The public form's rule for a name: kept only if it is declared and plain, or already a hash."""
     declared = {m["system"], m["environment"]}
-    declared |= {name for n in m["nodes"] if "declared" in n["origins"] for name in (n["name"], *n["names"])}
+    declared |= {
+        name for n in m["nodes"] if "declared" in n["origins"] for name in (n["name"], *n["names"])
+    }
     declared |= {o["source"] for e in m["edges"] for o in e["origins"]}
 
     def keep(name: str) -> str:
         return name if is_hash(name) or (name in declared and is_plain(name)) else hashed(name)
+
     return keep
 
 
@@ -1144,7 +1760,10 @@ def public_map(m: Mapping[str, Any]) -> dict[str, Any]:
         for v in n["versions"]:
             del v["files"], v["key"]
     for e in doc["edges"]:
-        e["dependent"], e["dependency"] = _keep_id(keep, e["dependent"]), _keep_id(keep, e["dependency"])
+        e["dependent"], e["dependency"] = (
+            _keep_id(keep, e["dependent"]),
+            _keep_id(keep, e["dependency"]),
+        )
         for o in e["origins"]:
             o["source"] = keep(o["source"])
             del o["cited"]
@@ -1181,10 +1800,18 @@ def public_walk(w: Mapping[str, Any], *, m: Mapping[str, Any]) -> dict[str, Any]
         c["node"], c["folded_into"] = _keep_id(keep, c["node"]), ids(c["folded_into"])
     doc["changed"].sort(key=lambda c: (c["node"], none_first(c["change_kind"])))
     for d in doc["downstream"]:
-        d["node"], d["reached_from"], d["via"] = _keep_id(keep, d["node"]), ids(d["reached_from"]), ids(d["via"])
+        d["node"], d["reached_from"], d["via"] = (
+            _keep_id(keep, d["node"]),
+            ids(d["reached_from"]),
+            ids(d["via"]),
+        )
     doc["downstream"].sort(key=lambda d: d["node"])
     for p in doc["path"]:
-        p["dependent"], p["dependency"], p["serves"] = _keep_id(keep, p["dependent"]), _keep_id(keep, p["dependency"]), ids(p["serves"])
+        p["dependent"], p["dependency"], p["serves"] = (
+            _keep_id(keep, p["dependent"]),
+            _keep_id(keep, p["dependency"]),
+            ids(p["serves"]),
+        )
     doc["path"].sort(key=lambda p: (p["dependent"], p["dependency"], p["relation"]))
     for c in doc["core"]:
         c["node"] = _keep_id(keep, c["node"])
@@ -1210,21 +1837,34 @@ def receipt(w: Mapping[str, Any], *, m: Mapping[str, Any]) -> dict[str, Any]:
     """Ids, change keys and counts. No name of any kind."""
     check_pair(m, w)
     by_node = {c["node"]: c["status"] for c in w["changed"]}
-    return seal({
-        "schema": RECEIPT_FORMAT, "id": "", "walk": w["id"], "map": m["id"], "change_set": w["input"]["change_set"],
-        "door": w["input"]["door"], "keys": sorted({k for i in w["input"]["items"] for k in i["keys"]}),
-        "connected": w["connected"],
-        "statuses": {s: sum(status == s for status in by_node.values()) for s in STATUSES},
-        "not_on_map": not_placed(w, m),
-        "outcomes": {o: sum(s["outcome"] == o for s in w["scenarios"]) for o in OUTCOMES},
-        "nodes": len(m["nodes"]), "edges": len(m["edges"]), "scenarios": len(m["scenarios"]),
-        "counts": {**m["counts"], "unmatched_count": w["input"]["unmatched_count"]},
-    })
+    return seal(
+        {
+            "schema": RECEIPT_FORMAT,
+            "id": "",
+            "walk": w["id"],
+            "map": m["id"],
+            "change_set": w["input"]["change_set"],
+            "door": w["input"]["door"],
+            "keys": sorted({k for i in w["input"]["items"] for k in i["keys"]}),
+            "connected": w["connected"],
+            "statuses": {s: sum(status == s for status in by_node.values()) for s in STATUSES},
+            "not_on_map": not_placed(w, m),
+            "outcomes": {o: sum(s["outcome"] == o for s in w["scenarios"]) for o in OUTCOMES},
+            "nodes": len(m["nodes"]),
+            "edges": len(m["edges"]),
+            "scenarios": len(m["scenarios"]),
+            "counts": {**m["counts"], "unmatched_count": w["input"]["unmatched_count"]},
+        }
+    )
 
 
 def not_placed(w: Mapping[str, Any], m: Mapping[str, Any]) -> int:
     """How many input items were not placed."""
-    held = {name for n in m["nodes"] if n["kind"] != "scenario" for name in (n["name"], *n["names"])}
-    return sum((i["environment"] is not None and i["environment"] != m["environment"]) or i["name"] not in held
-               for i in w["input"]["items"])
-
+    held = {
+        name for n in m["nodes"] if n["kind"] != "scenario" for name in (n["name"], *n["names"])
+    }
+    return sum(
+        (i["environment"] is not None and i["environment"] != m["environment"])
+        or i["name"] not in held
+        for i in w["input"]["items"]
+    )

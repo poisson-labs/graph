@@ -84,8 +84,17 @@ def ch(
     when = at(minutes, seconds)
     event = id if id is not None else f"{source}-{after}-{int((when - T0).total_seconds())}"
     return h.change(
-        service=node[0], kind=node[1], environment=environment, before=before, after=after,
-        pinnable=pinnable, source=source, id=event, when=when, precision=precision, evidence=evidence,
+        service=node[0],
+        kind=node[1],
+        environment=environment,
+        before=before,
+        after=after,
+        pinnable=pinnable,
+        source=source,
+        id=event,
+        when=when,
+        precision=precision,
+        evidence=evidence,
     )
 
 
@@ -104,7 +113,9 @@ def measured(versions: Mapping[Node, str] | None = None) -> tuple[Any, ...]:
     )
 
 
-def before_point(versions: Mapping[Node, str] | None = None, *, when: datetime = B0, ref_: str = "run-0") -> Any:
+def before_point(
+    versions: Mapping[Node, str] | None = None, *, when: datetime = B0, ref_: str = "run-0"
+) -> Any:
     return S().BeforePoint(at=when, ref=ref_, measured=measured(versions))
 
 
@@ -123,10 +134,13 @@ def build(
     sources: Iterable[Any] = (),
 ) -> Any:
     return S().build(
-        list(changes), environment=environment,
+        list(changes),
+        environment=environment,
         before=before_point() if before is None else before,
         close=by_measurement() if close is None else close,
-        approximate_within=width, intakes=list(intakes), sources=list(sources),
+        approximate_within=width,
+        intakes=list(intakes),
+        sources=list(sources),
     )
 
 
@@ -139,9 +153,11 @@ def close_time(
     longest_wait: timedelta = LONGEST,
 ) -> Any:
     return S().close_time(
-        list(changes), environment=environment,
+        list(changes),
+        environment=environment,
         before=before_point() if before is None else before,
-        quiet=quiet, longest_wait=longest_wait,
+        quiet=quiet,
+        longest_wait=longest_wait,
     )
 
 
@@ -161,24 +177,37 @@ def summary(change_set: Any) -> dict[str, Any]:
     return {
         "candidates": tuple(
             {
-                "service": c.service, "kind": c.kind, "before": c.before, "after": c.after,
-                "steps": tuple(step_tuple(s) for s in c.steps), "key": c.key, "at": c.at,
-                "versions": tuple(c.versions), "breaks": tuple(c.breaks),
-                "pinnable": frozenset(c.pinnable), "sources": tuple(c.sources), "late": c.late,
+                "service": c.service,
+                "kind": c.kind,
+                "before": c.before,
+                "after": c.after,
+                "steps": tuple(step_tuple(s) for s in c.steps),
+                "key": c.key,
+                "at": c.at,
+                "versions": tuple(c.versions),
+                "breaks": tuple(c.breaks),
+                "pinnable": frozenset(c.pinnable),
+                "sources": tuple(c.sources),
+                "late": c.late,
                 "approximate": c.approximate,
             }
             for c in change_set.candidates
         ),
         "rolled_back": tuple(
             {
-                "service": r.service, "kind": r.kind, "version": r.version,
-                "steps": tuple(step_tuple(s) for s in r.steps), "at": r.at,
+                "service": r.service,
+                "kind": r.kind,
+                "version": r.version,
+                "steps": tuple(step_tuple(s) for s in r.steps),
+                "at": r.at,
                 "versions": tuple(r.versions),
             }
             for r in change_set.rolled_back
         ),
         "held": tuple((held.change.key, held.reason) for held in change_set.held),
-        "conflicts": tuple((c.key, c.field, tuple(c.values), tuple(c.sources)) for c in change_set.conflicts),
+        "conflicts": tuple(
+            (c.key, c.field, tuple(c.values), tuple(c.sources)) for c in change_set.conflicts
+        ),
     }
 
 
@@ -188,12 +217,21 @@ def listed(result: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def reference(
-    changes: Iterable[Any], *, before: Mapping[Node, str] | None = None, before_at: datetime = B0,
-    close_at: datetime = C0, environment: str = ENV, width: timedelta = WIDTH,
+    changes: Iterable[Any],
+    *,
+    before: Mapping[Node, str] | None = None,
+    before_at: datetime = B0,
+    close_at: datetime = C0,
+    environment: str = ENV,
+    width: timedelta = WIDTH,
 ) -> dict[str, Any]:
     return ref.build(
-        list(changes), environment=environment, before_at=before_at, measured=dict(before or {}),
-        close_at=close_at, width=width,
+        list(changes),
+        environment=environment,
+        before_at=before_at,
+        measured=dict(before or {}),
+        close_at=close_at,
+        width=width,
     )
 
 
@@ -206,11 +244,15 @@ def matches(actual: Mapping[str, Any], expected: Mapping[str, Any]) -> None:
         assert len(got) == len(want), f"{part}: {len(got)} listed, {len(want)} expected:\n{got}"
         for g, w in zip(got, want):
             for name, value in w.items():
-                assert g[name] == value, f"{part} {g['service']}/{g['kind']}: {name} is {g[name]!r}, expected {value!r}"
+                assert g[name] == value, (
+                    f"{part} {g['service']}/{g['kind']}: {name} is {g[name]!r}, expected {value!r}"
+                )
     assert tuple(actual["held"]) == tuple(expected.get("held", ())), f"held: {actual['held']}"
 
 
-def steps(*entries: tuple[Any, float] | tuple[Any, float, str] | tuple[Any, float, str, bool]) -> tuple[Any, ...]:
+def steps(
+    *entries: tuple[Any, float] | tuple[Any, float, str] | tuple[Any, float, str, bool],
+) -> tuple[Any, ...]:
     """Expected steps: (change, minutes[, precision[, late]])."""
     out = []
     for entry in entries:
@@ -273,13 +315,22 @@ def run_sets(changes: list[Any], before: Any, *, width: timedelta) -> list[Any]:
     point = before
     while len(out) < MOST:
         closing = sets.close_time(
-            list(changes), environment=ENV, before=point, quiet=QUIET, longest_wait=LONGEST,
+            list(changes),
+            environment=ENV,
+            before=point,
+            quiet=QUIET,
+            longest_wait=LONGEST,
         )
         if closing is None:
             break
         made = sets.build(
-            list(changes), environment=ENV, before=point, close=closing,
-            approximate_within=width, intakes=[], sources=[],
+            list(changes),
+            environment=ENV,
+            before=point,
+            close=closing,
+            approximate_within=width,
+            intakes=[],
+            sources=[],
         )
         out.append(made)
         point = sets.next_before(made)
@@ -287,21 +338,32 @@ def run_sets(changes: list[Any], before: Any, *, width: timedelta) -> list[Any]:
 
 
 def run_reference(
-    changes: list[Any], measured_at_start: Mapping[Node, str], *, width: timedelta,
+    changes: list[Any],
+    measured_at_start: Mapping[Node, str],
+    *,
+    width: timedelta,
 ) -> list[tuple[datetime, dict[Node, str], tuple[datetime, str], dict[str, Any]]]:
     """The same, in the reference: (before_at, measured, (close_at, by), result) for each set."""
     out = []
     point_at, versions = B0, dict(measured_at_start)
     while len(out) < MOST:
         closing = ref.close_time(
-            changes, environment=ENV, before_at=point_at, measured=versions,
-            quiet=QUIET, longest_wait=LONGEST,
+            changes,
+            environment=ENV,
+            before_at=point_at,
+            measured=versions,
+            quiet=QUIET,
+            longest_wait=LONGEST,
         )
         if closing is None:
             break
         result = ref.build(
-            changes, environment=ENV, before_at=point_at, measured=versions,
-            close_at=closing[0], width=width,
+            changes,
+            environment=ENV,
+            before_at=point_at,
+            measured=versions,
+            close_at=closing[0],
+            width=width,
         )
         out.append((point_at, dict(versions), closing, result))
         versions = ref.next_measured(result, versions, changes)
@@ -309,8 +371,14 @@ def run_reference(
     return out
 
 
-def intake(source: str, *, covered: tuple[datetime, datetime] | None = None, error: str | None = None,
-           refused: Iterable[str] = (), changes: Iterable[Any] = ()) -> Any:
+def intake(
+    source: str,
+    *,
+    covered: tuple[datetime, datetime] | None = None,
+    error: str | None = None,
+    refused: Iterable[str] = (),
+    changes: Iterable[Any] = (),
+) -> Any:
     """An intake as CS1's `run_*` would give it, built directly so the tests choose every field."""
     return pu.Intake(
         source=source,
@@ -323,6 +391,10 @@ def intake(source: str, *, covered: tuple[datetime, datetime] | None = None, err
 
 def source_info(name: str, *, modes: Iterable[str] = ("poll",)) -> Any:
     return pu.SourceInfo(
-        name=name, kinds=frozenset({"code_deploy", "config"}), modes=frozenset(modes),
-        precision="approximate", pins=False, judges=True,
+        name=name,
+        kinds=frozenset({"code_deploy", "config"}),
+        modes=frozenset(modes),
+        precision="approximate",
+        pins=False,
+        judges=True,
     )

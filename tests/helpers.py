@@ -159,7 +159,9 @@ def run_poll(loaded: Any, *, since: datetime | None = None, until: datetime | No
     )
 
 
-def run_receive(loaded: Any, *, headers: Mapping[str, str] | None = None, body: bytes = b"{}") -> Any:
+def run_receive(
+    loaded: Any, *, headers: Mapping[str, str] | None = None, body: bytes = b"{}"
+) -> Any:
     return pu.run_receive(handle(loaded), headers={} if headers is None else headers, body=body)
 
 

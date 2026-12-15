@@ -281,8 +281,7 @@ def _ask(loaded: LoadedSource, method: str, **keywords: Any) -> tuple[Any, Instr
         raise
     except BaseException as raised:
         line = (
-            f"the source raised during {method}; the error it raised is kept as this error's "
-            "cause"
+            f"the source raised during {method}; the error it raised is kept as this error's cause"
         )
         return None, _fail(loaded, method, line, raised)
 

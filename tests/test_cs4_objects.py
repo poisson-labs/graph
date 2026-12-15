@@ -29,12 +29,25 @@ def one(name: str, **changes: Any) -> Any:
     step2 = sets.Step(change=c2, at=at(10), precision="exact", late=False)
     fields: dict[str, dict[str, Any]] = {
         "Measured": dict(service="pricing", kind="code_deploy", version="v0"),
-        "BeforePoint": dict(at=sh.B0, ref="run-0", measured=(sets.Measured(service="pricing", kind="code_deploy", version="v0"),)),
+        "BeforePoint": dict(
+            at=sh.B0,
+            ref="run-0",
+            measured=(sets.Measured(service="pricing", kind="code_deploy", version="v0"),),
+        ),
         "Close": dict(at=sh.C0, by="quiet", quiet=sh.QUIET, longest_wait=sh.LONGEST),
         "Step": dict(change=c1, at=at(5), precision="exact", late=False),
-        "Candidate": dict(service="pricing", kind="code_deploy", before="v0", after="v2", steps=(step1, step2)),
-        "RolledBack": dict(service="pricing", kind="code_deploy", version="v0",
-                           steps=(step1, sets.Step(change=ch("v1", "v0", 12), at=at(12), precision="exact", late=False))),
+        "Candidate": dict(
+            service="pricing", kind="code_deploy", before="v0", after="v2", steps=(step1, step2)
+        ),
+        "RolledBack": dict(
+            service="pricing",
+            kind="code_deploy",
+            version="v0",
+            steps=(
+                step1,
+                sets.Step(change=ch("v1", "v0", 12), at=at(12), precision="exact", late=False),
+            ),
+        ),
         "Held": dict(change=c1, reason="order_unknown"),
         "Gap": dict(source="git", since=sh.B0, until=sh.C0, why="not_polled"),
         "Refusals": dict(source="git", count=2),
@@ -43,7 +56,17 @@ def one(name: str, **changes: Any) -> Any:
     return getattr(sets, name)(**values)
 
 
-OBJECTS = ["Measured", "BeforePoint", "Close", "Step", "Candidate", "RolledBack", "Held", "Gap", "Refusals"]
+OBJECTS = [
+    "Measured",
+    "BeforePoint",
+    "Close",
+    "Step",
+    "Candidate",
+    "RolledBack",
+    "Held",
+    "Gap",
+    "Refusals",
+]
 
 
 def a_set() -> Any:
@@ -142,12 +165,20 @@ def test_cs4_08_a_different_field_is_a_different_object(name: str, field: str, o
 
 NOT_UTC = [
     pytest.param(datetime(2026, 11, 12, 14, 0), id="naive"),
-    pytest.param(datetime(2026, 11, 12, 15, 0, tzinfo=timezone(timedelta(hours=1))), id="plus-one-hour"),
+    pytest.param(
+        datetime(2026, 11, 12, 15, 0, tzinfo=timezone(timedelta(hours=1))), id="plus-one-hour"
+    ),
     pytest.param("2026-11-12T14:00:00Z", id="string"),
     pytest.param(1794491600, id="number"),
     pytest.param(1794491600.0, id="float"),
 ]
-TIME_FIELDS = [("BeforePoint", "at"), ("Close", "at"), ("Step", "at"), ("Gap", "since"), ("Gap", "until")]
+TIME_FIELDS = [
+    ("BeforePoint", "at"),
+    ("Close", "at"),
+    ("Step", "at"),
+    ("Gap", "since"),
+    ("Gap", "until"),
+]
 
 
 @pytest.mark.parametrize("name, field", TIME_FIELDS)
@@ -198,7 +229,9 @@ IDENTIFIER_FIELDS = [
 
 @pytest.mark.parametrize("name, field", IDENTIFIER_FIELDS)
 @pytest.mark.parametrize("value", NOT_IDENTIFIERS)
-def test_cs4_11_an_identifier_field_refuses_what_is_not_an_identifier(name: str, field: str, value: Any) -> None:
+def test_cs4_11_an_identifier_field_refuses_what_is_not_an_identifier(
+    name: str, field: str, value: Any
+) -> None:
     with pytest.raises(sh.invalid()):
         one(name, **{field: value})
 
@@ -247,8 +280,13 @@ def test_cs4_11_measured_given_out_of_order_is_held_in_order() -> None:
     ]
     given = one("BeforePoint", measured=tuple(entries))
     assert [(m.service, m.kind) for m in given.measured] == [
-        ("pricing", "code_deploy"), ("pricing", "config"), ("search", "code_deploy")]
-    assert given == one("BeforePoint", measured=tuple(sorted(entries, key=lambda m: (m.service, m.kind))))
+        ("pricing", "code_deploy"),
+        ("pricing", "config"),
+        ("search", "code_deploy"),
+    ]
+    assert given == one(
+        "BeforePoint", measured=tuple(sorted(entries, key=lambda m: (m.service, m.kind)))
+    )
 
 
 def test_cs4_11_a_before_point_may_know_nothing() -> None:
@@ -284,7 +322,11 @@ def test_cs4_12_a_close_by_a_rule_carries_both_durations(by: str) -> None:
 def test_cs4_12_a_close_by_a_measurement_carries_neither_duration() -> None:
     made = one("Close", by="measurement", quiet=None, longest_wait=None)
     assert (made.quiet, made.longest_wait) == (None, None)
-    for given in ({"quiet": sh.QUIET, "longest_wait": None}, {"quiet": None, "longest_wait": sh.LONGEST}, {}):
+    for given in (
+        {"quiet": sh.QUIET, "longest_wait": None},
+        {"quiet": None, "longest_wait": sh.LONGEST},
+        {},
+    ):
         with pytest.raises(sh.invalid()):
             one("Close", by="measurement", **given)
 
@@ -360,7 +402,9 @@ def test_cs4_14_environments_refuses_what_is_not_a_change(stranger: Any) -> None
 
 def test_cs4_14_build_refuses_what_is_not_an_intake() -> None:
     with pytest.raises(TypeError):
-        sh.build([ch("v0", "v1", 5)], intakes=[sh.intake("git", covered=(sh.B0, sh.C0)), ("git", None)])
+        sh.build(
+            [ch("v0", "v1", 5)], intakes=[sh.intake("git", covered=(sh.B0, sh.C0)), ("git", None)]
+        )
 
 
 def test_cs4_14_build_refuses_what_is_not_a_source_info() -> None:
@@ -374,5 +418,12 @@ def test_cs4_14_a_change_that_is_not_one_is_refused_from_a_generator_too() -> No
         yield 42
 
     with pytest.raises(TypeError):
-        S().build(given(), environment=sh.ENV, before=sh.before_point(), close=sh.by_measurement(),
-                  approximate_within=sh.WIDTH, intakes=[], sources=[])
+        S().build(
+            given(),
+            environment=sh.ENV,
+            before=sh.before_point(),
+            close=sh.by_measurement(),
+            approximate_within=sh.WIDTH,
+            intakes=[],
+            sources=[],
+        )

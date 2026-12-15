@@ -31,8 +31,11 @@ EVERY_NEW = sorted({n for names in NEW.values() for n in names})
 def public_names(module: Any) -> list[str]:
     """A module's names that do not start with `_` and are not a module or a `__future__` feature."""
     return sorted(
-        n for n in dir(module)
-        if not n.startswith("_") and not isinstance(getattr(module, n), types.ModuleType) and type(getattr(module, n)).__name__ != "_Feature"
+        n
+        for n in dir(module)
+        if not n.startswith("_")
+        and not isinstance(getattr(module, n), types.ModuleType)
+        and type(getattr(module, n)).__name__ != "_Feature"
     )
 
 
@@ -42,16 +45,34 @@ def public_names(module: Any) -> list[str]:
 def test_lf1_01_the_fixture_names_seven_new_names_in_three_modules() -> None:
     assert NEW == {
         "poisson_graph": ["is_identifier"],
-        "poisson_graph.map": ["CorePaths", "SETUP_REASONS", "SetupProblem", "check_setup", "core_paths"],
+        "poisson_graph.map": [
+            "CorePaths",
+            "SETUP_REASONS",
+            "SetupProblem",
+            "check_setup",
+            "core_paths",
+        ],
         "poisson_graph.setup": ["hash_files"],
     }
     assert len(EVERY_NEW) == 7
-    assert sorted(BEFORE) == sorted(["poisson_graph", "poisson_graph.map", "poisson_graph.setup", "poisson_graph.git", "poisson_graph.otel",
-                                     "poisson_graph.downstream", "poisson_graph.sets", "poisson_graph.testing"])
+    assert sorted(BEFORE) == sorted(
+        [
+            "poisson_graph",
+            "poisson_graph.map",
+            "poisson_graph.setup",
+            "poisson_graph.git",
+            "poisson_graph.otel",
+            "poisson_graph.downstream",
+            "poisson_graph.sets",
+            "poisson_graph.testing",
+        ]
+    )
 
 
 @pytest.mark.parametrize("module", sorted(BEFORE))
-def test_lf1_01_each_module_s_names_are_its_earlier_names_and_exactly_the_new_ones(module: str) -> None:
+def test_lf1_01_each_module_s_names_are_its_earlier_names_and_exactly_the_new_ones(
+    module: str,
+) -> None:
     loaded = importlib.import_module(module)
     assert sorted(loaded.__all__) == sorted(BEFORE[module] + NEW.get(module, []))
     assert len(loaded.__all__) == len(set(loaded.__all__))
@@ -62,7 +83,9 @@ def test_lf1_01_each_module_s_names_are_its_earlier_names_and_exactly_the_new_on
 
 
 @pytest.mark.parametrize("module", sorted(BEFORE))
-def test_lf1_01_no_new_name_is_a_public_attribute_of_a_module_it_does_not_belong_to(module: str) -> None:
+def test_lf1_01_no_new_name_is_a_public_attribute_of_a_module_it_does_not_belong_to(
+    module: str,
+) -> None:
     importlib.import_module("poisson_graph.map")
     importlib.import_module("poisson_graph.setup")
     loaded = importlib.import_module(module)
@@ -73,7 +96,9 @@ def test_lf1_01_no_new_name_is_a_public_attribute_of_a_module_it_does_not_belong
 
 
 @pytest.mark.parametrize("module", ["poisson_graph", "poisson_graph.setup"])
-def test_lf1_01_the_public_attributes_of_the_top_level_and_the_setup_module_are_exactly_their_names(module: str) -> None:
+def test_lf1_01_the_public_attributes_of_the_top_level_and_the_setup_module_are_exactly_their_names(
+    module: str,
+) -> None:
     importlib.import_module("poisson_graph.map")
     loaded = importlib.import_module(module)
     assert public_names(loaded) == sorted(loaded.__all__)
@@ -102,14 +127,18 @@ SIGNATURES = {
 
 
 @pytest.mark.parametrize("where", sorted(SIGNATURES), ids=lambda w: w[1])
-def test_lf1_02_each_function_takes_its_first_argument_by_position_and_the_rest_by_keyword_with_no_default(where: tuple[str, str]) -> None:
+def test_lf1_02_each_function_takes_its_first_argument_by_position_and_the_rest_by_keyword_with_no_default(
+    where: tuple[str, str],
+) -> None:
     module, name = where
     function = getattr(importlib.import_module(module), name)
     params = list(inspect.signature(function).parameters.values())
     positional, keyword = SIGNATURES[where]
     assert [p.name for p in params] == positional + keyword
-    assert [p.kind for p in params[: len(positional)]] == [inspect.Parameter.POSITIONAL_OR_KEYWORD] * len(positional)
-    assert all(p.kind is inspect.Parameter.KEYWORD_ONLY for p in params[len(positional):])
+    assert [p.kind for p in params[: len(positional)]] == [
+        inspect.Parameter.POSITIONAL_OR_KEYWORD
+    ] * len(positional)
+    assert all(p.kind is inspect.Parameter.KEYWORD_ONLY for p in params[len(positional) :])
     assert all(p.default is inspect.Parameter.empty for p in params)
 
 
@@ -131,12 +160,21 @@ def release_section() -> str:
     text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     start = text.index("\n## 0.1.0")
     end = text.find("\n## ", start + 1)
-    return text[start: end if end != -1 else len(text)]
+    return text[start : end if end != -1 else len(text)]
 
 
-@pytest.mark.parametrize("named", ["poisson_graph.is_identifier", "poisson_graph.map.check_setup", "poisson_graph.map.core_paths",
-                                   "poisson_graph.setup.hash_files"])
-def test_lf1_25_the_changelog_s_0_1_0_section_names_each_function_with_its_module(named: str) -> None:
+@pytest.mark.parametrize(
+    "named",
+    [
+        "poisson_graph.is_identifier",
+        "poisson_graph.map.check_setup",
+        "poisson_graph.map.core_paths",
+        "poisson_graph.setup.hash_files",
+    ],
+)
+def test_lf1_25_the_changelog_s_0_1_0_section_names_each_function_with_its_module(
+    named: str,
+) -> None:
     assert f"`{named}`" in release_section()
 
 
@@ -149,15 +187,22 @@ def test_lf1_26_the_run_layer_s_default_place_is_unchanged() -> None:
 
 
 @pytest.mark.parametrize("word", ["hash", "check", "core", "setup", "hash-files"])
-def test_lf1_26_the_command_takes_no_new_first_word(word: str, capsys: pytest.CaptureFixture[str]) -> None:
+def test_lf1_26_the_command_takes_no_new_first_word(
+    word: str, capsys: pytest.CaptureFixture[str]
+) -> None:
     cli = importlib.import_module("poisson_graph.cli")
     assert cli.main([word]) == 2
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert captured.err == "error: the subcommands are deploy and downstream\n  next: poisson-graph --help\n"
+    assert (
+        captured.err
+        == "error: the subcommands are deploy and downstream\n  next: poisson-graph --help\n"
+    )
 
 
-def test_lf1_26_the_command_s_first_words_are_still_deploy_downstream_and_version(capsys: pytest.CaptureFixture[str]) -> None:
+def test_lf1_26_the_command_s_first_words_are_still_deploy_downstream_and_version(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     cli = importlib.import_module("poisson_graph.cli")
     assert cli.main(["--version"]) == 0
     assert capsys.readouterr().out.startswith("poisson-graph ")

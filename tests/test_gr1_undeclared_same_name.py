@@ -68,7 +68,9 @@ span = mh.span
 
 PRODUCER = [span("a", "orders", kind="PRODUCER", operation="send", destination="orders")]
 CONSUMER = [span("a", "orders", kind="CONSUMER", operation="process", destination="orders")]
-BOTH = PRODUCER + [span("b", "orders", trace="t2", kind="CONSUMER", operation="process", destination="orders")]
+BOTH = PRODUCER + [
+    span("b", "orders", trace="t2", kind="CONSUMER", operation="process", destination="orders")
+]
 # A client span whose remote name is an alias two models share, and is its own name.
 SHARED_SELF = [span("a", "gpt-x", kind="CLIENT", remote="gpt-x")]
 SHARED_SELF_TWICE = SHARED_SELF + [span("a", "gpt-x", trace="t2", kind="CLIENT", remote="gpt-x")]
@@ -105,8 +107,14 @@ def built(*more: dict[str, Any]) -> Any:
 
 
 def both(m: Any, spans: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
-    got = mh.doc(M().edges_from_spans(m, spans=[mh.span_obj(s) for s in spans], origin="trace", source="trace"))
-    want = ref.edges_from_spans(mh.doc(m), spans=[mh.span_ref(s) for s in spans], origin="trace", source="trace")
+    got = mh.doc(
+        M().edges_from_spans(
+            m, spans=[mh.span_obj(s) for s in spans], origin="trace", source="trace"
+        )
+    )
+    want = ref.edges_from_spans(
+        mh.doc(m), spans=[mh.span_ref(s) for s in spans], origin="trace", source="trace"
+    )
     return got, want
 
 

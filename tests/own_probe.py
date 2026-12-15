@@ -25,7 +25,14 @@ import traceback
 from datetime import datetime
 from typing import Any
 
-PARTNERS = ("datadog", "ddtrace", "sentry_sdk", "ldclient", "launchdarkly", "launchdarkly_server_sdk")
+PARTNERS = (
+    "datadog",
+    "ddtrace",
+    "sentry_sdk",
+    "ldclient",
+    "launchdarkly",
+    "launchdarkly_server_sdk",
+)
 
 
 def chain_text(error: BaseException | None) -> str:
@@ -100,8 +107,12 @@ def main() -> None:
         loaded = pu.load_source(job["spec"], settings=job["settings"])
         out["load_error"] = None
         out["info"] = {
-            "name": loaded.info.name, "kinds": sorted(loaded.info.kinds), "modes": sorted(loaded.info.modes),
-            "precision": loaded.info.precision, "pins": loaded.info.pins, "judges": loaded.info.judges,
+            "name": loaded.info.name,
+            "kinds": sorted(loaded.info.kinds),
+            "modes": sorted(loaded.info.modes),
+            "precision": loaded.info.precision,
+            "pins": loaded.info.pins,
+            "judges": loaded.info.judges,
         }
     except Exception as failed:  # noqa: BLE001
         out["load_error"] = chain_text(failed)
@@ -113,15 +124,17 @@ def main() -> None:
         else:
             body = base64.b64decode(call["receive"]["body"])
             intake = pu.run_receive(loaded, headers=call["receive"]["headers"], body=body)
-        out["results"].append({
-            "changes": [pu.to_json(c) for c in intake.changes],
-            "public": [pu.to_json(pu.public(c)) for c in intake.changes],
-            "error": None if intake.error is None else str(intake.error),
-            "error_text": chain_text(intake.error),
-            "refused": [[r.reason, r.invariant] for r in intake.refused],
-            "covered": intake.covered is not None,
-            "repr": repr(intake),
-        })
+        out["results"].append(
+            {
+                "changes": [pu.to_json(c) for c in intake.changes],
+                "public": [pu.to_json(pu.public(c)) for c in intake.changes],
+                "error": None if intake.error is None else str(intake.error),
+                "error_text": chain_text(intake.error),
+                "refused": [[r.reason, r.invariant] for r in intake.refused],
+                "covered": intake.covered is not None,
+                "repr": repr(intake),
+            }
+        )
         if job.get("pins"):
             for change in intake.changes:
                 for side in sorted(change.pinnable):

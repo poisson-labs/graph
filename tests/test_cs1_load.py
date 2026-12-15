@@ -122,7 +122,9 @@ def test_cs1_16_no_run_function_calls_describe() -> None:
     )
     assert h.run_poll(loaded).changes == (c,)
     assert h.run_receive(loaded).changes == (c,)
-    assert h.run_pin(loaded, change=c, side="after") == pu.Pin(side="after", kind="commit", ref="c1")
+    assert h.run_pin(loaded, change=c, side="after") == pu.Pin(
+        side="after", kind="commit", ref="c1"
+    )
     assert h.run_evidence(loaded, change=c) == pu.Evidence(word="Stable", detail={})
     pu.join([c])
     assert [name for name, _ in calls] == ["describe", "poll", "receive", "pin", "evidence"]
@@ -169,9 +171,18 @@ def test_cs1_17_a_wrong_describe_answer_is_an_instrument_error_during_describe(a
 
 @pytest.mark.parametrize(
     ("field", "value"),
-    [("name", "acme deploys"), ("kinds", frozenset({"rollout"})), ("modes", frozenset()), ("precision", "second"), ("pins", 1), ("judges", None)],
+    [
+        ("name", "acme deploys"),
+        ("kinds", frozenset({"rollout"})),
+        ("modes", frozenset()),
+        ("precision", "second"),
+        ("pins", 1),
+        ("judges", None),
+    ],
 )
-def test_cs1_17_a_source_info_made_wrong_after_it_was_built_is_refused_at_load(field: str, value: Any) -> None:
+def test_cs1_17_a_source_info_made_wrong_after_it_was_built_is_refused_at_load(
+    field: str, value: Any
+) -> None:
     # A `SourceInfo` is checked when it is built. One changed afterwards, behind its back, is
     # still a `SourceInfo`, so only the check `load_source` makes on what describe() returned
     # can refuse it.
@@ -197,7 +208,9 @@ def test_cs1_17_a_describe_that_raises_is_an_instrument_error_during_describe() 
     ("name", "settings"),
     [("ConstructorRaises", None), ("NeedsASetting", None), ("NeedsASetting", {"projct": "p-17"})],
 )
-def test_cs1_17_a_source_that_cannot_be_built_is_an_instrument_error_during_describe(name: str, settings: Any) -> None:
+def test_cs1_17_a_source_that_cannot_be_built_is_an_instrument_error_during_describe(
+    name: str, settings: Any
+) -> None:
     # The class was found, so this is not an unknown source; it misbehaved
     # at load, before it could describe itself.
     with pytest.raises(pu.InstrumentError) as refused:
@@ -245,9 +258,17 @@ def test_cs1_17_every_documented_mode_and_precision_loads(modes: set[str], preci
 
 @pytest.mark.parametrize(
     "name",
-    ["SaysPollHasNone", "SaysPushHasNone", "SaysPinsHasNone", "SaysJudgesHasNone", "PollIsNotCallable"],
+    [
+        "SaysPollHasNone",
+        "SaysPushHasNone",
+        "SaysPinsHasNone",
+        "SaysJudgesHasNone",
+        "PollIsNotCallable",
+    ],
 )
-def test_cs1_18_a_declared_mode_or_capability_with_no_method_is_an_instrument_error_at_load(name: str) -> None:
+def test_cs1_18_a_declared_mode_or_capability_with_no_method_is_an_instrument_error_at_load(
+    name: str,
+) -> None:
     with pytest.raises(pu.InstrumentError) as refused:
         pu.load_source(f"tests.outside.sources:{name}")
     assert h.one_line(str(refused.value))
@@ -264,12 +285,16 @@ def _made_wrong() -> Any:
     [
         pytest.param("ConstructorRaises", {}, id="cannot-be-built"),
         pytest.param("DescribeRaises", {}, id="describe-raises"),
-        pytest.param("Fake", {"info": lambda: {"name": "acme"}}, id="describe-returns-no-source-info"),
+        pytest.param(
+            "Fake", {"info": lambda: {"name": "acme"}}, id="describe-returns-no-source-info"
+        ),
         pytest.param("Fake", {"info": lambda: _made_wrong()}, id="describes-itself-wrongly"),
         pytest.param("SaysPollHasNone", {}, id="declared-method-missing"),
     ],
 )
-def test_cs1_18_every_instrument_error_at_load_carries_the_import_path_as_its_source(name: str, settings: Any) -> None:
+def test_cs1_18_every_instrument_error_at_load_carries_the_import_path_as_its_source(
+    name: str, settings: Any
+) -> None:
     path = f"tests.outside.sources:{name}"
     with pytest.raises(pu.InstrumentError) as refused:
         pu.load_source(path, settings=settings)
@@ -324,7 +349,9 @@ class _NoEnvironment:
         raise AssertionError(f"the core read the environment ({name})")
 
 
-def test_cs1_20_every_core_function_works_with_the_environment_out_of_reach(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cs1_20_every_core_function_works_with_the_environment_out_of_reach(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     evidence = pu.Evidence(word="Stable", detail={"checks": 3})
     c = h.change(pinnable=h.BOTH, evidence=evidence)
     other = h.change(source="git", id="p1", before=None)

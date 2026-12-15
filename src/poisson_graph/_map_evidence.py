@@ -202,9 +202,14 @@ def _usable(span: SpanFacts) -> str | None:
 
 
 def _is_message(span: SpanFacts) -> bool:
-    return bool(span.operation) or bool(span.destination) or span.span_kind in (
-        "PRODUCER",
-        "CONSUMER",
+    return (
+        bool(span.operation)
+        or bool(span.destination)
+        or span.span_kind
+        in (
+            "PRODUCER",
+            "CONSUMER",
+        )
     )
 
 
@@ -477,9 +482,7 @@ def layer(m: SystemMap, *, runs: Iterable[RunReach], observes: Sequence[str]) ->
     for node_id in sorted({n for run in recorded for n in run.nodes} - known):
         if node_id.startswith("tool:"):
             nodes.append(_bare("tool", node_id.split(":", 1)[1], code=False, origin="trace"))
-    return rebuilt(
-        m, nodes=nodes, rows=rows, observes=[k for k in NODE_KINDS if k in kinds]
-    )
+    return rebuilt(m, nodes=nodes, rows=rows, observes=[k for k in NODE_KINDS if k in kinds])
 
 
 # --- staleness ----------------------------------------------------------------------------------
@@ -522,8 +525,7 @@ def mark_stale(
         )
 
     edges = [
-        replace(edge, stale=all(stale(edge, origin) for origin in edge.origins))
-        for edge in m.edges
+        replace(edge, stale=all(stale(edge, origin) for origin in edge.origins)) for edge in m.edges
     ]
     return rebuilt(m, edges=edges, clear_stale=False)
 
@@ -536,4 +538,3 @@ def table_names(m: SystemMap) -> dict[str, list[Node]]:
             for name in dict.fromkeys((node.name, *node.names)):
                 out.setdefault(name, []).append(node)
     return out
-

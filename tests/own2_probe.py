@@ -24,7 +24,14 @@ import traceback
 from datetime import datetime
 from typing import Any
 
-PARTNERS = ("datadog", "ddtrace", "sentry_sdk", "ldclient", "launchdarkly", "launchdarkly_server_sdk")
+PARTNERS = (
+    "datadog",
+    "ddtrace",
+    "sentry_sdk",
+    "ldclient",
+    "launchdarkly",
+    "launchdarkly_server_sdk",
+)
 
 
 def chain_text(error: BaseException | None) -> str:
@@ -72,7 +79,12 @@ def main() -> None:
 
     sys.meta_path.insert(0, Watch())  # type: ignore[arg-type]
 
-    out: dict[str, Any] = {"stdlib": sorted(sys.stdlib_module_names), "results": [], "pins": [], "detected": None}
+    out: dict[str, Any] = {
+        "stdlib": sorted(sys.stdlib_module_names),
+        "results": [],
+        "pins": [],
+        "detected": None,
+    }
     before = set(sys.modules)
     import poisson_graph as pu
 
@@ -85,7 +97,9 @@ def main() -> None:
 
     def made(items: list[dict[str, Any]]) -> list[Any]:
         otel = importlib.import_module("poisson_graph.otel")
-        return [otel.Observation(**{**item, "at": datetime.fromisoformat(item["at"])}) for item in items]
+        return [
+            otel.Observation(**{**item, "at": datetime.fromisoformat(item["at"])}) for item in items
+        ]
 
     loaded = None
     out["load_error"] = None
@@ -99,13 +113,19 @@ def main() -> None:
             out["load_error"] = chain_text(failed)
 
     for since_text, until_text in job.get("polls", []) if loaded is not None else []:
-        intake = pu.run_poll(loaded, since=datetime.fromisoformat(since_text), until=datetime.fromisoformat(until_text))
-        out["results"].append({
-            "changes": [pu.to_json(c) for c in intake.changes],
-            "error": None if intake.error is None else str(intake.error),
-            "error_text": chain_text(intake.error),
-            "covered": intake.covered is not None,
-        })
+        intake = pu.run_poll(
+            loaded,
+            since=datetime.fromisoformat(since_text),
+            until=datetime.fromisoformat(until_text),
+        )
+        out["results"].append(
+            {
+                "changes": [pu.to_json(c) for c in intake.changes],
+                "error": None if intake.error is None else str(intake.error),
+                "error_text": chain_text(intake.error),
+                "covered": intake.covered is not None,
+            }
+        )
         if job.get("pins"):
             for change in intake.changes:
                 for side in sorted(change.pinnable):

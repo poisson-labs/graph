@@ -191,9 +191,7 @@ def public_walk(w: Walk, *, m: SystemMap) -> Walk:
             replace(
                 s,
                 scenario=public(s.scenario),
-                per_change=tuple(
-                    replace(p, node=_node_id(p.node, public)) for p in s.per_change
-                ),
+                per_change=tuple(replace(p, node=_node_id(p.node, public)) for p in s.per_change),
             )
             for s in w.scenarios
         ),

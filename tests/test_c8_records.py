@@ -25,7 +25,14 @@ def valid() -> dict[str, Any]:
     """One valid example of each record and returned object, built through the engine."""
     d = h.D()
     one = h.landing(1, pr=1, extra=1, nodes=("api",))
-    two = h.landing(2, pr=2, fix=True, repairs=(h.ref(1), h.ref(7, "other/repo")), rewrites=(h.rw(1, 3),), nodes=("api", "web"))
+    two = h.landing(
+        2,
+        pr=2,
+        fix=True,
+        repairs=(h.ref(1), h.ref(7, "other/repo")),
+        rewrites=(h.rw(1, 3),),
+        nodes=("api", "web"),
+    )
     three = h.landing(3, reverts=(h.cid(1, 1),))
     landings = (one, two, three)
     linked = h.run_link(landings, known={}, confirmed=[(h.ident(3), h.ident(2))])
@@ -38,7 +45,9 @@ def valid() -> dict[str, Any]:
         "RepairRef": two.repairs[1],
         "Rewrite": two.rewrites[0],
         "Release": releases[0],
-        "Document": h.document(known=((7, "issue"), (9, "pull_merged")), releases=releases, landings=landings),
+        "Document": h.document(
+            known=((7, "issue"), (9, "pull_merged")), releases=releases, landings=landings
+        ),
         "Link": linked.links[0],
         "Unresolved": linked.unresolved[0],
         "Parsed": d.parse_repairs("Repairs #4\nrepairs #5", repo="acme/shop"),
@@ -49,7 +58,21 @@ def valid() -> dict[str, Any]:
     }
 
 
-KINDS = ["Landing", "Paths", "RepairRef", "Rewrite", "Release", "Document", "Link", "Unresolved", "Parsed", "Linked", "Tally", "Escape", "Escapes"]
+KINDS = [
+    "Landing",
+    "Paths",
+    "RepairRef",
+    "Rewrite",
+    "Release",
+    "Document",
+    "Link",
+    "Unresolved",
+    "Parsed",
+    "Linked",
+    "Tally",
+    "Escape",
+    "Escapes",
+]
 
 
 def refused(kind: str, **change: Any) -> None:
@@ -93,7 +116,9 @@ def test_c8_59_every_object_is_equal_by_value_and_hashable(kind: str) -> None:
     assert len({example, again}) == 1
 
 
-def test_c8_59_a_landing_with_its_paths_is_hashable_and_two_landings_differing_in_one_path_count_differ() -> None:
+def test_c8_59_a_landing_with_its_paths_is_hashable_and_two_landings_differing_in_one_path_count_differ() -> (
+    None
+):
     one = h.landing(1, product=2, tests_ci=1)
     assert isinstance(hash(one), int)
     assert isinstance(one.paths, h.D().Paths)
@@ -110,10 +135,21 @@ def test_c8_59_invalid_landing_is_a_change_error_and_a_value_error() -> None:
 # --- a list where a tuple is asked, a bool where a whole number is asked -------------------------
 
 TUPLE_FIELDS = [
-    ("Landing", "commits"), ("Landing", "repairs"), ("Landing", "reverts"), ("Landing", "rewrites"), ("Landing", "nodes"),
-    ("Document", "known"), ("Document", "releases"), ("Document", "landings"),
-    ("Parsed", "refs"), ("Linked", "links"), ("Linked", "unresolved"), ("Tally", "days"), ("Tally", "observed"),
-    ("Escapes", "escapes"), ("Escapes", "shipped"),
+    ("Landing", "commits"),
+    ("Landing", "repairs"),
+    ("Landing", "reverts"),
+    ("Landing", "rewrites"),
+    ("Landing", "nodes"),
+    ("Document", "known"),
+    ("Document", "releases"),
+    ("Document", "landings"),
+    ("Parsed", "refs"),
+    ("Linked", "links"),
+    ("Linked", "unresolved"),
+    ("Tally", "days"),
+    ("Tally", "observed"),
+    ("Escapes", "escapes"),
+    ("Escapes", "shipped"),
 ]
 
 
@@ -124,10 +160,20 @@ def test_c8_59_a_list_where_a_tuple_is_asked_is_refused(where: tuple[str, str]) 
 
 
 WHOLE_NUMBER_FIELDS = [
-    ("Landing", "pr"), ("Paths", "product"), ("Paths", "tests_ci"), ("Paths", "docs"), ("RepairRef", "number"),
-    ("Rewrite", "lines"), ("Document", "skipped_files"), ("Parsed", "near_misses"),
-    ("Tally", "landings"), ("Tally", "matured"), ("Tally", "repairing"), ("Tally", "issue_repairs"),
-    ("Tally", "repaired"), ("Tally", "repaired_in_window"),
+    ("Landing", "pr"),
+    ("Paths", "product"),
+    ("Paths", "tests_ci"),
+    ("Paths", "docs"),
+    ("RepairRef", "number"),
+    ("Rewrite", "lines"),
+    ("Document", "skipped_files"),
+    ("Parsed", "near_misses"),
+    ("Tally", "landings"),
+    ("Tally", "matured"),
+    ("Tally", "repairing"),
+    ("Tally", "issue_repairs"),
+    ("Tally", "repaired"),
+    ("Tally", "repaired_in_window"),
 ]
 
 
@@ -150,7 +196,9 @@ def test_c8_59_a_landing_s_time_is_an_aware_datetime(bad: Any) -> None:
     refused("Landing", at=bad)
 
 
-def test_c8_59_a_time_with_another_offset_is_held_in_utc_and_equals_the_same_instant_given_in_utc() -> None:
+def test_c8_59_a_time_with_another_offset_is_held_in_utc_and_equals_the_same_instant_given_in_utc() -> (
+    None
+):
     east = h.landing(1, when=datetime(2026, 12, 1, 14, 0, 0, tzinfo=timezone(timedelta(hours=2))))
     west = h.landing(1, when=datetime(2026, 12, 1, 7, 0, 0, tzinfo=timezone(timedelta(hours=-5))))
     utc = h.landing(1, when=datetime(2026, 12, 1, 12, 0, 0, tzinfo=UTC))
@@ -160,7 +208,9 @@ def test_c8_59_a_time_with_another_offset_is_held_in_utc_and_equals_the_same_ins
         assert (landing.at.hour, landing.at.minute) == (12, 0)
     assert east == west == utc
     assert hash(east) == hash(utc)
-    release = h.release("v1", 1, when=datetime(2026, 12, 2, 1, 0, 0, tzinfo=timezone(timedelta(hours=1))))
+    release = h.release(
+        "v1", 1, when=datetime(2026, 12, 2, 1, 0, 0, tzinfo=timezone(timedelta(hours=1)))
+    )
     assert release.at.utcoffset() == timedelta(0) and release.at.hour == 0
     assert release == h.release("v1", 1, when=datetime(2026, 12, 2, 0, 0, 0, tzinfo=UTC))
 
@@ -181,7 +231,10 @@ def test_c8_59_a_landing_s_commits_hold_its_id_once_and_only_ids() -> None:
     refused("Landing", commits=(own, own))
     refused("Landing", commits=(own, h.cid(2, 1), h.cid(2, 1)))
     refused("Landing", commits=(own, "not an id"))
-    assert dataclasses.replace(valid()["Landing"], commits=(h.cid(2, 1), own)).commits == (h.cid(2, 1), own)
+    assert dataclasses.replace(valid()["Landing"], commits=(h.cid(2, 1), own)).commits == (
+        h.cid(2, 1),
+        own,
+    )
 
 
 @pytest.mark.parametrize("bad", [None, "yes", 1])
@@ -194,14 +247,23 @@ def test_c8_59_a_landing_s_repairs_are_refs_with_no_ref_twice_repos_compared_wit
     refused("Landing", repairs=("Repairs #4",))
     refused("Landing", repairs=(h.ref(4), h.ref(4)))
     refused("Landing", repairs=(h.ref(4, "Other/Repo"), h.ref(4, "other/repo")))
-    kept = dataclasses.replace(valid()["Landing"], repairs=(h.ref(4), h.ref(4, "other/repo"), h.ref(5, "other/repo")))
-    assert kept.repairs == (d.RepairRef(repo=None, number=4), d.RepairRef(repo="other/repo", number=4), d.RepairRef(repo="other/repo", number=5))
+    kept = dataclasses.replace(
+        valid()["Landing"], repairs=(h.ref(4), h.ref(4, "other/repo"), h.ref(5, "other/repo"))
+    )
+    assert kept.repairs == (
+        d.RepairRef(repo=None, number=4),
+        d.RepairRef(repo="other/repo", number=4),
+        d.RepairRef(repo="other/repo", number=5),
+    )
 
 
 def test_c8_59_a_landing_s_reverts_are_ids_with_no_id_twice() -> None:
     refused("Landing", reverts=(h.cid(1, 1), h.cid(1, 1)))
     refused("Landing", reverts=("HEAD",))
-    assert dataclasses.replace(valid()["Landing"], reverts=(h.cid(1, 1), h.ident(1))).reverts == (h.cid(1, 1), h.ident(1))
+    assert dataclasses.replace(valid()["Landing"], reverts=(h.cid(1, 1), h.ident(1))).reverts == (
+        h.cid(1, 1),
+        h.ident(1),
+    )
 
 
 @pytest.mark.parametrize("bad", [{"product": 1, "tests_ci": 0, "docs": 0}, (1, 0, 0), None])
@@ -209,12 +271,16 @@ def test_c8_59_a_landing_s_paths_is_a_paths_record(bad: Any) -> None:
     refused("Landing", paths=bad)
 
 
-def test_c8_59_a_landing_s_rewrites_never_target_itself_and_no_two_share_a_target_and_a_class() -> None:
+def test_c8_59_a_landing_s_rewrites_never_target_itself_and_no_two_share_a_target_and_a_class() -> (
+    None
+):
     refused("Landing", rewrites=(h.rw(2, 3),))
     refused("Landing", rewrites=(h.rw(1, 3), h.rw(1, 4)))
     refused("Landing", rewrites=(h.rw(1, 3, "docs"), h.rw(1, 4, "docs")))
     refused("Landing", rewrites=("a rewrite",))
-    kept = dataclasses.replace(valid()["Landing"], rewrites=(h.rw(1, 3), h.rw(1, 4, "tests_ci"), h.rw(1, 1, "docs")))
+    kept = dataclasses.replace(
+        valid()["Landing"], rewrites=(h.rw(1, 3), h.rw(1, 4, "tests_ci"), h.rw(1, 1, "docs"))
+    )
     assert len(kept.rewrites) == 3
 
 
@@ -224,7 +290,11 @@ def test_c8_59_a_landing_s_nodes_are_names_with_no_node_twice_and_none_is_the_no
     for bad in BAD_NAMES:
         refused("Landing", nodes=(bad,))
     longest = "n" * 255
-    assert dataclasses.replace(valid()["Landing"], nodes=(longest, "none", "é")).nodes == (longest, "none", "é")
+    assert dataclasses.replace(valid()["Landing"], nodes=(longest, "none", "é")).nodes == (
+        longest,
+        "none",
+        "é",
+    )
 
 
 # --- Paths, RepairRef, Rewrite, Release ------------------------------------------------------------
@@ -295,7 +365,9 @@ def test_c8_59_a_document_s_head_is_an_id_or_none() -> None:
     assert empty.head is None and empty.landings == ()
 
 
-def test_c8_59_a_document_s_known_is_sorted_by_number_with_no_number_twice_and_one_of_three_statuses() -> None:
+def test_c8_59_a_document_s_known_is_sorted_by_number_with_no_number_twice_and_one_of_three_statuses() -> (
+    None
+):
     refused("Document", known=((9, "issue"), (7, "issue")))
     refused("Document", known=((7, "issue"), (7, "pull_merged")))
     refused("Document", known=((7, "closed"),))
@@ -303,7 +375,9 @@ def test_c8_59_a_document_s_known_is_sorted_by_number_with_no_number_twice_and_o
     refused("Document", known=(("7", "issue"),))
     refused("Document", known=((True, "issue"),))
     refused("Document", known=((7,),))
-    kept = dataclasses.replace(valid()["Document"], known=((4, "pull_unmerged"), (7, "issue"), (12, "pull_merged")))
+    kept = dataclasses.replace(
+        valid()["Document"], known=((4, "pull_unmerged"), (7, "issue"), (12, "pull_merged"))
+    )
     assert kept.known == ((4, "pull_unmerged"), (7, "issue"), (12, "pull_merged"))
 
 

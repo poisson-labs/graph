@@ -25,15 +25,28 @@ from tests.own_helpers import at, entry, svc
 # --- GitHub -----------------------------------------------------------------------------------------
 
 REPOS = (
-    ("pricing-service", "acme/pricing-service", [
-        ("pricing", {"production": "production", "staging": "staging"}),
-        ("pricing-eu", {"prod-eu": "production"}),
-    ]),
+    (
+        "pricing-service",
+        "acme/pricing-service",
+        [
+            ("pricing", {"production": "production", "staging": "staging"}),
+            ("pricing-eu", {"prod-eu": "production"}),
+        ],
+    ),
     ("search-service", "acme/search-service", [("search", {"production": "production"})]),
 )
 GH_ENVIRONMENTS = ("production", "staging", "prod-eu", "preview")
 POOL = 5  # four commits the clone holds, and one it does not
-STATE_POOL = ("pending", "in_progress", "queued", "success", "success", "failure", "error", "inactive")
+STATE_POOL = (
+    "pending",
+    "in_progress",
+    "queued",
+    "success",
+    "success",
+    "failure",
+    "error",
+    "inactive",
+)
 
 
 @dataclass(frozen=True)
@@ -52,15 +65,21 @@ class GHWorld:
 
 @st.composite
 def gh_worlds(draw: st.DrawFn) -> GHWorld:
-    planned = draw(st.lists(st.builds(
-        Planned,
-        repo=st.integers(0, len(REPOS) - 1),
-        environment=st.sampled_from(GH_ENVIRONMENTS),
-        commit=st.integers(0, POOL - 1),
-        created=st.integers(0, 16),
-        statuses=st.lists(st.tuples(st.sampled_from(STATE_POOL), st.integers(0, 6)), max_size=4).map(
-            lambda s: tuple(sorted(s, key=lambda x: x[1]))),
-    ), max_size=14))
+    planned = draw(
+        st.lists(
+            st.builds(
+                Planned,
+                repo=st.integers(0, len(REPOS) - 1),
+                environment=st.sampled_from(GH_ENVIRONMENTS),
+                commit=st.integers(0, POOL - 1),
+                created=st.integers(0, 16),
+                statuses=st.lists(
+                    st.tuples(st.sampled_from(STATE_POOL), st.integers(0, 6)), max_size=4
+                ).map(lambda s: tuple(sorted(s, key=lambda x: x[1]))),
+            ),
+            max_size=14,
+        )
+    )
     return GHWorld(deployments=tuple(planned))
 
 
@@ -76,10 +95,16 @@ class GHBuilt:
         made = []
         for (name, slug, services), clone in zip(REPOS, self.clones):
             known = tuple(clone.trees)
-            made.append(ref2.GitHubRepo(
-                name=name, slug=slug, services=tuple((s, dict(m)) for s, m in services),
-                deployments=tuple(self.repos[slug]), readable=frozenset(c for c in known if clone.readable(c)), known=known,
-            ))
+            made.append(
+                ref2.GitHubRepo(
+                    name=name,
+                    slug=slug,
+                    services=tuple((s, dict(m)) for s, m in services),
+                    deployments=tuple(self.repos[slug]),
+                    readable=frozenset(c for c in known if clone.readable(c)),
+                    known=known,
+                )
+            )
         return made
 
 
@@ -89,7 +114,12 @@ def gh_build(world: GHWorld, root: Path) -> GHBuilt:
     clones, pools, registry = [], [], []
     for number, (name, slug, services) in enumerate(REPOS):
         r = og.Repo(root / name)
-        ids = r.commits([Spec({"app.py": f"{name} {i}\n"}, parent=None if i == 0 else i - 1) for i in range(POOL - 1)])
+        ids = r.commits(
+            [
+                Spec({"app.py": f"{name} {i}\n"}, parent=None if i == 0 else i - 1)
+                for i in range(POOL - 1)
+            ]
+        )
         r.move(ids[0], at(-20))
         missing = format(number + 10, "x") * 40  # a full id the clone does not hold
         clones.append(r)
@@ -104,7 +134,12 @@ def gh_build(world: GHWorld, root: Path) -> GHBuilt:
     ids = gh.Ids()
     for p in world.deployments:
         created = at(p.created / 2)
-        d = gh.Deployment(id=ids.deployment(), sha=pools[p.repo][p.commit], environment=p.environment, created_at=created)
+        d = gh.Deployment(
+            id=ids.deployment(),
+            sha=pools[p.repo][p.commit],
+            environment=p.environment,
+            created_at=created,
+        )
         deployments[REPOS[p.repo][1]].append(d)
         for state, delay in p.statuses:
             timed.append((at((p.created + delay) / 2), len(timed), d, state))
@@ -114,7 +149,12 @@ def gh_build(world: GHWorld, root: Path) -> GHBuilt:
 
 
 def _successes(world: GHWorld) -> list[tuple[int, str, int, int]]:
-    return sorted((p.repo, p.environment, p.created + d, p.commit) for p in world.deployments for s, d in p.statuses if s == "success")
+    return sorted(
+        (p.repo, p.environment, p.created + d, p.commit)
+        for p in world.deployments
+        for s, d in p.statuses
+        if s == "success"
+    )
 
 
 def gh_has_deploy_rollback_redeploy(world: GHWorld) -> bool:
@@ -146,7 +186,10 @@ def gh_has_a_deployment_that_never_succeeds(world: GHWorld) -> bool:
 
 
 def gh_has_a_commit_the_clone_does_not_hold(world: GHWorld) -> bool:
-    return any(p.commit == POOL - 1 and any(s == "success" for s, _ in p.statuses) for p in world.deployments)
+    return any(
+        p.commit == POOL - 1 and any(s == "success" for s, _ in p.statuses)
+        for p in world.deployments
+    )
 
 
 def gh_has_successes_out_of_creation_order(world: GHWorld) -> bool:
@@ -155,7 +198,9 @@ def gh_has_successes_out_of_creation_order(world: GHWorld) -> bool:
         for s, d in p.statuses:
             if s == "success":
                 by_env.setdefault((p.repo, p.environment), []).append((p.created, p.created + d))
-    return any(any(a[0] < b[0] and a[1] > b[1] for a in seq for b in seq) for seq in by_env.values())
+    return any(
+        any(a[0] < b[0] and a[1] > b[1] for a in seq for b in seq) for seq in by_env.values()
+    )
 
 
 def gh_has_two_successes_on_one_deployment(world: GHWorld) -> bool:
@@ -194,8 +239,11 @@ def trace_worlds(draw: st.DrawFn, *, ties: bool = False) -> tuple[list[ref2.Obs]
         times = sorted(draw(st.lists(st.integers(0, 60), min_size=n, max_size=n, unique=True)))
     obs = [
         ref2.Obs(
-            at=at(t / 4), environment=draw(st.sampled_from(ENVIRONMENTS)), service_name=draw(st.sampled_from(NAMES)),
-            service_version=draw(st.sampled_from(VERSIONS)), request_model=draw(st.sampled_from(REQUESTS)),
+            at=at(t / 4),
+            environment=draw(st.sampled_from(ENVIRONMENTS)),
+            service_name=draw(st.sampled_from(NAMES)),
+            service_version=draw(st.sampled_from(VERSIONS)),
+            request_model=draw(st.sampled_from(REQUESTS)),
             response_model=draw(st.sampled_from(RESPONSES)),
         )
         for t in times
@@ -203,7 +251,11 @@ def trace_worlds(draw: st.DrawFn, *, ties: bool = False) -> tuple[list[ref2.Obs]
     settings = {
         "settle": draw(st.integers(1, 3)),
         "environment_when_missing": draw(st.sampled_from([None, "production"])),
-        "only": draw(st.sampled_from(["all", "all", ["pricing", "gpt-a"], ["search", "gpt-b", "pricing-svc"]])),
+        "only": draw(
+            st.sampled_from(
+                ["all", "all", ["pricing", "gpt-a"], ["search", "gpt-b", "pricing-svc"]]
+            )
+        ),
         "names": draw(st.sampled_from([None, {"pricing": "pricing-svc"}])),
     }
     return obs, settings
@@ -218,7 +270,9 @@ def _sequences(obs: list[ref2.Obs], settings: dict[str, Any]) -> dict[tuple[Any,
         if environment is None:
             continue
         if ref2.given(o.service_version):
-            nodes.setdefault((environment, o.service_name, "code_deploy"), []).append(o.service_version)  # type: ignore[arg-type]
+            nodes.setdefault((environment, o.service_name, "code_deploy"), []).append(
+                o.service_version
+            )  # type: ignore[arg-type]
         if ref2.given(o.request_model) and ref2.given(o.response_model):
             nodes.setdefault((environment, o.request_model, "model"), []).append(o.response_model)  # type: ignore[arg-type]
     return nodes
@@ -229,7 +283,9 @@ def t_has_a_settled_change_and_a_return(world: tuple[list[ref2.Obs], dict[str, A
     found = ref2.detect(obs, **{**settings, "only": "all"})
     by_node: dict[tuple[str, str, str], list[tuple[str, str]]] = {}
     for r in found.rows:
-        by_node.setdefault((r["environment"], r["service"], r["kind"]), []).append((r["before"], r["after"]))
+        by_node.setdefault((r["environment"], r["service"], r["kind"]), []).append(
+            (r["before"], r["after"])
+        )
     return any(len(seq) >= 2 and seq[0][0] == seq[1][1] for seq in by_node.values())
 
 
@@ -267,7 +323,10 @@ def t_has_each_count(world: tuple[list[ref2.Obs], dict[str, Any]]) -> bool:
 
 def t_has_a_label_to_hash(world: tuple[list[ref2.Obs], dict[str, Any]]) -> bool:
     obs, settings = world
-    return any(r["after"].startswith("sha256:") for r in ref2.detect(obs, **{**settings, "only": "all"}).rows)
+    return any(
+        r["after"].startswith("sha256:")
+        for r in ref2.detect(obs, **{**settings, "only": "all"}).rows
+    )
 
 
 TRACE_CASES: dict[str, Callable[[tuple[list[ref2.Obs], dict[str, Any]]], bool]] = {

@@ -116,14 +116,26 @@ def user(login: str, api: str) -> dict[str, Any]:
     """The documented shape of a "simple user", as a deployment's or a status's `creator`."""
     at_user = f"{api}/users/{login}"
     return {
-        "name": None, "email": None,
-        "login": login, "id": 1, "node_id": "MDQ6VXNlcjE=", "avatar_url": "https://avatars.example.invalid/u/1",
-        "gravatar_id": "", "url": at_user, "html_url": f"https://github.example.invalid/{login}",
-        "followers_url": f"{at_user}/followers", "following_url": f"{at_user}/following{{/other_user}}",
-        "gists_url": f"{at_user}/gists{{/gist_id}}", "starred_url": f"{at_user}/starred{{/owner}}{{/repo}}",
-        "subscriptions_url": f"{at_user}/subscriptions", "organizations_url": f"{at_user}/orgs",
-        "repos_url": f"{at_user}/repos", "events_url": f"{at_user}/events{{/privacy}}",
-        "received_events_url": f"{at_user}/received_events", "type": "User", "site_admin": False,
+        "name": None,
+        "email": None,
+        "login": login,
+        "id": 1,
+        "node_id": "MDQ6VXNlcjE=",
+        "avatar_url": "https://avatars.example.invalid/u/1",
+        "gravatar_id": "",
+        "url": at_user,
+        "html_url": f"https://github.example.invalid/{login}",
+        "followers_url": f"{at_user}/followers",
+        "following_url": f"{at_user}/following{{/other_user}}",
+        "gists_url": f"{at_user}/gists{{/gist_id}}",
+        "starred_url": f"{at_user}/starred{{/owner}}{{/repo}}",
+        "subscriptions_url": f"{at_user}/subscriptions",
+        "organizations_url": f"{at_user}/orgs",
+        "repos_url": f"{at_user}/repos",
+        "events_url": f"{at_user}/events{{/privacy}}",
+        "received_events_url": f"{at_user}/received_events",
+        "type": "User",
+        "site_admin": False,
         "user_view_type": "public",
     }
 
@@ -139,7 +151,9 @@ class FakeGitHub:
         prefix: str = "",
         faults: Sequence[Fault] = (),
     ) -> None:
-        self.repos: dict[str, list[Deployment]] = {slug: list(deps) for slug, deps in (repos or {}).items()}
+        self.repos: dict[str, list[Deployment]] = {
+            slug: list(deps) for slug, deps in (repos or {}).items()
+        }
         self.token = token
         self.prefix = prefix.rstrip("/")
         self.faults = list(faults)
@@ -214,9 +228,11 @@ class FakeGitHub:
             "Content-Type": "application/json; charset=utf-8",
             "Content-Length": str(len(data)),
             "X-GitHub-Api-Version-Selected": "2022-11-28",
-            "x-ratelimit-limit": "5000", "x-ratelimit-remaining": str(remaining),
+            "x-ratelimit-limit": "5000",
+            "x-ratelimit-remaining": str(remaining),
             "x-ratelimit-reset": str(int((T0 + timedelta(hours=1)).timestamp())),
-            "x-ratelimit-used": str(5000 - remaining), "x-ratelimit-resource": "core",
+            "x-ratelimit-used": str(5000 - remaining),
+            "x-ratelimit-resource": "core",
         }
         base.update(extra)
         for name, value in base.items():
@@ -225,7 +241,9 @@ class FakeGitHub:
         if handler.command != "HEAD":
             handler.wfile.write(data)
 
-    def _fault(self, where: str, slug: str | None, page: int, deployment: int | None) -> Fault | None:
+    def _fault(
+        self, where: str, slug: str | None, page: int, deployment: int | None
+    ) -> Fault | None:
         with self._lock:
             for number, fault in enumerate(self.faults):
                 if fault.where not in ("any", where):
@@ -244,16 +262,31 @@ class FakeGitHub:
         return None
 
     def _route(
-        self, path: str, query: dict[str, str], headers: dict[str, str],
+        self,
+        path: str,
+        query: dict[str, str],
+        headers: dict[str, str],
     ) -> tuple[int, Any, dict[str, str], bool]:
         def error(status: int, message: str) -> tuple[int, Any, dict[str, str], bool]:
-            return status, {"message": message, "documentation_url": "https://docs.github.com/rest", "status": str(status)}, {}, False
+            return (
+                status,
+                {
+                    "message": message,
+                    "documentation_url": "https://docs.github.com/rest",
+                    "status": str(status),
+                },
+                {},
+                False,
+            )
 
         if not path.startswith(self.prefix + "/") and self.prefix:
             return error(404, "Not Found")
-        rest = path[len(self.prefix):].strip("/").split("/")
+        rest = path[len(self.prefix) :].strip("/").split("/")
         if not headers.get("user-agent"):
-            return error(403, "Request forbidden by administrative rules. Please make sure your request has a User-Agent header")
+            return error(
+                403,
+                "Request forbidden by administrative rules. Please make sure your request has a User-Agent header",
+            )
         if not headers.get("authorization"):
             return error(404, "Not Found")
         scheme, _, given = headers.get("authorization", "").partition(" ")
@@ -275,11 +308,19 @@ class FakeGitHub:
             fault = self._fault("deployments", slug, page, None)
             if fault is not None:
                 return self._faulted(fault)
-            chosen = [d for d in deployments if all(
-                query.get(name) in (None, getattr(d, name)) for name in ("sha", "ref", "task", "environment"))]
+            chosen = [
+                d
+                for d in deployments
+                if all(
+                    query.get(name) in (None, getattr(d, name))
+                    for name in ("sha", "ref", "task", "environment")
+                )
+            ]
             chosen.sort(key=lambda d: (d.created_at, d.id), reverse=True)
             items = [self._deployment(slug, d) for d in chosen]
-            return self._paged(items, page, per_page, query, f"{self.api}/repositories/{repo_id}/deployments")
+            return self._paged(
+                items, page, per_page, query, f"{self.api}/repositories/{repo_id}/deployments"
+            )
         if len(tail) >= 2 and tail[0] == "deployments" and tail[1].isdigit():
             found = [d for d in deployments if d.id == int(tail[1])]
             if not found:
@@ -293,8 +334,13 @@ class FakeGitHub:
                     return self._faulted(fault)
                 statuses = sorted(d.statuses, key=lambda s: (s.created_at, s.id), reverse=True)
                 items = [self._status(slug, d, s) for s in statuses]
-                return self._paged(items, page, per_page, query,
-                                   f"{self.api}/repositories/{repo_id}/deployments/{d.id}/statuses")
+                return self._paged(
+                    items,
+                    page,
+                    per_page,
+                    query,
+                    f"{self.api}/repositories/{repo_id}/deployments/{d.id}/statuses",
+                )
             if len(tail) == 4 and tail[2] == "statuses" and tail[3].isdigit():
                 matched = [s for s in d.statuses if s.id == int(tail[3])]
                 if matched:
@@ -314,19 +360,27 @@ class FakeGitHub:
             except ValueError:
                 return default
             return value if value >= 1 else default
+
         return number("page", 1), min(number("per_page", 30), 100)
 
     def _paged(
-        self, items: list[Any], page: int, per_page: int, query: Mapping[str, str], link_base: str,
+        self,
+        items: list[Any],
+        page: int,
+        per_page: int,
+        query: Mapping[str, str],
+        link_base: str,
     ) -> tuple[int, Any, dict[str, str], bool]:
         pages = max(1, -(-len(items) // per_page))
-        shown = items[(page - 1) * per_page: page * per_page]
+        shown = items[(page - 1) * per_page : page * per_page]
         extra: dict[str, str] = {}
         if pages > 1:
+
             def url(number: int) -> str:
                 kept = {k: v for k, v in query.items() if k != "page"}
                 kept["page"] = str(number)
                 return f"{link_base}?{urllib.parse.urlencode(kept)}"
+
             links = []
             if page < pages:
                 links += [f'<{url(page + 1)}>; rel="next"', f'<{url(pages)}>; rel="last"']
@@ -338,25 +392,44 @@ class FakeGitHub:
     def _deployment(self, slug: str, d: Deployment) -> dict[str, Any]:
         base = f"{self.api}/repos/{slug}"
         return {
-            "url": f"{base}/deployments/{d.id}", "id": d.id, "node_id": f"MDEwOkRlcGxveW1lbnR7{d.id}",
-            "sha": d.sha, "ref": d.ref, "task": d.task, "payload": dict(d.payload),
-            "original_environment": d.environment, "environment": d.environment,
-            "description": d.description, "creator": user(d.creator, self.api),
-            "created_at": stamp(d.created_at), "updated_at": stamp(max([d.created_at, *[s.created_at for s in d.statuses]])),
-            "statuses_url": f"{base}/deployments/{d.id}/statuses", "repository_url": base,
-            "transient_environment": False, "production_environment": d.environment == "production",
+            "url": f"{base}/deployments/{d.id}",
+            "id": d.id,
+            "node_id": f"MDEwOkRlcGxveW1lbnR7{d.id}",
+            "sha": d.sha,
+            "ref": d.ref,
+            "task": d.task,
+            "payload": dict(d.payload),
+            "original_environment": d.environment,
+            "environment": d.environment,
+            "description": d.description,
+            "creator": user(d.creator, self.api),
+            "created_at": stamp(d.created_at),
+            "updated_at": stamp(max([d.created_at, *[s.created_at for s in d.statuses]])),
+            "statuses_url": f"{base}/deployments/{d.id}/statuses",
+            "repository_url": base,
+            "transient_environment": False,
+            "production_environment": d.environment == "production",
             "performed_via_github_app": None,
         }
 
     def _status(self, slug: str, d: Deployment, s: Status) -> dict[str, Any]:
         base = f"{self.api}/repos/{slug}"
         return {
-            "url": f"{base}/deployments/{d.id}/statuses/{s.id}", "id": s.id, "node_id": f"MDE2OkRlcGxveW1lbnRTdGF0dXN7{s.id}",
-            "state": s.state, "creator": user(s.creator, self.api), "description": s.description,
-            "environment": d.environment, "target_url": s.target_url,
-            "created_at": stamp(s.created_at), "updated_at": stamp(s.created_at),
-            "deployment_url": f"{base}/deployments/{d.id}", "repository_url": base,
-            "environment_url": s.environment_url, "log_url": s.log_url, "performed_via_github_app": None,
+            "url": f"{base}/deployments/{d.id}/statuses/{s.id}",
+            "id": s.id,
+            "node_id": f"MDE2OkRlcGxveW1lbnRTdGF0dXN7{s.id}",
+            "state": s.state,
+            "creator": user(s.creator, self.api),
+            "description": s.description,
+            "environment": d.environment,
+            "target_url": s.target_url,
+            "created_at": stamp(s.created_at),
+            "updated_at": stamp(s.created_at),
+            "deployment_url": f"{base}/deployments/{d.id}",
+            "repository_url": base,
+            "environment_url": s.environment_url,
+            "log_url": s.log_url,
+            "performed_via_github_app": None,
         }
 
 
@@ -389,20 +462,36 @@ def deployed(
     **more: Any,
 ) -> Deployment:
     """A deployment created at `created`, with its statuses in the order given."""
-    d = Deployment(id=ids.deployment(), sha=sha, environment=environment, created_at=created, **more)
+    d = Deployment(
+        id=ids.deployment(), sha=sha, environment=environment, created_at=created, **more
+    )
     d.statuses = [Status(id=ids.status(), state=state, created_at=when) for state, when in states]
     return d
 
 
-def succeeded(ids: Ids, sha: str, minutes: float, *, environment: str = "production", took: float = 0.5,
-              superseded: float | None = None, **more: Any) -> Deployment:
+def succeeded(
+    ids: Ids,
+    sha: str,
+    minutes: float,
+    *,
+    environment: str = "production",
+    took: float = 0.5,
+    superseded: float | None = None,
+    **more: Any,
+) -> Deployment:
     """A deployment created `took` minutes before it succeeded at `minutes`: pending, in progress,
     success; then, when `superseded` is given, marked inactive at that minute, as GitHub marks an
     older deployment once a newer one to the same environment succeeds."""
-    states = [("pending", at(minutes - took)), ("in_progress", at(minutes - took / 2)), ("success", at(minutes))]
+    states = [
+        ("pending", at(minutes - took)),
+        ("in_progress", at(minutes - took / 2)),
+        ("success", at(minutes)),
+    ]
     if superseded is not None:
         states.append(("inactive", at(superseded)))
-    return deployed(ids, sha, environment=environment, created=at(minutes - took), states=states, **more)
+    return deployed(
+        ids, sha, environment=environment, created=at(minutes - took), states=states, **more
+    )
 
 
 def success_id(d: Deployment, nth: int = 0) -> str:
@@ -417,12 +506,16 @@ TOKEN = "a-github-token-for-the-tests"
 LOOKBACK = 6 * 3600  # long enough for every deployment the fixtures make
 
 
-def github_entry(base: Mapping[str, Any], slug: str, environments: Mapping[str, Mapping[str, str]]) -> dict[str, Any]:
+def github_entry(
+    base: Mapping[str, Any], slug: str, environments: Mapping[str, Mapping[str, str]]
+) -> dict[str, Any]:
     """A registered repo with its `github` key, and each named service's `github_environments`."""
     made = dict(base)
     made["github"] = slug
     made["services"] = [
-        {**s, "github_environments": dict(environments[s["service"]])} if s["service"] in environments else dict(s)
+        {**s, "github_environments": dict(environments[s["service"]])}
+        if s["service"] in environments
+        else dict(s)
         for s in base["services"]
     ]
     return made
@@ -464,6 +557,7 @@ def only_this_machine(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     monkeypatch.setattr(socket.socket, "connect", connect)
     monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
     for name in ("gethostbyname", "gethostbyname_ex", "gethostbyaddr"):
-        monkeypatch.setattr(socket, name, lambda *a, **k: (_ for _ in ()).throw(OSError("no lookup")), raising=False)
+        monkeypatch.setattr(
+            socket, name, lambda *a, **k: (_ for _ in ()).throw(OSError("no lookup")), raising=False
+        )
     return attempts
-

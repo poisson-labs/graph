@@ -33,22 +33,84 @@ class Touched(Exception):
 def sealed(monkeypatch: pytest.MonkeyPatch) -> None:
     """Make every function that opens a file, lists or resolves a folder, or starts a program
     raise. Pure work on a path's text (`os.path.isabs`, `normpath`) is left alone."""
+
     def refuse(*_a: Any, **_k: Any) -> Any:
         raise Touched("the disk was touched")
 
-    for module, names in ((builtins, ["open"]), (io, ["open"]),
-                          (os, ["open", "stat", "lstat", "listdir", "scandir", "readlink", "access", "walk", "getcwd", "chdir", "mkdir", "makedirs", "rename", "replace", "unlink", "system", "popen"]),
-                          (os.path, ["realpath", "exists", "lexists", "isfile", "isdir", "islink", "getmtime", "getsize", "samefile", "abspath"]),
-                          (subprocess, ["Popen", "run", "call", "check_output", "check_call"])):
+    for module, names in (
+        (builtins, ["open"]),
+        (io, ["open"]),
+        (
+            os,
+            [
+                "open",
+                "stat",
+                "lstat",
+                "listdir",
+                "scandir",
+                "readlink",
+                "access",
+                "walk",
+                "getcwd",
+                "chdir",
+                "mkdir",
+                "makedirs",
+                "rename",
+                "replace",
+                "unlink",
+                "system",
+                "popen",
+            ],
+        ),
+        (
+            os.path,
+            [
+                "realpath",
+                "exists",
+                "lexists",
+                "isfile",
+                "isdir",
+                "islink",
+                "getmtime",
+                "getsize",
+                "samefile",
+                "abspath",
+            ],
+        ),
+        (subprocess, ["Popen", "run", "call", "check_output", "check_call"]),
+    ):
         for name in names:
             monkeypatch.setattr(module, name, refuse)
-    for name in ("resolve", "exists", "is_file", "is_dir", "stat", "lstat", "open", "read_text", "read_bytes", "iterdir", "cwd", "absolute"):
+    for name in (
+        "resolve",
+        "exists",
+        "is_file",
+        "is_dir",
+        "stat",
+        "lstat",
+        "open",
+        "read_text",
+        "read_bytes",
+        "iterdir",
+        "cwd",
+        "absolute",
+    ):
         monkeypatch.setattr(Path, name, refuse)
 
 
 def base() -> dict[str, Any]:
-    return {"setup": NOWHERE, "map_file": None, "ask": None, "environment": "local", "repos": {}, "home": "cs-agents", "layer": None,
-            "core_changed_at": None, "min_runs": 30, "as_of": b.AS_OF}
+    return {
+        "setup": NOWHERE,
+        "map_file": None,
+        "ask": None,
+        "environment": "local",
+        "repos": {},
+        "home": "cs-agents",
+        "layer": None,
+        "core_changed_at": None,
+        "min_runs": 30,
+        "as_of": b.AS_OF,
+    }
 
 
 class Ask:
@@ -77,14 +139,32 @@ def cases() -> list[tuple[str, dict[str, Any]]]:
 
     add("both setup and map_file", map_file="/no/such/map.json")
     add("neither setup nor map_file", setup=None)
-    for key, value in (("environment", "production"), ("as_of", b.AS_OF), ("layer", "/no/such/layer.json"), ("home", "cs-agents")):
-        with_map = {"setup": None, "map_file": "/no/such/map.json", "environment": None, "as_of": None, "home": None}
+    for key, value in (
+        ("environment", "production"),
+        ("as_of", b.AS_OF),
+        ("layer", "/no/such/layer.json"),
+        ("home", "cs-agents"),
+    ):
+        with_map = {
+            "setup": None,
+            "map_file": "/no/such/map.json",
+            "environment": None,
+            "as_of": None,
+            "home": None,
+        }
         with_map[key] = value
         add(f"{key} given with a map file", **with_map)
     add("environment missing with a setup file", environment=None)
     add("as_of missing with a setup file", as_of=None)
     add("a relative setup", setup="poisson.toml")
-    add("a relative map_file", setup=None, map_file="stored/map.json", environment=None, as_of=None, home=None)
+    add(
+        "a relative map_file",
+        setup=None,
+        map_file="stored/map.json",
+        environment=None,
+        as_of=None,
+        home=None,
+    )
     add("a relative layer", layer="layer.json")
     add("a relative root", repos={"pricing-service": "../pricing-service"})
     add("a relative file", ask=Ask("files", "docs/a.md"))
@@ -109,8 +189,24 @@ def cases() -> list[tuple[str, dict[str, Any]]]:
         add(f"since {name!r}", ask=Ask("tree", name))
         add(f"base {name!r}", ask=Ask("pull", base=name))
         add(f"head {name!r}", ask=Ask("pull", base="main", head=name))
-    add("a pull request with a map file", setup=None, map_file="/no/such/map.json", environment=None, as_of=None, home=None, ask=Ask("pull", base="main"))
-    add("since with a map file", setup=None, map_file="/no/such/map.json", environment=None, as_of=None, home=None, ask=Ask("tree", "HEAD"))
+    add(
+        "a pull request with a map file",
+        setup=None,
+        map_file="/no/such/map.json",
+        environment=None,
+        as_of=None,
+        home=None,
+        ask=Ask("pull", base="main"),
+    )
+    add(
+        "since with a map file",
+        setup=None,
+        map_file="/no/such/map.json",
+        environment=None,
+        as_of=None,
+        home=None,
+        ask=Ask("tree", "HEAD"),
+    )
     add("an ask that is not one of the four", ask="pricing")
     add("repos that is no mapping", repos=[("pricing-service", "/abs")])
     return out
@@ -120,11 +216,15 @@ CASES = cases()
 
 
 @pytest.mark.parametrize("label,args", CASES, ids=[c[0] for c in CASES])
-def test_dwn1_32_a_check_on_the_arguments_alone_is_made_before_anything_is_read_or_started(label: str, args: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+def test_dwn1_32_a_check_on_the_arguments_alone_is_made_before_anything_is_read_or_started(
+    label: str, args: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
     args = made(args)
     with pytest.raises((ValueError, TypeError)) as plain:
         D().downstream(**args)
-    assert not isinstance(plain.value, (D().DownstreamError,)), "a wrong argument is not one of the package's own refusals"
+    assert not isinstance(plain.value, (D().DownstreamError,)), (
+        "a wrong argument is not one of the package's own refusals"
+    )
     sealed(monkeypatch)
     try:
         with pytest.raises((ValueError, TypeError)) as caught:
@@ -135,7 +235,9 @@ def test_dwn1_32_a_check_on_the_arguments_alone_is_made_before_anything_is_read_
     assert "MARKED-PATH-77aa" not in str(caught.value)
 
 
-def test_dwn1_32_the_seal_does_stop_a_call_whose_arguments_are_right(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_dwn1_32_the_seal_does_stop_a_call_whose_arguments_are_right(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     args = base()
     args["ask"] = b.node("pricing")
     with pytest.raises(D().SetupError) as missing:
@@ -149,16 +251,44 @@ def test_dwn1_32_the_seal_does_stop_a_call_whose_arguments_are_right(monkeypatch
         monkeypatch.undo()
 
 
-def test_dwn1_32_the_layer_s_functions_check_their_arguments_before_they_touch_the_disk(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_dwn1_32_the_layer_s_functions_check_their_arguments_before_they_touch_the_disk(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     good = D().LayerRun(scenario="s", at=b.AS_OF, tools=("t",), count=1)
     bad = D().LayerRun(scenario="s", at=NAIVE, tools=("t",), count=1)
     sealed(monkeypatch)
     try:
-        for call in (lambda: D().read_layer("relative/layer.json"),
-                     lambda: D().write_layer("relative/layer.json", system="s", environment="local", core_changed_at=None, runs=[good]),
-                     lambda: D().write_layer("/abs/own/layer.json", system="s", environment="local", core_changed_at=None, runs=[good, bad]),
-                     lambda: D().write_layer("/abs/own/layer.json", system=None, environment="local", core_changed_at=None, runs=[good]),
-                     lambda: D().write_layer("/abs/own/layer.json", system="s", environment="local", core_changed_at=OFFSET, runs=[good])):
+        for call in (
+            lambda: D().read_layer("relative/layer.json"),
+            lambda: D().write_layer(
+                "relative/layer.json",
+                system="s",
+                environment="local",
+                core_changed_at=None,
+                runs=[good],
+            ),
+            lambda: D().write_layer(
+                "/abs/own/layer.json",
+                system="s",
+                environment="local",
+                core_changed_at=None,
+                runs=[good, bad],
+            ),
+            lambda: D().write_layer(
+                "/abs/own/layer.json",
+                system=None,
+                environment="local",
+                core_changed_at=None,
+                runs=[good],
+            ),
+            lambda: D().write_layer(
+                "/abs/own/layer.json",
+                system="s",
+                environment="local",
+                core_changed_at=OFFSET,
+                runs=[good],
+            ),
+        ):
             with pytest.raises((ValueError, TypeError)):
                 call()
     finally:
@@ -167,16 +297,34 @@ def test_dwn1_32_the_layer_s_functions_check_their_arguments_before_they_touch_t
 
 # --- DWN1.46 ---------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("fault", ["two names by home", "two names by repos", "two repos one root", "two repos one root through a link", "a root inside another", "a root inside the home checkout"])
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "two names by home",
+        "two names by repos",
+        "two repos one root",
+        "two repos one root through a link",
+        "a root inside another",
+        "a root inside the home checkout",
+    ],
+)
 @pytest.mark.parametrize("what", ["node", "files", "working_tree", "pull_request"])
-def test_dwn1_46_a_check_on_the_folders_named_is_made_before_the_setup_file_s_contents_the_run_layer_or_git(what: str, fault: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_dwn1_46_a_check_on_the_folders_named_is_made_before_the_setup_file_s_contents_the_run_layer_or_git(
+    what: str, fault: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     world = r.World(tmp_path / "world")
     world.record(monkeypatch)
-    home = world.build("home", [["setup", "more/trio.toml"], ["write", "agent/main.py", "1\n"], ["commit", "base"]])
+    home = world.build(
+        "home", [["setup", "more/trio.toml"], ["write", "agent/main.py", "1\n"], ["commit", "base"]]
+    )
     (home.root / "poisson.toml").write_text(b.text("bad/not-toml.toml"))
     pricing, booking = b.checkout(tmp_path / "pricing"), b.checkout(tmp_path / "booking")
     (tmp_path / "alias").symlink_to(pricing, target_is_directory=True)
-    kw: dict[str, Any] = {"home": "app", "repos": {"pricing-service": pricing, "booking-service": booking}}
+    kw: dict[str, Any] = {
+        "home": "app",
+        "repos": {"pricing-service": pricing, "booking-service": booking},
+    }
     if fault == "two names by home":
         kw = {"home": "another-name", "repos": {"app": home.root}}
     elif fault == "two names by repos":
@@ -189,24 +337,46 @@ def test_dwn1_46_a_check_on_the_folders_named_is_made_before_the_setup_file_s_co
         kw["repos"]["booking-service"] = b.checkout(pricing / "vendor" / "booking")
     else:
         kw["repos"]["booking-service"] = b.checkout(home.root / "vendor" / "booking")
-    ask = {"node": b.node("pricing"), "files": b.files(pricing / "a.py"), "working_tree": b.tree(), "pull_request": b.pull(base="HEAD")}[what]
+    ask = {
+        "node": b.node("pricing"),
+        "files": b.files(pricing / "a.py"),
+        "working_tree": b.tree(),
+        "pull_request": b.pull(base="HEAD"),
+    }[what]
     world.clear_calls()
     with pytest.raises(ValueError) as caught:
-        b.ask(ask, setup=home.root / "poisson.toml", layer=b.FIX / "layers" / "cut-short.json", **kw)
-    assert not isinstance(caught.value, D().DownstreamError), f"{type(caught.value).__name__}: the setup file or the layer was read first"
+        b.ask(
+            ask, setup=home.root / "poisson.toml", layer=b.FIX / "layers" / "cut-short.json", **kw
+        )
+    assert not isinstance(caught.value, D().DownstreamError), (
+        f"{type(caught.value).__name__}: the setup file or the layer was read first"
+    )
     assert world.calls() == [], "git was run before the folders named were checked"
     assert str(tmp_path) not in str(caught.value)
 
 
-def test_dwn1_46_with_the_folders_right_the_same_call_is_refused_for_its_setup_file(tmp_path: Path) -> None:
+def test_dwn1_46_with_the_folders_right_the_same_call_is_refused_for_its_setup_file(
+    tmp_path: Path,
+) -> None:
     home = b.checkout(tmp_path / "home", "bad/not-toml.toml")
     with pytest.raises(D().SetupError) as caught:
-        b.ask(b.node("pricing"), setup=home / "poisson.toml", home="app", repos={"pricing-service": b.checkout(tmp_path / "pricing")}, layer=b.FIX / "layers" / "cut-short.json")
+        b.ask(
+            b.node("pricing"),
+            setup=home / "poisson.toml",
+            home="app",
+            repos={"pricing-service": b.checkout(tmp_path / "pricing")},
+            layer=b.FIX / "layers" / "cut-short.json",
+        )
     assert caught.value.reason == "not_toml"
 
 
-@pytest.mark.parametrize("file,reason", [("bad/not-toml.toml", "not_toml"), ("bad/no-system-name.toml", "no_system_name")])
-def test_a_setup_file_that_is_not_toml_or_names_no_system_is_refused_with_its_reason(file: str, reason: str, tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "file,reason",
+    [("bad/not-toml.toml", "not_toml"), ("bad/no-system-name.toml", "no_system_name")],
+)
+def test_a_setup_file_that_is_not_toml_or_names_no_system_is_refused_with_its_reason(
+    file: str, reason: str, tmp_path: Path
+) -> None:
     home = b.checkout(tmp_path / "home", file)
     for ask in (b.node("x"), b.files(pairs=[("a", "b.py")]), b.files(home / "x.py")):
         with pytest.raises(D().SetupError) as caught:

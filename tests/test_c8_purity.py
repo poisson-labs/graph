@@ -20,7 +20,7 @@ from tests.test_cs1_imports import NETWORK_MODULES
 
 #: Defines `exercise(d)`, which runs every function of the engine and every object's
 #: constructor and returns everything it got back.
-EXERCISE = '''
+EXERCISE = """
 def exercise(d):
     import dataclasses
     import datetime as dt
@@ -73,9 +73,11 @@ def exercise(d):
     rebuilt = tuple(type(x)(**{f.name: getattr(x, f.name) for f in dataclasses.fields(x)}) for x in built)
     words = tuple(d.fix_signal(title) for title in ("prefix", "bug-fix", None, "Hotfix: the build"))
     return (parsed, linked, tallies, shipped, text, back, rebuilt, words)
-'''
+"""
 
-PROBE_IMPORTS = EXERCISE + '''
+PROBE_IMPORTS = (
+    EXERCISE
+    + """
 import json, sys
 before = set(sys.modules)
 import poisson_graph
@@ -85,9 +87,11 @@ with_engine = sorted(set(sys.modules) - before)
 exercise(d)
 after_running = sorted(set(sys.modules) - before)
 print(json.dumps({"with_core": with_core, "with_engine": with_engine, "after_running": after_running}))
-'''
+"""
+)
 
-PROBE_NO_CLOCK = '''
+PROBE_NO_CLOCK = (
+    """
 import builtins, datetime, io, json, os, socket, subprocess, sys, time
 
 
@@ -164,15 +168,24 @@ for attempt in (
         patched.append(False)
 
 import poisson_graph.defects as d
-''' + EXERCISE + '''
+"""
+    + EXERCISE
+    + """
 first = exercise(d)
 second = exercise(d)
 sys.stdout.write(json.dumps({"patched": patched, "equal": first == second, "ran": len(first)}))
-'''
+"""
+)
 
 
 def fresh(probe: str) -> dict[str, Any]:
-    done = subprocess.run([sys.executable, "-I", "-c", probe], capture_output=True, text=True, timeout=120, check=False)
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", probe],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
     assert done.returncode == 0, done.stderr
     result: dict[str, Any] = json.loads(done.stdout)
     return result
@@ -185,7 +198,9 @@ def is_under(name: str, roots: tuple[str, ...]) -> bool:
 # --- C8.3 ------------------------------------------------------------------------------------------
 
 
-def test_c8_03_import_poisson_graph_does_not_load_the_engine_and_importing_the_engine_loads_none_of_the_others() -> None:
+def test_c8_03_import_poisson_graph_does_not_load_the_engine_and_importing_the_engine_loads_none_of_the_others() -> (
+    None
+):
     seen = fresh(PROBE_IMPORTS)
     assert "poisson_graph.defects" not in seen["with_core"]
     assert "poisson_graph.defects" in seen["with_engine"]
@@ -197,14 +212,20 @@ def test_c8_03_import_poisson_graph_does_not_load_the_engine_and_importing_the_e
 def test_c8_03_the_engine_loads_only_the_standard_library_and_graph_s_core() -> None:
     seen = fresh(PROBE_IMPORTS)
     stdlib = set(sys.stdlib_module_names)
-    strangers = [n for n in seen["after_running"] if n.split(".", 1)[0] not in stdlib and n.split(".", 1)[0] != "poisson_graph"]
+    strangers = [
+        n
+        for n in seen["after_running"]
+        if n.split(".", 1)[0] not in stdlib and n.split(".", 1)[0] != "poisson_graph"
+    ]
     assert strangers == []
 
 
 # --- C8.4 ------------------------------------------------------------------------------------------
 
 
-def test_c8_04_with_the_clock_files_network_programs_and_environment_shut_off_every_function_and_constructor_runs_and_repeats() -> None:
+def test_c8_04_with_the_clock_files_network_programs_and_environment_shut_off_every_function_and_constructor_runs_and_repeats() -> (
+    None
+):
     seen = fresh(PROBE_NO_CLOCK)
     assert seen["patched"] == [True] * 15
     assert seen["ran"] == 8
@@ -222,7 +243,11 @@ def engine_files() -> list[Path]:
 def imported(path: Path) -> list[str]:
     """Every module a file imports, at the top or inside a function, relative imports resolved."""
     names: list[str] = []
-    package = ["poisson_graph", "defects", *path.relative_to(Path(h.D().__file__).parent).parts[:-1]]
+    package = [
+        "poisson_graph",
+        "defects",
+        *path.relative_to(Path(h.D().__file__).parent).parts[:-1],
+    ]
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
         if isinstance(node, ast.Import):
             names.extend(alias.name for alias in node.names)
@@ -240,7 +265,9 @@ def test_c8_04_the_engine_s_source_imports_only_the_standard_library_and_poisson
     for path in engine_files():
         for name in imported(path):
             top = name.split(".", 1)[0]
-            assert top in sys.stdlib_module_names or top == "poisson_graph", f"{path.name} imports {name}"
+            assert top in sys.stdlib_module_names or top == "poisson_graph", (
+                f"{path.name} imports {name}"
+            )
             assert not is_under(name, h.NOT_LOADED), f"{path.name} imports {name}"
             assert not is_under(name, NETWORK_MODULES), f"{path.name} imports {name}"
 
@@ -256,4 +283,6 @@ def test_c8_04_the_engine_s_source_names_no_clock_and_no_environment() -> None:
             elif isinstance(node, ast.alias):
                 named.extend(n for n in (node.name.rsplit(".", 1)[-1], node.asname) if n)
             for name in named:
-                assert name not in h.CLOCK_AND_ENVIRONMENT, f"{path.name} line {getattr(node, 'lineno', '?')} names {name}"
+                assert name not in h.CLOCK_AND_ENVIRONMENT, (
+                    f"{path.name} line {getattr(node, 'lineno', '?')} names {name}"
+                )

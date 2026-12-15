@@ -29,13 +29,33 @@ KEYS = ["schema", "id", "asked", "layer", "counts", "declared", "receipt", "walk
 REPO_KEYS = ["repo", "declared", "known", "holds_node", "looked_at", "reason", "compared_from"]
 LAYER_KEYS = ["schema", "id", "system", "environment", "observes", "core_changed_at", "runs"]
 RUN_KEYS = ["scenario", "at", "tools", "count"]
-KINDS10 = ["agent", "service", "job", "channel", "shared", "memory", "index", "model", "prompt", "tool"]
-REASONS8 = ["no_runs", "too_few_runs", "stale", "not_observed", "undeclared_tool", "stale_map",
-            "dead_end", "unmatched_path"]
+KINDS10 = [
+    "agent",
+    "service",
+    "job",
+    "channel",
+    "shared",
+    "memory",
+    "index",
+    "model",
+    "prompt",
+    "tool",
+]
+REASONS8 = [
+    "no_runs",
+    "too_few_runs",
+    "stale",
+    "not_observed",
+    "undeclared_tool",
+    "stale_map",
+    "dead_end",
+    "unmatched_path",
+]
 STATUSES4 = ["connected", "dead_end", "pending_only", "no_path"]
 
 
 # --- text and ids (the system map's byte rules, by this file's own hand) -------------------------
+
 
 def dumps(value: Any) -> str:
     return json.dumps(value, ensure_ascii=True, allow_nan=False)
@@ -54,8 +74,8 @@ def seal(blank: str) -> str:
 def id_of(text: str) -> str:
     """The id a sealed text carries, checked to be the text's own."""
     start = text.index('"id": "') + len('"id": "')
-    found = text[start:start + 16]
-    assert own_id(text[:start] + text[start + 16:]) == found, "the document's id is not its own"
+    found = text[start : start + 16]
+    assert own_id(text[:start] + text[start + 16 :]) == found, "the document's id is not its own"
     return found
 
 
@@ -74,9 +94,14 @@ def moment(text: str | None) -> datetime | None:
 
 # --- the setup file and which repo the home checkout is ------------------------------------------
 
+
 def setup_parts(text: str) -> tuple[str, dict[str, Any], list[str]]:
     parsed = tomllib.loads(text)
-    return parsed["system"]["name"], parsed.get("depends", {}), [s["id"] for s in parsed.get("scenarios", [])]
+    return (
+        parsed["system"]["name"],
+        parsed.get("depends", {}),
+        [s["id"] for s in parsed.get("scenarios", [])],
+    )
 
 
 def declared_repos(depends: Mapping[str, Any]) -> list[str]:
@@ -91,7 +116,9 @@ def agent_repo(depends: Mapping[str, Any]) -> str | None:
     return agents[0] if set(declared_repos(depends)) == {agents[0]} else None
 
 
-def home_of(depends: Mapping[str, Any], *, repos_name: str | None, home: str | None) -> tuple[str | None, str | None]:
+def home_of(
+    depends: Mapping[str, Any], *, repos_name: str | None, home: str | None
+) -> tuple[str | None, str | None]:
     """The rules for the home checkout's name, in their order: the name, and how it was found."""
     if repos_name is not None:
         return repos_name, "repos"
@@ -101,19 +128,35 @@ def home_of(depends: Mapping[str, Any], *, repos_name: str | None, home: str | N
     return (found, "agent_repo") if found is not None else (None, None)
 
 
-def setup_map(text: str, *, home: str | None, environment: str = ENV, as_of: datetime = AS_OF) -> Any:
+def setup_map(
+    text: str, *, home: str | None, environment: str = ENV, as_of: datetime = AS_OF
+) -> Any:
     """`from_setup` of the file's three things, `granted` being every repo the declaration
     names and the home checkout's name."""
     system, depends, scenarios = setup_parts(text)
     granted = sorted(set(declared_repos(depends)) | ({home} if home is not None else set()))
-    return G().from_setup(system=system, environment=environment, depends=depends, scenarios=scenarios,
-                          granted=granted, as_of=as_of)
+    return G().from_setup(
+        system=system,
+        environment=environment,
+        depends=depends,
+        scenarios=scenarios,
+        granted=granted,
+        as_of=as_of,
+    )
 
 
 # --- the run layer -------------------------------------------------------------------------------
 
-def layer_text(*, system: str, environment: str = ENV, core_changed_at: datetime | None = None,
-               runs: Iterable[Mapping[str, Any]] = (), observes: Any = ("tool",), raw: bool = False) -> str:
+
+def layer_text(
+    *,
+    system: str,
+    environment: str = ENV,
+    core_changed_at: datetime | None = None,
+    runs: Iterable[Mapping[str, Any]] = (),
+    observes: Any = ("tool",),
+    raw: bool = False,
+) -> str:
     """A run layer's bytes. `runs` are plain `{scenario, at, tools, count}`; equal entries are
     merged and all are sorted, as the writer must. `raw` writes the entries as given, for
     a file the reader must refuse."""
@@ -122,13 +165,30 @@ def layer_text(*, system: str, environment: str = ENV, core_changed_at: datetime
     else:
         merged: dict[tuple[str, str, tuple[str, ...]], int] = {}
         for r in runs:
-            key = (r["scenario"], when(moment(r["at"]) if isinstance(r["at"], str) else r["at"]),
-                   tuple(sorted(set(r["tools"]))))
+            key = (
+                r["scenario"],
+                when(moment(r["at"]) if isinstance(r["at"], str) else r["at"]),
+                tuple(sorted(set(r["tools"]))),
+            )
             merged[key] = merged.get(key, 0) + r.get("count", 1)
         order = sorted(merged, key=lambda k: (k[0], moment(k[1]), k[2]))
-        entries = [{"scenario": s, "at": a, "tools": list(t), "count": merged[(s, a, t)]} for s, a, t in order]
-    return seal(dumps({"schema": LAYER, "id": "", "system": system, "environment": environment,
-                       "observes": list(observes), "core_changed_at": when(core_changed_at), "runs": entries}))
+        entries = [
+            {"scenario": s, "at": a, "tools": list(t), "count": merged[(s, a, t)]}
+            for s, a, t in order
+        ]
+    return seal(
+        dumps(
+            {
+                "schema": LAYER,
+                "id": "",
+                "system": system,
+                "environment": environment,
+                "observes": list(observes),
+                "core_changed_at": when(core_changed_at),
+                "runs": entries,
+            }
+        )
+    )
 
 
 def with_layer(m: Any, layer: Mapping[str, Any]) -> Any:
@@ -140,7 +200,9 @@ def with_layer(m: Any, layer: Mapping[str, Any]) -> Any:
     return G().layer(m, runs=reaches, observes=("tool",))
 
 
-def stale_time(file_time: datetime | None, given: datetime | None) -> tuple[datetime | None, str | None]:
+def stale_time(
+    file_time: datetime | None, given: datetime | None
+) -> tuple[datetime | None, str | None]:
     """The time the walk uses, and where it came from."""
     if file_time is None and given is None:
         return None, None
@@ -153,8 +215,14 @@ def stale_time(file_time: datetime | None, given: datetime | None) -> tuple[date
 
 # --- the counts, from the walk's and the map's own JSON ------------------------------------------
 
-def counts(walk: Mapping[str, Any], m: Mapping[str, Any], *, files: Mapping[str, int] | None,
-           repo_entries: list[dict[str, Any]]) -> dict[str, Any]:
+
+def counts(
+    walk: Mapping[str, Any],
+    m: Mapping[str, Any],
+    *,
+    files: Mapping[str, int] | None,
+    repo_entries: list[dict[str, Any]],
+) -> dict[str, Any]:
     kind = {n["id"]: n["kind"] for n in m["nodes"]}
     holders = {n["repo"] for n in m["nodes"] if n.get("repo") is not None}
     changed = sorted({c["node"] for c in walk["changed"]})
@@ -164,46 +232,83 @@ def counts(walk: Mapping[str, Any], m: Mapping[str, Any], *, files: Mapping[str,
         "core": len(walk["core"]) > 0,
         "changed": len(changed),
         "changed_by_kind": {k: sum(1 for c in changed if kind[c] == k) for k in KINDS10},
-        "reaches": {k: sum(1 for d in walk["downstream"] if kind[d["node"]] == k and d["node"] not in changed)
-                    for k in KINDS10},
+        "reaches": {
+            k: sum(
+                1 for d in walk["downstream"] if kind[d["node"]] == k and d["node"] not in changed
+            )
+            for k in KINDS10
+        },
         "scenarios": {
-            "total": sum(1 for n in m["nodes"] if n["kind"] == "scenario" and "declared" in n["origins"]),
+            "total": sum(
+                1 for n in m["nodes"] if n["kind"] == "scenario" and "declared" in n["origins"]
+            ),
             "classified": walk["connected"],
             "reached": outcomes.count("reached"),
             "not_seen": outcomes.count("not_seen"),
             "unknown": outcomes.count("unknown"),
-            "unknown_by_reason": {r: sum(1 for s in walk["scenarios"] if s["outcome"] == "unknown" and s["reason"] == r)
-                                  for r in REASONS8},
+            "unknown_by_reason": {
+                r: sum(
+                    1 for s in walk["scenarios"] if s["outcome"] == "unknown" and s["reason"] == r
+                )
+                for r in REASONS8
+            },
             "with_runs": sum(1 for s in walk["scenarios"] if s["runs"] > 0),
         },
-        "statuses": {s: len({c["node"] for c in walk["changed"] if c["status"] == s}) for s in STATUSES4},
+        "statuses": {
+            s: len({c["node"] for c in walk["changed"] if c["status"] == s}) for s in STATUSES4
+        },
         "not_on_map": len(walk["not_on_map"]),
         "pending": len(walk["pending"]),
         "dead_ends": len(walk["dead_ends"]),
         "cycles": len(walk["cycles"]),
         "unmatched_paths": walk["input"]["unmatched_count"],
-        "unmatched_no_node": sum(1 for p in walk["input"]["unmatched_paths"] if p.split(":", 1)[0] not in holders),
-        "files": {"given": files["given"], "placed": files["placed"], "repo_unknown": files["unplaced"]}
-        if files is not None else {"given": 0, "placed": 0, "repo_unknown": 0},
-        "repos": {k: sum(1 for e in repo_entries if e[k]) for k in ("declared", "known", "looked_at", "holds_node")},
+        "unmatched_no_node": sum(
+            1 for p in walk["input"]["unmatched_paths"] if p.split(":", 1)[0] not in holders
+        ),
+        "files": {
+            "given": files["given"],
+            "placed": files["placed"],
+            "repo_unknown": files["unplaced"],
+        }
+        if files is not None
+        else {"given": 0, "placed": 0, "repo_unknown": 0},
+        "repos": {
+            k: sum(1 for e in repo_entries if e[k])
+            for k in ("declared", "known", "looked_at", "holds_node")
+        },
     }
 
 
 # --- the envelope --------------------------------------------------------------------------------
 
+
 def envelope(
-    *, ask: str, setup: str | None = None, map_text: str | None = None,
-    name: str | None = None, change_kind: str | None = None,
+    *,
+    ask: str,
+    setup: str | None = None,
+    map_text: str | None = None,
+    name: str | None = None,
+    change_kind: str | None = None,
     touches: Mapping[str, Iterable[str]] | None = None,
     files: tuple[int, int, list[int]] | None = None,
-    known: Iterable[str] = (), home: str | None = None, home_from: str | None = None,
-    pair_repos: Iterable[str] = (), looked: Mapping[str, str | None] | None = None,
+    known: Iterable[str] = (),
+    home: str | None = None,
+    home_from: str | None = None,
+    pair_repos: Iterable[str] = (),
+    looked: Mapping[str, str | None] | None = None,
     not_looked: Mapping[str, str] | None = None,
-    since: str | None = None, base: str | None = None, head: str | None = None,
-    merge_bases: Iterable[str] | None = None, base_from: str | None = None,
-    declaration_from: str | None = None, declaration_changed: bool = False,
-    layer: str | None = None, core_changed_at: datetime | None = None,
-    environment: str | None = ENV, min_runs: int = MIN_RUNS, as_of: datetime | None = AS_OF,
+    since: str | None = None,
+    base: str | None = None,
+    head: str | None = None,
+    merge_bases: Iterable[str] | None = None,
+    base_from: str | None = None,
+    declaration_from: str | None = None,
+    declaration_changed: bool = False,
+    layer: str | None = None,
+    core_changed_at: datetime | None = None,
+    environment: str | None = ENV,
+    min_runs: int = MIN_RUNS,
+    as_of: datetime | None = AS_OF,
     parts: bool = False,
 ) -> Any:
     """The envelope's text for one ask, from what the test knows by construction.
@@ -237,11 +342,22 @@ def envelope(
         changed, unmatched = g.changed_from_node(m, name=name, change_kind=change_kind), ()
     else:
         door = "paths"
-        path_touches = [g.PathTouch(repo=repo, paths=tuple(sorted(set(paths))), renamed_from=(), whole=False)
-                        for repo, paths in sorted(touches.items()) if list(paths)]
+        path_touches = [
+            g.PathTouch(repo=repo, paths=tuple(sorted(set(paths))), renamed_from=(), whole=False)
+            for repo, paths in sorted(touches.items())
+            if list(paths)
+        ]
         changed, unmatched = g.changed_from_paths(m, touches=path_touches, services=())
-    walk = g.walk(m, door=door, changed=changed, min_runs=min_runs, core_changed_at=used, change_set=None,
-                  unmatched_paths=unmatched, declaration_changed=declaration_changed)
+    walk = g.walk(
+        m,
+        door=door,
+        changed=changed,
+        min_runs=min_runs,
+        core_changed_at=used,
+        change_set=None,
+        unmatched_paths=unmatched,
+        declaration_changed=declaration_changed,
+    )
     walk_text, map_text_, receipt = g.to_json(walk), g.to_json(m), g.receipt(walk, m=m)
     walk_doc, map_doc = json.loads(walk_text), json.loads(map_text_)
 
@@ -249,49 +365,132 @@ def envelope(
     entries = []
     for repo in sorted(set(named) | known | set(pair_repos)):
         seen = repo in looked
-        reason = None if seen else {"node": "not_asked", "files": "not_asked", "pull_request": "other_repo",
-                                    "working_tree": not_looked.get(repo, "not_known")}[ask]
-        entries.append({"repo": repo, "declared": repo in named, "known": repo in known,
-                        "holds_node": repo in holders, "looked_at": seen, "reason": reason,
-                        "compared_from": looked.get(repo) if ask == "working_tree" else None})
-    files_doc = None if files is None else {"given": files[0], "placed": files[1], "unplaced": len(files[2])}
+        reason = (
+            None
+            if seen
+            else {
+                "node": "not_asked",
+                "files": "not_asked",
+                "pull_request": "other_repo",
+                "working_tree": not_looked.get(repo, "not_known"),
+            }[ask]
+        )
+        entries.append(
+            {
+                "repo": repo,
+                "declared": repo in named,
+                "known": repo in known,
+                "holds_node": repo in holders,
+                "looked_at": seen,
+                "reason": reason,
+                "compared_from": looked.get(repo) if ask == "working_tree" else None,
+            }
+        )
+    files_doc = (
+        None
+        if files is None
+        else {"given": files[0], "placed": files[1], "unplaced": len(files[2])}
+    )
     asked = {
-        "ask": ask, "door": door, "name": name if ask == "node" else None,
-        "change_kind": change_kind if ask == "node" else None, "files": files_doc,
-        "unplaced": [] if files is None else [{"position": p, "reason": "repo_unknown"} for p in files[2]],
-        "repos": entries, "home": home, "home_from": home_from, "since": since, "base": base, "head": head,
-        "merge_bases": None if merge_bases is None else sorted(merge_bases), "base_from": base_from,
+        "ask": ask,
+        "door": door,
+        "name": name if ask == "node" else None,
+        "change_kind": change_kind if ask == "node" else None,
+        "files": files_doc,
+        "unplaced": []
+        if files is None
+        else [{"position": p, "reason": "repo_unknown"} for p in files[2]],
+        "repos": entries,
+        "home": home,
+        "home_from": home_from,
+        "since": since,
+        "base": base,
+        "head": head,
+        "merge_bases": None if merge_bases is None else sorted(merge_bases),
+        "base_from": base_from,
         "declaration_from": declaration_from or ("file" if setup is not None else "map_file"),
-        "environment": environment, "min_runs": min_runs, "as_of": when(as_of),
+        "environment": environment,
+        "min_runs": min_runs,
+        "as_of": when(as_of),
     }
     if layer_doc is not None:
         times = [moment(r["at"]) for r in layer_doc["runs"]]
-        use = {"state": "read", "id": layer_doc["id"], "runs": sum(r["count"] for r in layer_doc["runs"]),
-               "scenarios": len({r["scenario"] for r in layer_doc["runs"]}),
-               "since": when(min(times)) if times else None, "last_at": when(max(times)) if times else None}
+        use = {
+            "state": "read",
+            "id": layer_doc["id"],
+            "runs": sum(r["count"] for r in layer_doc["runs"]),
+            "scenarios": len({r["scenario"] for r in layer_doc["runs"]}),
+            "since": when(min(times)) if times else None,
+            "last_at": when(max(times)) if times else None,
+        }
     elif setup is None:
         rows = map_doc["scenarios"]
         sinces = [moment(r["since"]) for r in rows if r["since"] is not None]
         lasts = [moment(r["last_at"]) for r in rows if r["last_at"] is not None]
-        use = {"state": "in_map", "id": None, "runs": sum(r["runs"] for r in rows), "scenarios": len(rows),
-               "since": when(min(sinces)) if sinces else None, "last_at": when(max(lasts)) if lasts else None}
+        use = {
+            "state": "in_map",
+            "id": None,
+            "runs": sum(r["runs"] for r in rows),
+            "scenarios": len(rows),
+            "since": when(min(sinces)) if sinces else None,
+            "last_at": when(max(lasts)) if lasts else None,
+        }
     else:
-        use = {"state": "none", "id": None, "runs": 0, "scenarios": 0, "since": None, "last_at": None}
-    use.update({"core_changed_at": when(used), "core_changed_at_known": used is not None,
-                "core_changed_at_from": used_from})
+        use = {
+            "state": "none",
+            "id": None,
+            "runs": 0,
+            "scenarios": 0,
+            "since": None,
+            "last_at": None,
+        }
+    use.update(
+        {
+            "core_changed_at": when(used),
+            "core_changed_at_known": used is not None,
+            "core_changed_at_from": used_from,
+        }
+    )
     declared = None
     if depends is not None:
         ids = {n["id"] for n in map_doc["nodes"]}
-        node = {n: f"agent:{map_doc['system']}" if t["kind"] == "agent" else f"{t['kind']}:{n}" for n, t in depends.items()}
-        declared = {node[n]: sorted(t.get("cited", [])) for n, t in depends.items() if node[n] in ids}
+        node = {
+            n: f"agent:{map_doc['system']}" if t["kind"] == "agent" else f"{t['kind']}:{n}"
+            for n, t in depends.items()
+        }
+        declared = {
+            node[n]: sorted(t.get("cited", [])) for n, t in depends.items() if node[n] in ids
+        }
         declared = {k: declared[k] for k in sorted(declared)}
-    head_doc = {"schema": DOWNSTREAM, "id": "", "asked": asked, "layer": use,
-                "counts": counts(walk_doc, map_doc, files=files_doc, repo_entries=entries), "declared": declared}
-    blank = dumps(head_doc)[:-1] + ', "receipt": ' + receipt + ', "walk": ' + walk_text + ', "map": ' + map_text_ + "}"
+    head_doc = {
+        "schema": DOWNSTREAM,
+        "id": "",
+        "asked": asked,
+        "layer": use,
+        "counts": counts(walk_doc, map_doc, files=files_doc, repo_entries=entries),
+        "declared": declared,
+    }
+    blank = (
+        dumps(head_doc)[:-1]
+        + ', "receipt": '
+        + receipt
+        + ', "walk": '
+        + walk_text
+        + ', "map": '
+        + map_text_
+        + "}"
+    )
     text = seal(blank)
     if parts:
-        return {"text": text, "walk": walk, "map": m, "walk_text": walk_text, "map_text": map_text_,
-                "receipt": receipt, "doc": json.loads(text)}
+        return {
+            "text": text,
+            "walk": walk,
+            "map": m,
+            "walk_text": walk_text,
+            "map_text": map_text_,
+            "receipt": receipt,
+            "doc": json.loads(text),
+        }
     return text
 
 
@@ -301,10 +500,10 @@ def raw_values(text: str) -> dict[str, str]:
     decoder, out, at = json.JSONDecoder(), {}, 1
     while True:
         key, at = decoder.raw_decode(text, at)
-        assert text[at:at + 2] == ": ", "a key is not followed by a colon and one space"
+        assert text[at : at + 2] == ": ", "a key is not followed by a colon and one space"
         _, end = decoder.raw_decode(text, at + 2)
-        out[key] = text[at + 2:end]
-        if text[end:end + 2] == ", ":
+        out[key] = text[at + 2 : end]
+        if text[end : end + 2] == ", ":
             at = end + 2
             continue
         assert text[end:] == "}", "the document does not end where its last value ends"
@@ -320,8 +519,11 @@ def rebuild(text: str, edit: Any = None, **raw: str) -> str:
     head["id"] = ""
     if edit is not None:
         edit(head)
-    tail = "".join(f', "{key}": {raw.get(key, values.get(key))}' for key in ("receipt", "walk", "map")
-                   if raw.get(key, values.get(key)) is not None)
+    tail = "".join(
+        f', "{key}": {raw.get(key, values.get(key))}'
+        for key in ("receipt", "walk", "map")
+        if raw.get(key, values.get(key)) is not None
+    )
     return seal(dumps(head)[:-1] + tail + "}")
 
 

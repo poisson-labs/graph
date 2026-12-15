@@ -28,7 +28,10 @@ def built(name: str, *, changes: list[Any] | None = None) -> tuple[cases.Case, A
     c = cases.CASES[name]()
     given = c.changes if changes is None else changes
     made = sh.build(
-        given, before=sh.before_point(c.before, when=c.before_at), close=sh.by_measurement(c.close_at), width=c.width,
+        given,
+        before=sh.before_point(c.before, when=c.before_at),
+        close=sh.by_measurement(c.close_at),
+        width=c.width,
     )
     return c, made
 
@@ -52,8 +55,12 @@ def nodes(entries: Any) -> list[tuple[str, str]]:
 
 @pytest.mark.parametrize(
     "name",
-    ["one_change_one_step", "one_change_seen_by_two_sources", "a_better_precision_later_sets_the_step",
-     "an_approximate_sighting_beside_a_precise_one_is_ignored"],
+    [
+        "one_change_one_step",
+        "one_change_seen_by_two_sources",
+        "a_better_precision_later_sets_the_step",
+        "an_approximate_sighting_beside_a_precise_one_is_ignored",
+    ],
 )
 def test_cs4_17_one_run_of_precise_sightings_is_one_step_at_the_change_s_time(name: str) -> None:
     c, made = check(name)
@@ -83,7 +90,14 @@ def test_cs4_18_the_second_application_by_another_source_also_breaks_the_run() -
     assert candidate.after == "B"
 
 
-@pytest.mark.parametrize("name", ["applied_rolled_back_applied_again", "a_chain_across_sources", "a_late_step_and_a_step_inside_make_one_candidate"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "applied_rolled_back_applied_again",
+        "a_chain_across_sources",
+        "a_late_step_and_a_step_inside_make_one_candidate",
+    ],
+)
 def test_cs4_02_several_changes_to_one_node_are_one_candidate(name: str) -> None:
     _, made = check(name)
     (candidate,) = made.candidates
@@ -92,8 +106,13 @@ def test_cs4_02_several_changes_to_one_node_are_one_candidate(name: str) -> None
 
 
 def test_cs4_02_no_set_has_two_candidates_for_one_node() -> None:
-    changes = [ch("v0", "v1", 5), ch("v1", "v2", 10, source="hub"), ch("v2", "v3", 15, source="otel"),
-               ch("s0", "s1", 6, node=SEARCH), ch("s1", "s2", 9, node=SEARCH, source="hub")]
+    changes = [
+        ch("v0", "v1", 5),
+        ch("v1", "v2", 10, source="hub"),
+        ch("v2", "v3", 15, source="otel"),
+        ch("s0", "s1", 6, node=SEARCH),
+        ch("s1", "s2", 9, node=SEARCH, source="hub"),
+    ]
     made = sh.build(changes, before=sh.before_point({PRICING: "v0"}))
     assert len(nodes(made.candidates)) == len(set(nodes(made.candidates))) == 2
 
@@ -108,7 +127,9 @@ def test_cs4_19_a_step_at_exactly_the_before_point_is_not_in_the_set() -> None:
 def test_cs4_19_a_step_at_exactly_the_close_is_in_and_one_after_is_nowhere() -> None:
     c, made = check("a_step_at_the_close_is_in_and_one_after_is_nowhere")
     after_close = c.changes[1]
-    listed = [s.change.key for e in made.candidates for s in e.steps] + [h.change.key for h in made.held]
+    listed = [s.change.key for e in made.candidates for s in e.steps] + [
+        h.change.key for h in made.held
+    ]
     assert after_close.key not in listed
     assert after_close.key not in sh.S().to_json(made)
 
@@ -123,8 +144,12 @@ def test_cs4_20_an_earlier_step_after_the_anchor_is_in_the_set_and_late() -> Non
     assert older.key not in listed and anchor.key not in listed
 
 
-@pytest.mark.parametrize("name", ["no_late_step_when_the_version_is_not_known", "no_late_step_without_an_anchor"])
-def test_cs4_20_no_earlier_step_is_in_the_set_without_a_known_version_and_an_anchor(name: str) -> None:
+@pytest.mark.parametrize(
+    "name", ["no_late_step_when_the_version_is_not_known", "no_late_step_without_an_anchor"]
+)
+def test_cs4_20_no_earlier_step_is_in_the_set_without_a_known_version_and_an_anchor(
+    name: str,
+) -> None:
     check(name)
 
 
@@ -177,15 +202,20 @@ def test_cs4_24_a_break_at_the_first_step_is_against_the_measured_version() -> N
 
 
 def test_cs4_24_a_step_whose_before_is_unknown_is_never_a_break() -> None:
-    made = sh.build([ch(None, "v1", 5), ch(None, "v2", 10)], before=sh.before_point({PRICING: "v0"}))
+    made = sh.build(
+        [ch(None, "v1", 5), ch(None, "v2", 10)], before=sh.before_point({PRICING: "v0"})
+    )
     assert made.candidates[0].breaks == ()
 
 
 @pytest.mark.parametrize(
     "name",
-    ["pinnable_from_the_ends_only", "pinnable_never_wider_than_its_steps",
-     "no_before_pin_when_the_first_step_does_not_start_at_the_measured_version",
-     "no_before_pin_when_the_candidate_s_before_is_none"],
+    [
+        "pinnable_from_the_ends_only",
+        "pinnable_never_wider_than_its_steps",
+        "no_before_pin_when_the_first_step_does_not_start_at_the_measured_version",
+        "no_before_pin_when_the_candidate_s_before_is_none",
+    ],
 )
 def test_cs4_25_pinnable_is_derived_from_the_ends_and_never_wider(name: str) -> None:
     _, made = check(name)
@@ -209,7 +239,9 @@ def test_cs4_26_a_lone_change_from_nothing_known_is_a_candidate_from_none() -> N
 # --- CS4.27 and CS4.5, case by case ------------------------------------------------------------------
 
 
-def test_cs4_27_two_nodes_are_two_candidates_and_another_environment_s_change_is_not_listed() -> None:
+def test_cs4_27_two_nodes_are_two_candidates_and_another_environment_s_change_is_not_listed() -> (
+    None
+):
     c, made = check("two_nodes_and_two_environments")
     assert nodes(made.candidates) == [PRICING, SEARCH]
     staging = c.changes[2]
@@ -230,8 +262,12 @@ def test_cs4_27_a_node_can_be_a_candidate_and_have_a_held_change() -> None:
 # --- CS4.4 -----------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("name", ["rolled_back_inside_the_set", "rolled_back_to_the_first_step_s_before"])
-def test_cs4_04_a_node_that_ends_where_it_was_measured_is_rolled_back_not_a_candidate(name: str) -> None:
+@pytest.mark.parametrize(
+    "name", ["rolled_back_inside_the_set", "rolled_back_to_the_first_step_s_before"]
+)
+def test_cs4_04_a_node_that_ends_where_it_was_measured_is_rolled_back_not_a_candidate(
+    name: str,
+) -> None:
     _, made = check(name)
     (entry,) = made.rolled_back
     assert entry.at == entry.steps[-1].at
@@ -242,10 +278,19 @@ def test_cs4_04_a_node_that_ends_where_it_was_measured_is_rolled_back_not_a_cand
 
 
 def test_cs4_28_candidates_and_rolled_back_are_in_order_of_time_then_key() -> None:
-    changes = [ch("s0", "s1", 20, node=SEARCH), ch("v0", "v1", 10), ch("c0", "c1", 10, node=sh.PRICING_CONFIG),
-               ch("v1", "v2", 25), ch("r0", "r1", 3, node=("ranker", "model")), ch("r1", "r0", 4, node=("ranker", "model")),
-               ch("q0", "q1", 2, node=("queue", "flag")), ch("q1", "q0", 28, node=("queue", "flag"))]
-    made = sh.build(changes, before=sh.before_point({("ranker", "model"): "r0", ("queue", "flag"): "q0"}))
+    changes = [
+        ch("s0", "s1", 20, node=SEARCH),
+        ch("v0", "v1", 10),
+        ch("c0", "c1", 10, node=sh.PRICING_CONFIG),
+        ch("v1", "v2", 25),
+        ch("r0", "r1", 3, node=("ranker", "model")),
+        ch("r1", "r0", 4, node=("ranker", "model")),
+        ch("q0", "q1", 2, node=("queue", "flag")),
+        ch("q1", "q0", 28, node=("queue", "flag")),
+    ]
+    made = sh.build(
+        changes, before=sh.before_point({("ranker", "model"): "r0", ("queue", "flag"): "q0"})
+    )
     order = [(c.at, c.key) for c in made.candidates]
     assert order == sorted(order) and len(order) == 3
     rolled = [(r.at, r.steps[-1].change.key) for r in made.rolled_back]
@@ -260,12 +305,28 @@ def test_cs4_28_held_changes_are_in_order_of_time_then_key() -> None:
 
 def test_cs4_28_conflicts_are_in_order_of_key_then_field() -> None:
     reports = [
-        ch("v0", "v1", 5, source="git"), ch("v9", "v1", 5, source="hub"),
-        ch("s0", "s1", 6, node=SEARCH, source="git"), ch("s7", "s1", 6, node=SEARCH, source="hub"),
-        sh.h.change(service="pricing", before="v1", after="v2", source="git", id="g2", when=at(8),
-                    scope=pu.Scope(fraction=0.5, random=True)),
-        sh.h.change(service="pricing", before="v8", after="v2", source="hub", id="h2", when=at(8),
-                    scope=pu.Scope(fraction=0.25, random=False)),
+        ch("v0", "v1", 5, source="git"),
+        ch("v9", "v1", 5, source="hub"),
+        ch("s0", "s1", 6, node=SEARCH, source="git"),
+        ch("s7", "s1", 6, node=SEARCH, source="hub"),
+        sh.h.change(
+            service="pricing",
+            before="v1",
+            after="v2",
+            source="git",
+            id="g2",
+            when=at(8),
+            scope=pu.Scope(fraction=0.5, random=True),
+        ),
+        sh.h.change(
+            service="pricing",
+            before="v8",
+            after="v2",
+            source="hub",
+            id="h2",
+            when=at(8),
+            scope=pu.Scope(fraction=0.25, random=False),
+        ),
     ]
     made = sh.build(reports)
     order = [(c.key, c.field) for c in made.conflicts]
@@ -277,7 +338,10 @@ def test_cs4_28_conflicts_are_in_order_of_key_then_field() -> None:
 
 def test_cs4_28_a_set_carries_only_the_conflicts_of_the_changes_it_lists() -> None:
     inside = [ch("v0", "v1", 5, source="git"), ch("v9", "v1", 5, source="hub")]
-    elsewhere = [ch("s0", "s1", 50, node=SEARCH, source="git"), ch("s7", "s1", 50, node=SEARCH, source="hub")]
+    elsewhere = [
+        ch("s0", "s1", 50, node=SEARCH, source="git"),
+        ch("s7", "s1", 50, node=SEARCH, source="hub"),
+    ]
     made = sh.build(inside + elsewhere)
     assert {c.key for c in made.conflicts} == {inside[0].key}
 
@@ -292,10 +356,16 @@ def test_cs4_29_steps_to_two_nodes_at_one_instant_are_each_their_own_candidate()
 
 @pytest.mark.parametrize(
     "name",
-    ["a_tie_the_links_settle", "a_tie_only_the_other_order_settles", "one_change_s_sightings_at_one_instant_are_one_step",
-     "a_three_way_tie_the_links_settle"],
+    [
+        "a_tie_the_links_settle",
+        "a_tie_only_the_other_order_settles",
+        "one_change_s_sightings_at_one_instant_are_one_step",
+        "a_three_way_tie_the_links_settle",
+    ],
 )
-def test_cs4_30_a_same_instant_tie_is_ordered_by_its_links_whatever_order_it_was_given_in(name: str) -> None:
+def test_cs4_30_a_same_instant_tie_is_ordered_by_its_links_whatever_order_it_was_given_in(
+    name: str,
+) -> None:
     c, first = check(name)
     for order in itertools.permutations(c.changes):
         _, again = built(name, changes=list(order))
@@ -303,7 +373,12 @@ def test_cs4_30_a_same_instant_tie_is_ordered_by_its_links_whatever_order_it_was
 
 
 @pytest.mark.parametrize(
-    "name", ["a_tie_neither_order_settles", "a_tie_both_orders_settle", "a_tie_holds_the_node_s_other_changes_in_the_set"]
+    "name",
+    [
+        "a_tie_neither_order_settles",
+        "a_tie_both_orders_settle",
+        "a_tie_holds_the_node_s_other_changes_in_the_set",
+    ],
 )
 def test_cs4_30_a_tie_the_links_do_not_settle_holds_the_node(name: str) -> None:
     c, made = check(name)
@@ -353,11 +428,17 @@ def test_cs4_31_each_row_of_the_approximate_table(name: str) -> None:
 
 
 def test_cs4_31_the_rows_include_both_ends_of_the_interval() -> None:
-    assert {"approximate_ending_at_the_close_is_inside", "approximate_starting_at_the_close_crosses_it",
-            "approximate_starting_at_the_before_point_crosses_it", "approximate_ending_at_the_before_point_is_wholly_before"} <= set(ROWS)
+    assert {
+        "approximate_ending_at_the_close_is_inside",
+        "approximate_starting_at_the_close_crosses_it",
+        "approximate_starting_at_the_before_point_crosses_it",
+        "approximate_ending_at_the_before_point_is_wholly_before",
+    } <= set(ROWS)
 
 
-def test_cs4_33_an_approximate_change_alone_is_a_candidate_only_in_a_set_a_measurement_closed() -> None:
+def test_cs4_33_an_approximate_change_alone_is_a_candidate_only_in_a_set_a_measurement_closed() -> (
+    None
+):
     _, made = check("approximate_alone_inside_joins_when_a_measurement_closed_the_set")
     assert made.close.by == "measurement"
     alone = [approx("v0", "v1", 15)]

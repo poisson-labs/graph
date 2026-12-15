@@ -168,6 +168,7 @@ jobs:
         if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.13'
         run: |
           ruff check .
+          ruff format --check .
           mypy
       - name: Tests
         run: python -m pytest -q -rs

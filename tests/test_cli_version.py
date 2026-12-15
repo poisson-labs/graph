@@ -27,14 +27,21 @@ def script() -> Path:
 
 
 def environment() -> dict[str, str]:
-    passed = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL") if k in os.environ}
+    passed = {
+        k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL") if k in os.environ
+    }
     return {**passed, "NO_COLOR": "1"}
 
 
 def run_version() -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [str(script()), "--version"], stdin=subprocess.DEVNULL, capture_output=True, text=True,
-        env=environment(), timeout=10, check=False,
+        [str(script()), "--version"],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        env=environment(),
+        timeout=10,
+        check=False,
     )
 
 
@@ -58,14 +65,20 @@ sys.exit(main(["--version"]))
 """
 
 
-def test_cli_version_reads_the_version_from_the_installed_package_s_metadata(tmp_path: Path) -> None:
+def test_cli_version_reads_the_version_from_the_installed_package_s_metadata(
+    tmp_path: Path,
+) -> None:
     # The metadata of a distribution of the same name, placed first on the search path, records a
     # version no file of the package holds: the line must carry that version.
     info = tmp_path / "poisson_graph-9.8.7.dist-info"
     info.mkdir()
     (info / "METADATA").write_text("Metadata-Version: 2.1\nName: poisson-graph\nVersion: 9.8.7\n")
     done = subprocess.run(
-        [sys.executable, "-I", "-c", PROBE.format(folder=str(tmp_path))], stdin=subprocess.DEVNULL,
-        capture_output=True, text=True, timeout=60, check=False,
+        [sys.executable, "-I", "-c", PROBE.format(folder=str(tmp_path))],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
     )
     assert done.stdout.splitlines()[:1] == [f"{NAME} 9.8.7"], done.stderr

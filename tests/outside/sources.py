@@ -12,7 +12,16 @@ from typing import Any
 
 import poisson_graph as pu
 
-DEFAULT_KINDS = ("code_deploy", "model", "prompt", "tool_schema", "index", "memory", "flag", "config")
+DEFAULT_KINDS = (
+    "code_deploy",
+    "model",
+    "prompt",
+    "tool_schema",
+    "index",
+    "memory",
+    "flag",
+    "config",
+)
 
 
 def _answer(script: Any, **kwargs: Any) -> Any:

@@ -118,7 +118,11 @@ def test_cs4_15_no_function_reads_a_clock_the_environment_a_file_or_a_socket() -
     assert hasattr(S(), "build")  # the module is there to be run
     done = subprocess.run(
         [sys.executable, "-I", "-c", f"ROOT = {str(ROOT)!r}\n" + PATCHED],
-        capture_output=True, text=True, timeout=300, check=False, cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+        cwd=str(ROOT),
     )
     assert done.returncode == 0, done.stderr[-3000:]
     seen = json.loads(done.stdout)
@@ -146,19 +150,38 @@ def test_cs4_15_the_module_s_source_names_no_clock_no_environment_and_no_network
         tree = ast.parse(path.read_text(), filename=str(path))
         for node in ast.walk(tree):
             if isinstance(node, ast.Attribute):
-                assert node.attr not in ("now", "utcnow", "today", "environ", "environb", "getenv", "time_ns",
-                                         "monotonic", "perf_counter"), f"{path.name} line {node.lineno}: {node.attr}"
+                assert node.attr not in (
+                    "now",
+                    "utcnow",
+                    "today",
+                    "environ",
+                    "environb",
+                    "getenv",
+                    "time_ns",
+                    "monotonic",
+                    "perf_counter",
+                ), f"{path.name} line {node.lineno}: {node.attr}"
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-                assert node.func.id not in ("open", "input", "exec", "eval"), f"{path.name} line {node.lineno}"
+                assert node.func.id not in ("open", "input", "exec", "eval"), (
+                    f"{path.name} line {node.lineno}"
+                )
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     top = unit_of(alias.name)
-                    assert alias.name not in NETWORK_MODULES and top not in ("time", "socket"), f"{path.name} imports {alias.name}"
-                    assert top in sys.stdlib_module_names or top == "poisson_graph", f"{path.name} imports {alias.name}"
+                    assert alias.name not in NETWORK_MODULES and top not in ("time", "socket"), (
+                        f"{path.name} imports {alias.name}"
+                    )
+                    assert top in sys.stdlib_module_names or top == "poisson_graph", (
+                        f"{path.name} imports {alias.name}"
+                    )
             if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                 top = unit_of(node.module)
-                assert node.module not in NETWORK_MODULES and top not in ("time", "socket"), f"{path.name} imports {node.module}"
-                assert top in sys.stdlib_module_names or top == "poisson_graph", f"{path.name} imports {node.module}"
+                assert node.module not in NETWORK_MODULES and top not in ("time", "socket"), (
+                    f"{path.name} imports {node.module}"
+                )
+                assert top in sys.stdlib_module_names or top == "poisson_graph", (
+                    f"{path.name} imports {node.module}"
+                )
                 if node.module == "os":
                     assert not {a.name for a in node.names} & {"environ", "environb", "getenv"}
 
@@ -181,7 +204,11 @@ print(json.dumps({{
 
 def fresh(what: str) -> dict[str, Any]:
     done = subprocess.run(
-        [sys.executable, "-I", "-c", PROBE.format(what=what)], capture_output=True, text=True, timeout=120, check=False,
+        [sys.executable, "-I", "-c", PROBE.format(what=what)],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
     )
     assert done.returncode == 0, done.stderr[-3000:]
     result: dict[str, Any] = json.loads(done.stdout)
@@ -192,7 +219,9 @@ def test_cs4_16_import_of_the_module_loads_only_the_standard_library_and_the_pac
     seen = fresh("poisson_graph.sets")
     assert seen["has_build"] is True
     stdlib = set(seen["stdlib"])
-    strangers = [n for n in seen["new"] if unit_of(n) not in stdlib and unit_of(n) != "poisson_graph"]
+    strangers = [
+        n for n in seen["new"] if unit_of(n) not in stdlib and unit_of(n) != "poisson_graph"
+    ]
     assert strangers == []
 
 

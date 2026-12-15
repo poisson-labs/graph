@@ -17,8 +17,12 @@ from tests import sets_helpers as sh
 from tests.sets_helpers import PRICING, S, approx, at, ch
 
 
-def gaps_of(intakes: list[Any], sources: list[Any], changes: list[Any] | None = None) -> list[tuple[str, Any, Any, str]]:
-    made = sh.build([ch("v0", "v1", 5)] if changes is None else changes, intakes=intakes, sources=sources)
+def gaps_of(
+    intakes: list[Any], sources: list[Any], changes: list[Any] | None = None
+) -> list[tuple[str, Any, Any, str]]:
+    made = sh.build(
+        [ch("v0", "v1", 5)] if changes is None else changes, intakes=intakes, sources=sources
+    )
     return [(g.source, g.since, g.until, g.why) for g in made.gaps]
 
 
@@ -49,7 +53,9 @@ def test_cs4_42_the_covers_may_come_in_any_order() -> None:
 
 
 def test_cs4_42_a_cover_inside_another_changes_nothing() -> None:
-    assert gaps_of([covered("git", 0, 25), covered("git", 5, 10)], [GIT]) == [("git", at(25), at(30), "not_polled")]
+    assert gaps_of([covered("git", 0, 25), covered("git", 5, 10)], [GIT]) == [
+        ("git", at(25), at(30), "not_polled")
+    ]
 
 
 def test_cs4_42_a_hole_outside_the_interval_is_not_a_gap() -> None:
@@ -58,11 +64,15 @@ def test_cs4_42_a_hole_outside_the_interval_is_not_a_gap() -> None:
 
 
 def test_cs4_42_a_cover_reaching_outside_the_interval_is_cut_to_it() -> None:
-    assert gaps_of([covered("git", -60, 5), covered("git", 28, 90)], [GIT]) == [("git", at(5), at(28), "not_polled")]
+    assert gaps_of([covered("git", -60, 5), covered("git", 28, 90)], [GIT]) == [
+        ("git", at(5), at(28), "not_polled")
+    ]
 
 
 def test_cs4_42_a_cover_wholly_outside_the_interval_covers_nothing_in_it() -> None:
-    assert gaps_of([covered("git", -60, 0), covered("git", 30, 90)], [GIT]) == [("git", at(0), at(30), "not_polled")]
+    assert gaps_of([covered("git", -60, 0), covered("git", 30, 90)], [GIT]) == [
+        ("git", at(0), at(30), "not_polled")
+    ]
 
 
 def test_cs4_42_holes_between_covers_are_each_a_gap_in_order() -> None:
@@ -97,7 +107,9 @@ def test_cs4_42_a_source_s_covers_do_not_close_another_s_gaps() -> None:
 def test_cs4_42_a_source_that_polls_and_is_pushed_to_is_held_to_its_polls() -> None:
     both = sh.source_info("hub", modes=("poll", "push"))
     pushed = sh.intake("hub", covered=None, changes=[ch("v0", "v1", 5, source="hub")])
-    assert gaps_of([pushed, covered("hub", 0, 20)], [both]) == [("hub", at(20), at(30), "not_polled")]
+    assert gaps_of([pushed, covered("hub", 0, 20)], [both]) == [
+        ("hub", at(20), at(30), "not_polled")
+    ]
 
 
 # --- CS4.43 ---------------------------------------------------------------------------------------
@@ -138,7 +150,12 @@ def test_cs4_43_a_push_only_source_has_one_gap_over_the_whole_interval_whatever_
 
 
 def test_cs4_43_a_source_not_named_has_no_gap() -> None:
-    assert gaps_of([covered("otel", 0, 5), sh.intake("otel", error="the source raised during poll")], []) == []
+    assert (
+        gaps_of(
+            [covered("otel", 0, 5), sh.intake("otel", error="the source raised during poll")], []
+        )
+        == []
+    )
     assert gaps_of([covered("otel", 0, 5)], [GIT]) == [("git", at(0), at(30), "not_polled")]
 
 
@@ -156,7 +173,9 @@ def test_cs4_44_refusals_count_the_refused_records_of_each_source_s_intakes() ->
         sh.intake("git", covered=(at(0), at(30)), refused=["four"]),
         sh.intake("otel", covered=(at(0), at(30))),
     ]
-    made = sh.build([ch("v0", "v1", 5)], intakes=intakes, sources=[GIT, HUB, sh.source_info("otel")])
+    made = sh.build(
+        [ch("v0", "v1", 5)], intakes=intakes, sources=[GIT, HUB, sh.source_info("otel")]
+    )
     assert [(r.source, r.count) for r in made.refusals] == [("git", 1), ("hub", 3)]
 
 
@@ -201,8 +220,18 @@ def test_cs4_07_a_set_says_which_sources_and_intervals_it_did_not_hear_from() ->
 
 def test_cs4_07_gaps_do_not_change_what_the_set_lists() -> None:
     changes = [ch("v0", "v1", 5), approx("v1", "v2", 29)]
-    quiet = sh.build(changes, before=sh.before_point({PRICING: "v0"}), intakes=[covered("git", 0, 30)], sources=[GIT])
-    loud = sh.build(changes, before=sh.before_point({PRICING: "v0"}), intakes=[sh.intake("git", error="x")], sources=[GIT, HUB])
+    quiet = sh.build(
+        changes,
+        before=sh.before_point({PRICING: "v0"}),
+        intakes=[covered("git", 0, 30)],
+        sources=[GIT],
+    )
+    loud = sh.build(
+        changes,
+        before=sh.before_point({PRICING: "v0"}),
+        intakes=[sh.intake("git", error="x")],
+        sources=[GIT, HUB],
+    )
     assert sh.summary(quiet) == sh.summary(loud)
     assert quiet.gaps != loud.gaps
 
@@ -217,7 +246,9 @@ def test_cs4_45_a_set_closed_by_a_measurement_with_no_change_is_empty_and_stable
     assert a.empty is True
     assert a.candidates == () and a.rolled_back == () and a.held == ()
     assert a.id == b.id == sh.expected_id(a)
-    assert [(g.source, g.since, g.until, g.why) for g in a.gaps] == [("git", at(10), at(30), "not_polled")]
+    assert [(g.source, g.since, g.until, g.why) for g in a.gaps] == [
+        ("git", at(10), at(30), "not_polled")
+    ]
     assert sets.from_json(sets.to_json(a)) == a
 
 
@@ -229,11 +260,15 @@ def test_cs4_45_changes_outside_the_interval_leave_a_set_empty() -> None:
 @pytest.mark.parametrize(
     "changes, versions",
     [
-        pytest.param(lambda: [ch("v0", "v1", 5), ch("v1", "v0", 10)], {PRICING: "v0"}, id="rolled-back"),
+        pytest.param(
+            lambda: [ch("v0", "v1", 5), ch("v1", "v0", 10)], {PRICING: "v0"}, id="rolled-back"
+        ),
         pytest.param(lambda: [approx("v0", "v1", 29)], {PRICING: "v0"}, id="held"),
     ],
 )
-def test_cs4_45_a_set_with_no_candidate_is_empty_whatever_else_it_lists(changes: Any, versions: dict[Any, str]) -> None:
+def test_cs4_45_a_set_with_no_candidate_is_empty_whatever_else_it_lists(
+    changes: Any, versions: dict[Any, str]
+) -> None:
     made = sh.build(changes(), before=sh.before_point(versions))
     assert made.candidates == ()
     assert made.rolled_back or made.held

@@ -66,18 +66,35 @@ def github_rows(repos: Iterable[GitHubRepo]) -> list[Row]:
                 if s.state == "success":
                     events.setdefault(d.environment, []).append((s.created_at, s.id, d))
         for environment, seen in events.items():
-            listed = [(name, mapped[environment]) for name, mapped in repo.services if environment in mapped]
+            listed = [
+                (name, mapped[environment])
+                for name, mapped in repo.services
+                if environment in mapped
+            ]
             previous: str | None = None
             for when, status_id, d in sorted(seen, key=lambda e: (e[0], e[1])):
                 after = resolved(d.sha, repo)
                 if after == previous:
                     continue
                 for service, ours in listed:
-                    sides = {side for side, sha in (("before", previous), ("after", after)) if sha in repo.readable}
-                    rows.append(ref.row(
-                        service, previous, after, when, f"gh-{d.id}-{status_id}", environment=ours,
-                        pinnable=sides, source="github", precision="exact",
-                    ))
+                    sides = {
+                        side
+                        for side, sha in (("before", previous), ("after", after))
+                        if sha in repo.readable
+                    }
+                    rows.append(
+                        ref.row(
+                            service,
+                            previous,
+                            after,
+                            when,
+                            f"gh-{d.id}-{status_id}",
+                            environment=ours,
+                            pinnable=sides,
+                            source="github",
+                            precision="exact",
+                        )
+                    )
                 previous = after
     return ref.ordered(rows)
 
@@ -111,7 +128,11 @@ def is_identifier(text: str) -> bool:
 
 def ident(text: str) -> str:
     """An identifier as it stands; anything else as `sha256:` and the hash of its UTF-8 text."""
-    return text if is_identifier(text) else "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return (
+        text
+        if is_identifier(text)
+        else "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+    )
 
 
 def given(text: str | None) -> str | None:
@@ -180,20 +201,39 @@ def detect(
         if version is not None:
             assert o.service_name is not None
             name = names.get(o.service_name, o.service_name)
-            nodes.setdefault((ident(environment), ident(name), "code_deploy"), []).append((o.at, ident(version)))
+            nodes.setdefault((ident(environment), ident(name), "code_deploy"), []).append(
+                (o.at, ident(version))
+            )
         if paired:
             assert request is not None and response is not None
-            nodes.setdefault((ident(environment), ident(request), "model"), []).append((o.at, ident(response)))
+            nodes.setdefault((ident(environment), ident(request), "model"), []).append(
+                (o.at, ident(response))
+            )
     rows: list[Row] = []
     for (environment, name, kind), seq in nodes.items():
         if only != "all" and name not in only:
             continue
         for before, after, when in settled(seq, settle):
-            rows.append(ref.row(
-                name, before, after, when, None, kind=kind, environment=environment,  # type: ignore[arg-type]
-                pinnable=ref.BOTH if kind == "model" else (), source="otel", precision="approximate",
-            ))
-    return Found(rows=tuple(ordered(rows)), unnamed=unnamed, unversioned=unversioned, no_environment=no_environment)
+            rows.append(
+                ref.row(
+                    name,
+                    before,
+                    after,
+                    when,
+                    None,
+                    kind=kind,
+                    environment=environment,  # type: ignore[arg-type]
+                    pinnable=ref.BOTH if kind == "model" else (),
+                    source="otel",
+                    precision="approximate",
+                )
+            )
+    return Found(
+        rows=tuple(ordered(rows)),
+        unnamed=unnamed,
+        unversioned=unversioned,
+        no_environment=no_environment,
+    )
 
 
 def ordered(rows: Iterable[Row]) -> list[Row]:

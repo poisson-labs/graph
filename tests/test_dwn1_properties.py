@@ -29,20 +29,37 @@ from tests.support.dwn1_kit.build import D
 from tests.support.dwn1_kit.repos import covered
 
 SOLO = b.text("more/solo.toml")
-QUIET = [HealthCheck.too_slow, HealthCheck.filter_too_much, HealthCheck.function_scoped_fixture, HealthCheck.data_too_large]
+QUIET = [
+    HealthCheck.too_slow,
+    HealthCheck.filter_too_much,
+    HealthCheck.function_scoped_fixture,
+    HealthCheck.data_too_large,
+]
 
 
 def pair_ok(path: str) -> bool:
-    return bool(path) and not path.startswith("/") and not [p for p in path.split("/") if p in ("", ".", "..")]
+    return (
+        bool(path)
+        and not path.startswith("/")
+        and not [p for p in path.split("/") if p in ("", ".", "..")]
+    )
 
 
 @settings(max_examples=80, deadline=None, suppress_health_check=QUIET)
 @given(world=gen.worlds(max_tables=10, max_runs=120), data=st.data())
-def test_dwn1_01_on_generated_declarations_run_layers_and_asks_the_answer_is_gr1_s_walk_in_the_reference_s_envelope(world: dict[str, Any], data: Any, tmp_path_factory: pytest.TempPathFactory) -> None:
+def test_dwn1_01_on_generated_declarations_run_layers_and_asks_the_answer_is_gr1_s_walk_in_the_reference_s_envelope(
+    world: dict[str, Any], data: Any, tmp_path_factory: pytest.TempPathFactory
+) -> None:
     args = world["args"]
-    text = b.toml({"system": args["system"], "depends": args["depends"], "scenarios": args["scenarios"]})
+    text = b.toml(
+        {"system": args["system"], "depends": args["depends"], "scenarios": args["scenarios"]}
+    )
     parsed = ref.setup_parts(text)
-    assert parsed == (args["system"], json.loads(json.dumps(args["depends"])), list(args["scenarios"])), "the kit's TOML writer lost something"
+    assert parsed == (
+        args["system"],
+        json.loads(json.dumps(args["depends"])),
+        list(args["scenarios"]),
+    ), "the kit's TOML writer lost something"
     base = tmp_path_factory.mktemp("generated")
     home_root = b.checkout(base / "home")
     setup = home_root / "poisson.toml"
@@ -52,23 +69,64 @@ def test_dwn1_01_on_generated_declarations_run_layers_and_asks_the_answer_is_gr1
     home, home_from = ref.home_of(parsed[1], repos_name=None, home=given_home)
     layer_text = None
     if world["runs"] and data.draw(st.booleans()):
-        layer_text = ref.layer_text(system=args["system"], environment=args["environment"], core_changed_at=data.draw(st.sampled_from([None, world["core_changed_at"]])),
-                                    runs=[{**run, "count": 1} for run in world["runs"]])
+        layer_text = ref.layer_text(
+            system=args["system"],
+            environment=args["environment"],
+            core_changed_at=data.draw(st.sampled_from([None, world["core_changed_at"]])),
+            runs=[{**run, "count": 1} for run in world["runs"]],
+        )
         (base / "layer").mkdir()
         (base / "layer" / "layer.json").write_text(layer_text)
-    kw: dict[str, Any] = {"setup": setup, "home": given_home, "environment": args["environment"], "as_of": args["as_of"], "min_runs": world["min_runs"],
-                          "layer": base / "layer" / "layer.json" if layer_text else None, "core_changed_at": data.draw(st.sampled_from([None, world["core_changed_at"]]))}
-    same = {"setup": text, "home": home, "home_from": home_from, "environment": args["environment"], "as_of": args["as_of"], "min_runs": world["min_runs"],
-            "layer": layer_text, "core_changed_at": kw["core_changed_at"]}
-    names = sorted({*parsed[1], *(n for t in parsed[1].values() for n in t.get("names", [])), *gen.raw_tools(args), *args["scenarios"], args["system"], "no-such-node"})
+    kw: dict[str, Any] = {
+        "setup": setup,
+        "home": given_home,
+        "environment": args["environment"],
+        "as_of": args["as_of"],
+        "min_runs": world["min_runs"],
+        "layer": base / "layer" / "layer.json" if layer_text else None,
+        "core_changed_at": data.draw(st.sampled_from([None, world["core_changed_at"]])),
+    }
+    same = {
+        "setup": text,
+        "home": home,
+        "home_from": home_from,
+        "environment": args["environment"],
+        "as_of": args["as_of"],
+        "min_runs": world["min_runs"],
+        "layer": layer_text,
+        "core_changed_at": kw["core_changed_at"],
+    }
+    names = sorted(
+        {
+            *parsed[1],
+            *(n for t in parsed[1].values() for n in t.get("names", [])),
+            *gen.raw_tools(args),
+            *args["scenarios"],
+            args["system"],
+            "no-such-node",
+        }
+    )
     for name in data.draw(st.lists(st.sampled_from(names), min_size=1, max_size=3, unique=True)):
         kind = data.draw(st.sampled_from([None, None, "code_deploy", "model", "config"]))
         answer = b.ask(b.node(name, kind), **kw)
         want = ref.envelope(ask="node", name=name, change_kind=kind, parts=True, **same)
-        assert D().to_json(answer) == want["text"] and answer.walk == want["walk"] and answer.map == want["map"]
+        assert (
+            D().to_json(answer) == want["text"]
+            and answer.walk == want["walk"]
+            and answer.map == want["map"]
+        )
         assert D().from_json(want["text"]) == answer
-    pairs = sorted({(t["repo"], p) for t in world["touches"] for p in [*t["paths"], *t["renamed_from"]] if pair_ok(p) and re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", t["repo"])})
-    placed = [f"docs/{i}.md" for i in range(data.draw(st.integers(0, 2)))] if home is not None else []
+    pairs = sorted(
+        {
+            (t["repo"], p)
+            for t in world["touches"]
+            for p in [*t["paths"], *t["renamed_from"]]
+            if pair_ok(p) and re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", t["repo"])
+        }
+    )
+    placed = (
+        [f"docs/{i}.md" for i in range(data.draw(st.integers(0, 2)))] if home is not None else []
+    )
     if pairs or placed:
         touches: dict[str, set[str]] = {}
         for repo, path in pairs:
@@ -78,18 +136,57 @@ def test_dwn1_01_on_generated_declarations_run_layers_and_asks_the_answer_is_gr1
         stray = [base / "stray" / "x.py"] if data.draw(st.booleans()) else []
         on_disk = [home_root / p for p in placed] + stray
         answer = b.ask(b.files(*on_disk, pairs=pairs), **kw)
-        want = ref.envelope(ask="files", touches=touches, files=(len(on_disk) + len(pairs), len(placed) + len(pairs), [len(placed)] if stray else []),
-                            pair_repos=[repo for repo, _ in pairs], parts=True, **same)
+        want = ref.envelope(
+            ask="files",
+            touches=touches,
+            files=(
+                len(on_disk) + len(pairs),
+                len(placed) + len(pairs),
+                [len(placed)] if stray else [],
+            ),
+            pair_repos=[repo for repo, _ in pairs],
+            parts=True,
+            **same,
+        )
         assert D().to_json(answer) == want["text"] and answer.walk == want["walk"]
 
 
-FILES = [f"{folder}/{name}" for folder in ("docs", "docs/deep", "notes", "agent", "services/svc") for name in ("a.md", "b.md", "c.py")]
-EDITS = st.lists(st.tuples(st.sampled_from(["edit", "edit-same-size", "delete", "rename", "new", "ignored", "same", "stage", "stage-then-undo"]), st.integers(0, len(FILES) - 1), st.integers(0, 99)), max_size=10)
+FILES = [
+    f"{folder}/{name}"
+    for folder in ("docs", "docs/deep", "notes", "agent", "services/svc")
+    for name in ("a.md", "b.md", "c.py")
+]
+EDITS = st.lists(
+    st.tuples(
+        st.sampled_from(
+            [
+                "edit",
+                "edit-same-size",
+                "delete",
+                "rename",
+                "new",
+                "ignored",
+                "same",
+                "stage",
+                "stage-then-undo",
+            ]
+        ),
+        st.integers(0, len(FILES) - 1),
+        st.integers(0, 99),
+    ),
+    max_size=10,
+)
 
 
 @settings(max_examples=30, deadline=None, suppress_health_check=QUIET)
-@given(start=st.lists(st.sampled_from(FILES), min_size=3, max_size=10, unique=True), edits=EDITS, since=st.booleans())
-def test_dwn1_17_on_generated_repositories_with_random_edits_the_paths_lie_between_the_directory_oracle_s_two_sets(start: list[str], edits: list[Any], since: bool, tmp_path_factory: pytest.TempPathFactory) -> None:
+@given(
+    start=st.lists(st.sampled_from(FILES), min_size=3, max_size=10, unique=True),
+    edits=EDITS,
+    since=st.booleans(),
+)
+def test_dwn1_17_on_generated_repositories_with_random_edits_the_paths_lie_between_the_directory_oracle_s_two_sets(
+    start: list[str], edits: list[Any], since: bool, tmp_path_factory: pytest.TempPathFactory
+) -> None:
     with pytest.MonkeyPatch.context() as patch:
         world = r.World(tmp_path_factory.mktemp("repo"))
         world.record(patch)
@@ -136,22 +233,49 @@ def test_dwn1_17_on_generated_repositories_with_random_edits_the_paths_lie_betwe
         answer = b.ask(b.tree("HEAD~1" if since else None), setup=repo.root / "poisson.toml")
         got = b.doc(answer)
         seen = {p.split(":", 1)[1] for p in got["walk"]["input"]["unmatched_paths"]}
-        assert {p for p in lower if not covered(p)} <= seen <= {p for p in upper if not covered(p)}, (sorted(lower), sorted(seen), sorted(upper))
+        assert (
+            {p for p in lower if not covered(p)} <= seen <= {p for p in upper if not covered(p)}
+        ), (sorted(lower), sorted(seen), sorted(upper))
         nodes = {c["node"] for c in got["walk"]["changed"]}
-        assert {covered(p) for p in lower if covered(p)} <= nodes <= {covered(p) for p in upper if covered(p)}
+        assert (
+            {covered(p) for p in lower if covered(p)}
+            <= nodes
+            <= {covered(p) for p in upper if covered(p)}
+        )
         assert got["asked"]["repos"][0]["compared_from"] == repo.id("base" if since else "next")
         if not moved:
-            assert seen == {p for p in lower if not covered(p)} and nodes == {covered(p) for p in lower if covered(p)}
-            assert D().to_json(answer) == ref.envelope(ask="working_tree", setup=SOLO, touches={"solo": lower}, home="solo", home_from="agent_repo",
-                                                       looked={"solo": repo.id("base" if since else "next")}, since=repo.id("base") if since else None)
+            assert seen == {p for p in lower if not covered(p)} and nodes == {
+                covered(p) for p in lower if covered(p)
+            }
+            assert D().to_json(answer) == ref.envelope(
+                ask="working_tree",
+                setup=SOLO,
+                touches={"solo": lower},
+                home="solo",
+                home_from="agent_repo",
+                looked={"solo": repo.id("base" if since else "next")},
+                since=repo.id("base") if since else None,
+            )
 
 
-STEPS = st.lists(st.tuples(st.sampled_from(["commit", "commit", "commit", "branch", "switch", "merge", "delete", "rename"]), st.integers(0, 99), st.integers(0, 99)), min_size=3, max_size=14)
+STEPS = st.lists(
+    st.tuples(
+        st.sampled_from(
+            ["commit", "commit", "commit", "branch", "switch", "merge", "delete", "rename"]
+        ),
+        st.integers(0, 99),
+        st.integers(0, 99),
+    ),
+    min_size=3,
+    max_size=14,
+)
 
 
 @settings(max_examples=25, deadline=None, suppress_health_check=QUIET)
 @given(steps=STEPS, data=st.data())
-def test_dwn1_19_on_generated_histories_the_paths_are_the_brute_force_merge_base_oracle_s(steps: list[Any], data: Any, tmp_path_factory: pytest.TempPathFactory) -> None:
+def test_dwn1_19_on_generated_histories_the_paths_are_the_brute_force_merge_base_oracle_s(
+    steps: list[Any], data: Any, tmp_path_factory: pytest.TempPathFactory
+) -> None:
     with pytest.MonkeyPatch.context() as patch:
         world = r.World(tmp_path_factory.mktemp("history"))
         world.record(patch)
@@ -184,9 +308,15 @@ def test_dwn1_19_on_generated_histories_the_paths_are_the_brute_force_merge_base
             elif verb == "merge":
                 other = branches[x % len(branches)]
                 theirs = world.git(repo.root, "rev-parse", other)
-                if other != on and theirs not in repo.ancestors(repo.head) and repo.head not in repo.ancestors(theirs):
+                if (
+                    other != on
+                    and theirs not in repo.ancestors(repo.head)
+                    and repo.head not in repo.ancestors(theirs)
+                ):
                     n += 1
-                    done = world.git(repo.root, "merge", "-q", "--no-ff", "--no-commit", other, ok=False)
+                    done = world.git(
+                        repo.root, "merge", "-q", "--no-ff", "--no-commit", other, ok=False
+                    )
                     del done
                     if world.git(repo.root, "ls-files", "--unmerged"):
                         world.git(repo.root, "merge", "--abort", ok=False)
@@ -198,9 +328,24 @@ def test_dwn1_19_on_generated_histories_the_paths_are_the_brute_force_merge_base
         base, head = data.draw(st.sampled_from(labels)), data.draw(st.sampled_from(labels))
         bases, paths = repo.pull_paths(repo.id(base), repo.id(head))
         assert bases, "every commit here shares the first"
-        answer = b.ask(b.pull(base=repo.id(base), head=repo.id(head)), setup=repo.root / "poisson.toml", home="app")
+        answer = b.ask(
+            b.pull(base=repo.id(base), head=repo.id(head)),
+            setup=repo.root / "poisson.toml",
+            home="app",
+        )
         got = b.doc(answer)
         assert got["asked"]["merge_bases"] == sorted(bases)
         assert {p.split(":", 1)[1] for p in got["walk"]["input"]["unmatched_paths"]} == paths
-        assert D().to_json(answer) == ref.envelope(ask="pull_request", setup=b.text("more/trio.toml"), touches={"app": paths}, home="app", home_from="home", looked={"app": None},
-                                                   base=repo.id(base), head=repo.id(head), merge_bases=bases, base_from="given", declaration_from="head")
+        assert D().to_json(answer) == ref.envelope(
+            ask="pull_request",
+            setup=b.text("more/trio.toml"),
+            touches={"app": paths},
+            home="app",
+            home_from="home",
+            looked={"app": None},
+            base=repo.id(base),
+            head=repo.id(head),
+            merge_bases=bases,
+            base_from="given",
+            declaration_from="head",
+        )

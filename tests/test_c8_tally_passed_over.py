@@ -41,7 +41,9 @@ GROUPINGS = [None, "class", "node", {ID(1): ("north",), ID(2): ("north", "east")
 
 
 @pytest.mark.parametrize("by", GROUPINGS, ids=["none", "class", "node", "mapping"])
-@pytest.mark.parametrize("pair, reason", STRANGERS, ids=["to-a-landing", "to-no-landing", "to-itself"])
+@pytest.mark.parametrize(
+    "pair, reason", STRANGERS, ids=["to-a-landing", "to-no-landing", "to-itself"]
+)
 def test_c8_77_a_confirmed_line_whose_first_id_is_no_landing_changes_no_tally_and_raises_nothing(
     pair: tuple[str, str], reason: str, by: Any
 ) -> None:
@@ -49,33 +51,51 @@ def test_c8_77_a_confirmed_line_whose_first_id_is_no_landing_changes_no_tally_an
     without = h.run_link(landings, known=known, confirmed=confirmed)
     with_line = h.run_link(landings, known=known, confirmed=[*confirmed, pair])
     added = [u for u in with_line.unresolved if u not in without.unresolved]
-    assert h.unresolved_of(h.D().Linked(links=(), unresolved=tuple(added))) == [(pair[0], pair[1], "confirmed", reason)]
+    assert h.unresolved_of(h.D().Linked(links=(), unresolved=tuple(added))) == [
+        (pair[0], pair[1], "confirmed", reason)
+    ]
     assert with_line.links == without.links
     expected = h.run_tally(landings, linked=without, as_of=AS_OF, by=by)
     assert expected
     assert h.run_tally(landings, linked=with_line, as_of=AS_OF, by=by) == expected
 
 
-def test_c8_77_what_link_returns_for_pairs_that_name_no_landing_is_tallied_as_if_they_were_not_given() -> None:
+def test_c8_77_what_link_returns_for_pairs_that_name_no_landing_is_tallied_as_if_they_were_not_given() -> (
+    None
+):
     landings, known, confirmed = case()
     every = [*confirmed, *(pair for pair, _ in STRANGERS)]
     linked = h.run_link(landings, known=known, confirmed=every)
     assert len([u for u in linked.unresolved if u.repairing == STRANGER]) == 3
     tallies = h.run_tally(landings, linked=linked, as_of=AS_OF)
-    assert tallies == h.run_tally(landings, linked=h.run_link(landings, known=known, confirmed=confirmed), as_of=AS_OF)
+    assert tallies == h.run_tally(
+        landings, linked=h.run_link(landings, known=known, confirmed=confirmed), as_of=AS_OF
+    )
     labeled, confirmed_family = h.one(tallies, "labeled"), h.one(tallies, "confirmed")
-    assert (labeled.landings, labeled.repairing, labeled.issue_repairs, labeled.repaired) == (4, 1, 0, 1)
+    assert (labeled.landings, labeled.repairing, labeled.issue_repairs, labeled.repaired) == (
+        4,
+        1,
+        0,
+        1,
+    )
     assert (confirmed_family.repairing, confirmed_family.repaired) == (1, 1)
 
 
 def test_c8_77_only_such_lines_and_no_landing_at_all_still_give_the_stated_empty_results() -> None:
     d = h.D()
     linked = h.run_link([], confirmed=[(STRANGER, OTHER), (STRANGER, STRANGER)])
-    assert h.unresolved_of(linked) == [(STRANGER, STRANGER, "confirmed", "self"), (STRANGER, OTHER, "confirmed", "unknown")]
+    assert h.unresolved_of(linked) == [
+        (STRANGER, STRANGER, "confirmed", "self"),
+        (STRANGER, OTHER, "confirmed", "unknown"),
+    ]
     empty = d.Linked(links=(), unresolved=())
     for by in GROUPINGS:
-        assert h.run_tally([], linked=linked, as_of=AS_OF, by=by) == h.run_tally([], linked=empty, as_of=AS_OF, by=by)
-    assert [h.counts(t) for t in h.run_tally([], linked=linked, as_of=AS_OF)] == [(0, 0, 0, 0, 0, 0, (), ())] * 5
+        assert h.run_tally([], linked=linked, as_of=AS_OF, by=by) == h.run_tally(
+            [], linked=empty, as_of=AS_OF, by=by
+        )
+    assert [h.counts(t) for t in h.run_tally([], linked=linked, as_of=AS_OF)] == [
+        (0, 0, 0, 0, 0, 0, (), ())
+    ] * 5
 
 
 def test_c8_77_an_issue_line_whose_landing_is_not_among_the_landings_is_still_refused() -> None:

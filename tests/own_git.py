@@ -47,10 +47,15 @@ def environment(when: datetime | None = None) -> dict[str, str]:
     """What the fixture's own git runs under: no configuration of this machine's, a fixed name."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(
-        GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull, GIT_CONFIG_NOSYSTEM="1",
-        GIT_TERMINAL_PROMPT="0", LC_ALL="C",
-        GIT_AUTHOR_NAME="Fixture", GIT_AUTHOR_EMAIL="fixture@example.invalid",
-        GIT_COMMITTER_NAME="Fixture", GIT_COMMITTER_EMAIL="fixture@example.invalid",
+        GIT_CONFIG_GLOBAL=os.devnull,
+        GIT_CONFIG_SYSTEM=os.devnull,
+        GIT_CONFIG_NOSYSTEM="1",
+        GIT_TERMINAL_PROMPT="0",
+        LC_ALL="C",
+        GIT_AUTHOR_NAME="Fixture",
+        GIT_AUTHOR_EMAIL="fixture@example.invalid",
+        GIT_COMMITTER_NAME="Fixture",
+        GIT_COMMITTER_EMAIL="fixture@example.invalid",
     )
     if when is not None:
         env["GIT_AUTHOR_DATE"] = env["GIT_COMMITTER_DATE"] = stamp(when)
@@ -89,12 +94,21 @@ class Repo:
     def dot_git(self) -> Path:
         return self.path / ".git"
 
-    def git(self, *args: str, when: datetime | None = None, data: bytes | None = None, ok: bool = True) -> str:
+    def git(
+        self, *args: str, when: datetime | None = None, data: bytes | None = None, ok: bool = True
+    ) -> str:
         done = subprocess.run(
-            [REAL_GIT, *args], cwd=self.path, env=environment(when), input=data, capture_output=True, check=False,
+            [REAL_GIT, *args],
+            cwd=self.path,
+            env=environment(when),
+            input=data,
+            capture_output=True,
+            check=False,
         )
         if ok and done.returncode != 0:
-            raise AssertionError(f"the fixture's own git {args[0]} failed: {done.stderr.decode(errors='replace')}")
+            raise AssertionError(
+                f"the fixture's own git {args[0]} failed: {done.stderr.decode(errors='replace')}"
+            )
         return done.stdout.decode().strip()
 
     # --- commits ----------------------------------------------------------------------------
@@ -108,9 +122,13 @@ class Repo:
             who = f"{spec.author} <{spec.email}> {stamp(spec.when)}".encode()
             message = spec.message.encode("utf-8")
             stream += [
-                f"commit refs/scratch/b{self._batch}-{number}\n".encode(), f"mark :{number}\n".encode(),
-                b"author " + who + b"\n", b"committer " + who + b"\n",
-                f"data {len(message)}\n".encode(), message, b"\n",
+                f"commit refs/scratch/b{self._batch}-{number}\n".encode(),
+                f"mark :{number}\n".encode(),
+                b"author " + who + b"\n",
+                b"committer " + who + b"\n",
+                f"data {len(message)}\n".encode(),
+                message,
+                b"\n",
             ]
             if isinstance(spec.parent, int):
                 stream.append(f"from :{spec.parent + 1}\n".encode())
@@ -119,11 +137,20 @@ class Repo:
             stream.append(b"deleteall\n")
             for path, content in sorted(spec.files.items()):
                 body = as_bytes(content)
-                stream += [b"M 100644 inline " + path.encode("utf-8") + b"\n", f"data {len(body)}\n".encode(), body, b"\n"]
+                stream += [
+                    b"M 100644 inline " + path.encode("utf-8") + b"\n",
+                    f"data {len(body)}\n".encode(),
+                    body,
+                    b"\n",
+                ]
             stream.append(b"\n")
         marks = self.dot_git / f"marks-{self._batch}"
         self.git(
-            "-c", f"fastimport.unpackLimit={100000000 if loose else 1}", "fast-import", "--quiet", f"--export-marks={marks}",
+            "-c",
+            f"fastimport.unpackLimit={100000000 if loose else 1}",
+            "fast-import",
+            "--quiet",
+            f"--export-marks={marks}",
             data=b"".join(stream),
         )
         by_mark = dict(line.split() for line in marks.read_text().splitlines())
@@ -137,7 +164,9 @@ class Repo:
 
     # --- the ref's log ----------------------------------------------------------------------
 
-    def move(self, sha: str, when: datetime, *, ref: str = WATCHED, message: str = "fetch origin: moved") -> None:
+    def move(
+        self, sha: str, when: datetime, *, ref: str = WATCHED, message: str = "fetch origin: moved"
+    ) -> None:
         """Point the ref at the commit, as a fetch that brought it would, at that time. The first
         call for a ref creates it, which the log records as a creation."""
         self.git("update-ref", "--create-reflog", "-m", message, ref, sha, when=when)
@@ -158,7 +187,9 @@ class Repo:
         for line in self.log_path(ref).read_text().splitlines():
             head = line.split("\t", 1)[0].split(" ")
             old, new, seconds = head[0], head[1], int(head[-2])
-            found.append((None if set(old) == {"0"} else old, new, datetime.fromtimestamp(seconds, tz=UTC)))
+            found.append(
+                (None if set(old) == {"0"} else old, new, datetime.fromtimestamp(seconds, tz=UTC))
+            )
         return found
 
     # --- a log that is no longer whole --------------------
@@ -175,7 +206,9 @@ class Repo:
         """Take the entry at that position of the ref's log (0 is the oldest) out of it."""
         before = self.entries(ref)
         self.git("reflog", "delete", f"{ref}@{{{len(before) - 1 - position}}}")
-        assert self.entries(ref) == before[:position] + before[position + 1:], "the other entries are as they were"
+        assert self.entries(ref) == before[:position] + before[position + 1 :], (
+            "the other entries are as they were"
+        )
 
     def expire(self, before: datetime, *, ref: str = WATCHED) -> None:
         """Expire every entry of the ref's log older than that time, as `git gc` does once an
@@ -224,7 +257,11 @@ class Repo:
 
     def readable(self, sha: str) -> bool:
         done = subprocess.run(
-            [REAL_GIT, "cat-file", "-e", f"{sha}^{{commit}}"], cwd=self.path, env=environment(), capture_output=True, check=False,
+            [REAL_GIT, "cat-file", "-e", f"{sha}^{{commit}}"],
+            cwd=self.path,
+            env=environment(),
+            capture_output=True,
+            check=False,
         )
         return done.returncode == 0
 
@@ -253,8 +290,12 @@ class Repo:
     ) -> ref.Model:
         known = dict(self.trees if trees is None else trees)
         return ref.Model(
-            name=name, watches=tuple(watches), services=tuple(services), declared=tuple(declared),
-            entries={r: self.entries(r) for r, _ in watches}, trees=known,
+            name=name,
+            watches=tuple(watches),
+            services=tuple(services),
+            declared=tuple(declared),
+            entries={r: self.entries(r) for r, _ in watches},
+            trees=known,
             gone=frozenset(sha for sha in known if not self.readable(sha)),
         )
 
@@ -266,7 +307,10 @@ def clone(origin: Repo, to: Path, *, depth: int | None = None) -> Repo:
     """A real clone of a real repository on this disk, over `file://`, shallow when asked."""
     args = ["clone", "-q", "--no-checkout"] + (["--depth", str(depth)] if depth else [])
     done = subprocess.run(
-        [REAL_GIT, *args, origin.path.as_uri(), str(to)], env=environment(), capture_output=True, check=False,
+        [REAL_GIT, *args, origin.path.as_uri(), str(to)],
+        env=environment(),
+        capture_output=True,
+        check=False,
     )
     assert done.returncode == 0, done.stderr.decode(errors="replace")
     made = Repo(to, init=False)
@@ -293,7 +337,8 @@ def scripted_git(bin_dir: Path, *, log: Path, mode: str = "pass", marker: str = 
     """
     version = "echo 'git version 2.23.0'; exit 0" if mode == "old" else f"exec '{REAL_GIT}' \"$@\""
     then = {
-        "pass": ":", "old": ":",
+        "pass": ":",
+        "old": ":",
         "noisy": f"echo 'warning: {marker}' >&2",
         "fail": f"echo 'fatal: {marker}' >&2; exit 128",
     }[mode]
@@ -311,8 +356,12 @@ def calls(log: Path) -> list[dict[str, object]]:
     found: list[dict[str, object]] = []
     for chunk in log.read_bytes().split(b"CALL\x00")[1:]:
         parts = [p.decode("utf-8", errors="replace") for p in chunk.split(b"\x00") if p]
-        found.append({
-            "prompt": next((p[len("PROMPT="):] for p in parts if p.startswith("PROMPT=")), "unset"),
-            "args": [p[len("ARG="):] for p in parts if p.startswith("ARG=")],
-        })
+        found.append(
+            {
+                "prompt": next(
+                    (p[len("PROMPT=") :] for p in parts if p.startswith("PROMPT=")), "unset"
+                ),
+                "args": [p[len("ARG=") :] for p in parts if p.startswith("ARG=")],
+            }
+        )
     return found

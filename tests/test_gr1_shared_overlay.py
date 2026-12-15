@@ -89,7 +89,9 @@ def hows(m: dict[str, Any]) -> dict[str, list[str]]:
 
 
 @pytest.mark.parametrize(("depends", "expected"), CASES)
-def test_a_shared_node_is_overlay_only_when_a_unit_uses_it(depends: dict[str, Any], expected: dict[str, str]) -> None:
+def test_a_shared_node_is_overlay_only_when_a_unit_uses_it(
+    depends: dict[str, Any], expected: dict[str, str]
+) -> None:
     given = args(copy.deepcopy(depends))
     got = mh.doc(M().from_setup(**copy.deepcopy(given)))
     want = ref.from_setup(**copy.deepcopy(given))

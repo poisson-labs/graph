@@ -33,7 +33,14 @@ from tests.own_helpers import UNTIL, at, decl, entry
 from tests.test_cs2_properties import MOVED, needs_the_adapter
 
 SOURCES = {"branch": oh.branch, "setup": oh.setup}
-INTERVALS = [(oh.SINCE, UNTIL), (at(0), at(2)), (at(2), at(4)), (at(1), at(1, 1)), (at(-20), at(-19)), (at(3, 30), at(9))]
+INTERVALS = [
+    (oh.SINCE, UNTIL),
+    (at(0), at(2)),
+    (at(2), at(4)),
+    (at(1), at(1, 1)),
+    (at(-20), at(-19)),
+    (at(3, 30), at(9)),
+]
 PROMPT = [decl("support-prompt", "prompt", ["prompts/system.md"])]
 
 
@@ -42,14 +49,18 @@ def _hermetic(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     oh.hermetic(monkeypatch, tmp_path)
 
 
-def made_in_a_reftable(monkeypatch: pytest.MonkeyPatch, make: Any, *args: Any, when: Any = None) -> Any:
+def made_in_a_reftable(
+    monkeypatch: pytest.MonkeyPatch, make: Any, *args: Any, when: Any = None
+) -> Any:
     with rt.reftable_git(monkeypatch, when=when):
         return make(*args)
 
 
 def assert_reftable(repos: list[og.Repo]) -> None:
     assert repos and all(rt.is_reftable(r.path) for r in repos)
-    assert not any((r.dot_git / "logs" / "refs").exists() for r in repos), "a reftable keeps no log files"
+    assert not any((r.dot_git / "logs" / "refs").exists() for r in repos), (
+        "a reftable keeps no log files"
+    )
 
 
 def pins_of(loaded: Any, changes: tuple[Any, ...]) -> list[Any]:
@@ -58,13 +69,17 @@ def pins_of(loaded: Any, changes: tuple[Any, ...]) -> list[Any]:
 
 # --- the hand-written cases ---------------------------------------------------------------------------------
 
-BRANCH_CASES = sorted(n for n in cases.CASES if n not in ("equal_tips",) and not n.startswith("declared"))
+BRANCH_CASES = sorted(
+    n for n in cases.CASES if n not in ("equal_tips",) and not n.startswith("declared")
+)
 SETUP_CASES = sorted(n for n in cases.CASES if n.startswith("declared"))
 
 
 @pytest.mark.parametrize("name", BRANCH_CASES)
 def test_reftable_the_branch_source_reads_each_hand_written_history_in_a_reftable_as_in_the_files_format(
-    name: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    name: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     case = made_in_a_reftable(monkeypatch, cases.CASES[name], tmp_path)
     assert_reftable(case.repos)
@@ -72,32 +87,49 @@ def test_reftable_the_branch_source_reads_each_hand_written_history_in_a_reftabl
     loaded = oh.branch(case.registry)
     assert oh.rows(oh.polled(loaded)) == ref.ordered(case.branch)
     for since, until in INTERVALS:
-        assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(case.branch, since, until), (since, until)
+        assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(case.branch, since, until), (
+            since,
+            until,
+        )
     for change in oh.polled(loaded):
         for side in sorted(change.pinnable):
             ref_ = change.after if side == "after" else change.before
-            assert pu.run_pin(loaded, change=change, side=side) == pu.Pin(side=side, kind="commit", ref=ref_)
+            assert pu.run_pin(loaded, change=change, side=side) == pu.Pin(
+                side=side, kind="commit", ref=ref_
+            )
 
 
 @pytest.mark.parametrize("name", SETUP_CASES)
 def test_reftable_the_setup_source_reads_each_hand_written_history_in_a_reftable_as_in_the_files_format(
-    name: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    name: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     case = made_in_a_reftable(monkeypatch, cases.CASES[name], tmp_path)
     assert_reftable(case.repos)
     assert case.setup is not None
     if case.key is not None:
         monkeypatch.setenv(oh.HASH_KEY_ENV, case.key)
-    loaded = oh.setup(case.registry, **({"hash_key_env": oh.HASH_KEY_ENV} if case.key is not None else {}))
+    loaded = oh.setup(
+        case.registry, **({"hash_key_env": oh.HASH_KEY_ENV} if case.key is not None else {})
+    )
     assert oh.rows(oh.polled(loaded)) == ref.ordered(case.setup)
     for since, until in INTERVALS:
-        assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(case.setup, since, until), (since, until)
+        assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(case.setup, since, until), (
+            since,
+            until,
+        )
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-@pytest.mark.parametrize("name", ["monorepo", "declared", "earlier_gone", "middle_missing", "two_repos"])
+@pytest.mark.parametrize(
+    "name", ["monorepo", "declared", "earlier_gone", "middle_missing", "two_repos"]
+)
 def test_reftable_a_reftable_and_its_files_twin_give_equal_changes_and_equal_pins(
-    name: str, which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    name: str,
+    which: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
     files = cases.CASES[name](tmp_path / "files")
@@ -111,7 +143,9 @@ def test_reftable_a_reftable_and_its_files_twin_give_equal_changes_and_equal_pin
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_reftable_a_registry_of_a_reftable_clone_and_a_files_clone_is_read_in_one_poll(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_a_registry_of_a_reftable_clone_and_a_files_clone_is_read_in_one_poll(
+    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     rt.files_only(monkeypatch)
     case = cases.two_repos(tmp_path / "files")
     table = made_in_a_reftable(monkeypatch, cases.two_repos, tmp_path / "reftable")
@@ -121,7 +155,9 @@ def test_reftable_a_registry_of_a_reftable_clone_and_a_files_clone_is_read_in_on
 
 
 def test_reftable_the_marked_history_in_a_reftable_leaves_no_marker(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capfd: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capfd: pytest.CaptureFixture[str],
 ) -> None:
     case = made_in_a_reftable(monkeypatch, cases.marked, tmp_path)
     assert_reftable(case.repos)
@@ -139,7 +175,9 @@ def test_reftable_the_marked_history_in_a_reftable_leaves_no_marker(
 
 def moved(root: Path) -> tuple[og.Repo, list[str], dict[str, Any]]:
     r = og.Repo(root / "pricing-service")
-    ids = r.commits([Spec({"prompts/system.md": f"{n}\n"}, parent=None if n == 0 else n - 1) for n in range(5)])
+    ids = r.commits(
+        [Spec({"prompts/system.md": f"{n}\n"}, parent=None if n == 0 else n - 1) for n in range(5)]
+    )
     r.move(ids[0], cases.CREATED)
     for minute, tip in enumerate(ids[1:], start=1):
         r.move(tip, at(minute))
@@ -147,18 +185,35 @@ def moved(root: Path) -> tuple[og.Repo, list[str], dict[str, Any]]:
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_reftable_cs2_13_a_watched_ref_that_a_reftable_does_not_hold_is_an_instrument_error(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_cs2_13_a_watched_ref_that_a_reftable_does_not_hold_is_an_instrument_error(
+    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     with rt.reftable_git(monkeypatch):
         r, _, registered = moved(tmp_path)
         r.git("update-ref", "-d", og.WATCHED)
     assert_reftable([r])
     oh.assert_failed(oh.intake(SOURCES[which]([registered])))
-    oh.assert_failed(oh.intake(SOURCES[which]([{**registered, "watch": [{"ref": "refs/remotes/origin/nowhere", "environment": "production"}]}])))
+    oh.assert_failed(
+        oh.intake(
+            SOURCES[which](
+                [
+                    {
+                        **registered,
+                        "watch": [
+                            {"ref": "refs/remotes/origin/nowhere", "environment": "production"}
+                        ],
+                    }
+                ]
+            )
+        )
+    )
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 def test_reftable_empty_log_a_reftable_log_that_is_there_and_holds_no_entry_is_an_instrument_error(
-    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    which: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     with rt.reftable_git(monkeypatch):
         r, _, registered = moved(tmp_path)
@@ -170,7 +225,9 @@ def test_reftable_empty_log_a_reftable_log_that_is_there_and_holds_no_entry_is_a
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 def test_reftable_log_start_a_poll_that_starts_before_the_oldest_entry_of_a_reftable_log_is_an_instrument_error(
-    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    which: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     with rt.reftable_git(monkeypatch):
         r, ids, registered = moved(tmp_path)
@@ -185,34 +242,61 @@ def test_reftable_log_start_a_poll_that_starts_before_the_oldest_entry_of_a_reft
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_reftable_log_start_a_reftable_log_whose_oldest_entry_created_the_ref_is_whole(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_log_start_a_reftable_log_whose_oldest_entry_created_the_ref_is_whole(
+    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     with rt.reftable_git(monkeypatch):
         r, ids, registered = moved(tmp_path)
     assert_reftable([r])
     loaded = SOURCES[which]([registered])
     for since in (cases.CREATED - timedelta(days=3650), oh.SINCE, at(0)):
-        assert [c.effective_at for c in oh.polled(loaded, since, UNTIL)] == [at(1), at(2), at(3), at(4)]
+        assert [c.effective_at for c in oh.polled(loaded, since, UNTIL)] == [
+            at(1),
+            at(2),
+            at(3),
+            at(4),
+        ]
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 def test_reftable_rewritten_log_git_s_rewrite_option_in_a_reftable_keeps_the_oldest_entry_s_earlier_commit_so_the_log_does_not_reach_back(
-    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    which: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     with rt.reftable_git(monkeypatch):
         r, ids, registered = moved(tmp_path)
         stamp = str(int(at(3).timestamp()))
-        r.git("reflog", "expire", "--rewrite", f"--expire={stamp}", f"--expire-unreachable={stamp}", og.WATCHED)
-        assert r.entries() == [(ids[2], ids[3], at(3)), (ids[3], ids[4], at(4))], "not a creation, unlike the files format"
+        r.git(
+            "reflog",
+            "expire",
+            "--rewrite",
+            f"--expire={stamp}",
+            f"--expire-unreachable={stamp}",
+            og.WATCHED,
+        )
+        assert r.entries() == [(ids[2], ids[3], at(3)), (ids[3], ids[4], at(4))], (
+            "not a creation, unlike the files format"
+        )
     loaded = SOURCES[which]([registered])
     oh.assert_failed(oh.intake(loaded, oh.SINCE, UNTIL))
     assert [c.effective_at for c in oh.polled(loaded, at(3), UNTIL)] == [at(3), at(4)]
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_reftable_log_gap_a_reftable_log_with_entries_taken_from_its_middle(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_log_gap_a_reftable_log_with_entries_taken_from_its_middle(
+    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     case = made_in_a_reftable(monkeypatch, cases.middle_missing, tmp_path)
     assert case.branch is not None
-    loaded = SOURCES[which]([{**case.registry[0], "declared": [decl("pricing-code", "config", ["services/pricing/app.py"])]}])
+    loaded = SOURCES[which](
+        [
+            {
+                **case.registry[0],
+                "declared": [decl("pricing-code", "config", ["services/pricing/app.py"])],
+            }
+        ]
+    )
     got = oh.polled(loaded)
     if which == "branch":
         assert oh.rows(got) == ref.ordered(case.branch)
@@ -225,17 +309,23 @@ def test_reftable_log_gap_a_reftable_log_with_entries_taken_from_its_middle(whic
 
 def real_clone(root: Path) -> tuple[og.Repo, list[str]]:
     origin = og.Repo(root / "origin")
-    ids = origin.commits([Spec({"prompts/system.md": f"{n}\n"}, parent=None if n == 0 else n - 1) for n in range(3)])
+    ids = origin.commits(
+        [Spec({"prompts/system.md": f"{n}\n"}, parent=None if n == 0 else n - 1) for n in range(3)]
+    )
     origin.branch(ids[0])
     clone = og.clone(origin, root / "pricing-service")
-    origin.branch(ids[1]); clone.fetch(at(1))
-    origin.branch(ids[2]); clone.fetch(at(2))
+    origin.branch(ids[1])
+    clone.fetch(at(1))
+    origin.branch(ids[2])
+    clone.fetch(at(2))
     return clone, ids
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 def test_reftable_a_real_reftable_clone_gives_from_its_first_fetch_what_a_real_files_clone_gives(
-    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    which: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
     files, ids = real_clone(tmp_path / "files")
@@ -251,27 +341,41 @@ def test_reftable_a_real_reftable_clone_gives_from_its_first_fetch_what_a_real_f
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 def test_reftable_a_real_reftable_clone_s_log_begins_with_the_creation_git_wrote_and_is_read_as_whole(
-    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    which: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     # Git writes, in a reftable clone and not in a files one, an entry for the creation of the
     # remote branch, at the time of the clone. Such a log is whole: a poll may start
     # before it, and the creation reports nothing.
     table, ids = made_in_a_reftable(monkeypatch, real_clone, tmp_path, when=at(0, 30))
     with rt.reftable_git(monkeypatch):
-        assert table.entries() == [(None, ids[0], at(0, 30)), (ids[0], ids[1], at(1)), (ids[1], ids[2], at(2))]
+        assert table.entries() == [
+            (None, ids[0], at(0, 30)),
+            (ids[0], ids[1], at(1)),
+            (ids[1], ids[2], at(2)),
+        ]
     loaded = SOURCES[which]([entry(table, declared=PROMPT)])
     for since in (oh.SINCE, at(0), at(0, 30)):
         assert [c.effective_at for c in oh.polled(loaded, since, UNTIL)] == [at(1), at(2)]
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_reftable_a_reftable_clone_that_names_its_remote_is_fetched_at_every_poll(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_a_reftable_clone_that_names_its_remote_is_fetched_at_every_poll(
+    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     with rt.reftable_git(monkeypatch, when=at(0, 30)):
         origin = og.Repo(tmp_path / "origin")
-        c0, c1, c2 = origin.commits([Spec({"prompts/system.md": f"{n}\n"}, parent=None if n == 0 else n - 1) for n in range(3)])
+        c0, c1, c2 = origin.commits(
+            [
+                Spec({"prompts/system.md": f"{n}\n"}, parent=None if n == 0 else n - 1)
+                for n in range(3)
+            ]
+        )
         origin.branch(c0)
         clone = og.clone(origin, tmp_path / "pricing-service")
-        origin.branch(c1); clone.fetch(at(1))
+        origin.branch(c1)
+        clone.fetch(at(1))
     assert_reftable([clone])
     loaded = SOURCES[which]([entry(clone, fetch="origin", declared=PROMPT)])
     assert len(oh.polled(loaded, oh.FETCHED_SINCE, UNTIL)) == 1
@@ -284,21 +388,29 @@ def test_reftable_a_reftable_clone_that_names_its_remote_is_fetched_at_every_pol
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
 def test_reftable_cs2_19_a_shallow_reftable_clone_reports_exactly_what_a_shallow_files_clone_and_a_whole_one_do(
-    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    which: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     rt.files_only(monkeypatch)
     full, shallow, ids = cases.shallow_pair(tmp_path / "files")
-    table_full, table_shallow, same = made_in_a_reftable(monkeypatch, cases.shallow_pair, tmp_path / "reftable", when=at(0, 30))
+    table_full, table_shallow, same = made_in_a_reftable(
+        monkeypatch, cases.shallow_pair, tmp_path / "reftable", when=at(0, 30)
+    )
     assert ids == same
     assert_reftable([table_full, table_shallow])
     branch_rows, setup_rows = cases.shallow_rows(ids)
     expected = {"branch": branch_rows, "setup": setup_rows}[which]
 
     def registered(r: og.Repo) -> dict[str, Any]:
-        return entry(r, "pricing-service", services=cases.SHALLOW_SERVICES, declared=cases.SHALLOW_DECLARED)
+        return entry(
+            r, "pricing-service", services=cases.SHALLOW_SERVICES, declared=cases.SHALLOW_DECLARED
+        )
 
     for r in (full, shallow, table_full, table_shallow):
-        assert oh.rows(oh.polled(SOURCES[which]([registered(r)]), oh.FETCHED_SINCE)) == ref.ordered(expected), r.path
+        assert oh.rows(oh.polled(SOURCES[which]([registered(r)]), oh.FETCHED_SINCE)) == ref.ordered(
+            expected
+        ), r.path
 
 
 # --- generated histories ------------------------------------------------------------------------------------------
@@ -311,7 +423,9 @@ def folder(tmp_path: Path) -> Iterator[Path]:
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_reftable_over_generated_histories_a_reftable_gives_what_the_reference_gives(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_over_generated_histories_a_reftable_gives_what_the_reference_gives(
+    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     needs_the_adapter()
 
     @MOVED

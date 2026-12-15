@@ -109,7 +109,11 @@ def movements(name: str, ref: str, entries: Iterable[Entry]) -> list[Movement]:
         seen[(old, new, when)] += 1
         if old is None or old == new:
             continue
-        found.append(Movement(old=old, new=new, when=when, id=movement_id(name, ref, old, new, when, ordinal)))
+        found.append(
+            Movement(
+                old=old, new=new, when=when, id=movement_id(name, ref, old, new, when, ordinal)
+            )
+        )
     return found
 
 
@@ -128,12 +132,15 @@ def reaches(entries: Sequence[Entry], since: datetime) -> bool:
 
 def under(paths: Sequence[str], files: Files) -> dict[str, bytes]:
     return {
-        path: content for path, content in files.items()
+        path: content
+        for path, content in files.items()
         if any(path == p or path.startswith(p.rstrip("/") + "/") for p in paths)
     }
 
 
-def touched(service: Service, m: Movement, trees: Mapping[str, Files], gone: frozenset[str]) -> bool:
+def touched(
+    service: Service, m: Movement, trees: Mapping[str, Files], gone: frozenset[str]
+) -> bool:
     if not service.paths:
         return True
     if m.old in gone or m.new in gone:
@@ -156,8 +163,22 @@ def branch_rows(model: Model) -> list[Row]:
                 last[service.service] = m.new
                 if service.deploys != "branch":
                     continue
-                sides = {side for side, tip in (("before", before), ("after", m.new)) if tip not in model.gone}
-                rows.append(row(service.service, before, m.new, m.when, m.id, environment=environment, pinnable=sides))
+                sides = {
+                    side
+                    for side, tip in (("before", before), ("after", m.new))
+                    if tip not in model.gone
+                }
+                rows.append(
+                    row(
+                        service.service,
+                        before,
+                        m.new,
+                        m.when,
+                        m.id,
+                        environment=environment,
+                        pinnable=sides,
+                    )
+                )
     return rows
 
 
@@ -183,7 +204,9 @@ def hashed(files: Sequence[tuple[str, bytes]], key: bytes | None = None) -> str:
     and that file's digest, in the paths' sorted order."""
     if len(files) == 1:
         return _named(_digest(files[0][1], key), key)
-    joined = b"".join(path.encode("utf-8") + b"\x00" + _digest(content, key) for path, content in sorted(files))
+    joined = b"".join(
+        path.encode("utf-8") + b"\x00" + _digest(content, key) for path, content in sorted(files)
+    )
     return _named(_digest(joined, key), key)
 
 
@@ -218,11 +241,24 @@ def setup_rows(model: Model, key: bytes | None = None) -> list[Row]:
                 before = None if m.old in model.gone else version(node, model.trees[m.old], key)
                 if before == after:
                     continue
-                sides = set() if node.kind in UNPINNED_KINDS else {"after"} | ({"before"} if before is not None else set())
-                rows.append(row(
-                    node.service, before, after, m.when, m.id,
-                    kind=node.kind, environment=environment, pinnable=sides, source="setup",
-                ))
+                sides = (
+                    set()
+                    if node.kind in UNPINNED_KINDS
+                    else {"after"} | ({"before"} if before is not None else set())
+                )
+                rows.append(
+                    row(
+                        node.service,
+                        before,
+                        after,
+                        m.when,
+                        m.id,
+                        kind=node.kind,
+                        environment=environment,
+                        pinnable=sides,
+                        source="setup",
+                    )
+                )
     return rows
 
 
@@ -245,8 +281,16 @@ def row(
     """One change as plain values: what a test states, the reference computes and a source's
     change is reduced to."""
     return {
-        "service": service, "kind": kind, "environment": environment, "before": before, "after": after,
-        "pinnable": frozenset(pinnable), "source": source, "id": id, "at": when, "precision": precision,
+        "service": service,
+        "kind": kind,
+        "environment": environment,
+        "before": before,
+        "after": after,
+        "pinnable": frozenset(pinnable),
+        "source": source,
+        "id": id,
+        "at": when,
+        "precision": precision,
     }
 
 

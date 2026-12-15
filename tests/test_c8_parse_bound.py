@@ -49,26 +49,32 @@ def landing_of(body: str) -> Any:
 
 @pytest.mark.parametrize("digits", SHORT_ENOUGH)
 @pytest.mark.parametrize("form, repo", FORMS)
-def test_c8_78_a_number_of_up_to_9_digits_gives_a_ref(form: str, repo: str | None, digits: str) -> None:
+def test_c8_78_a_number_of_up_to_9_digits_gives_a_ref(
+    form: str, repo: str | None, digits: str
+) -> None:
     assert parse(form.format(digits)) == ([(repo, int(digits))], 0)
 
 
 @pytest.mark.parametrize("digits", TOO_LONG)
 @pytest.mark.parametrize("form, repo", FORMS)
-def test_c8_78_a_longer_number_is_a_near_miss_and_no_ref(form: str, repo: str | None, digits: str) -> None:
+def test_c8_78_a_longer_number_is_a_near_miss_and_no_ref(
+    form: str, repo: str | None, digits: str
+) -> None:
     refs, near_misses = parse(form.format(digits))
     # counted, not compared: a 5,000-digit ref cannot be printed in a failure
     assert (len(refs), near_misses) == (0, 1)
 
 
 def test_c8_78_each_too_long_line_is_one_near_miss_and_the_other_lines_are_still_read() -> None:
-    body = "\n".join([
-        "Repairs #999999999",
-        "Repairs #1000000000",
-        "Repairs #1000000000",
-        "Repairs other/repo#" + "7" * 5000,
-        "Repairs #4",
-    ])
+    body = "\n".join(
+        [
+            "Repairs #999999999",
+            "Repairs #1000000000",
+            "Repairs #1000000000",
+            "Repairs other/repo#" + "7" * 5000,
+            "Repairs #4",
+        ]
+    )
     refs, near_misses = parse(body)
     assert (len(refs), near_misses) == (2, 3)
     assert refs == [(None, 999999999), (None, 4)]

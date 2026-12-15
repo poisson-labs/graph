@@ -23,13 +23,18 @@ import pytest
 
 TOP = ["--help"], ["-h"]
 DOWNSTREAM = (
-    ["downstream", "--help"], ["downstream", "-h"], ["downstream", "pricing", "--help"],
-    ["downstream", "--file", "app.py", "-h"], ["downstream", "--working-tree", "--since", "HEAD~1", "--help"],
+    ["downstream", "--help"],
+    ["downstream", "-h"],
+    ["downstream", "pricing", "--help"],
+    ["downstream", "--file", "app.py", "-h"],
+    ["downstream", "--working-tree", "--since", "HEAD~1", "--help"],
 )
 DEPLOY = ["deploy", "--help"], ["deploy", "-h"]
-FORMS = [(args, "poisson-graph") for args in TOP] + [(args, "poisson-graph downstream") for args in DOWNSTREAM] + [
-    (args, "poisson-graph deploy") for args in DEPLOY
-]
+FORMS = (
+    [(args, "poisson-graph") for args in TOP]
+    + [(args, "poisson-graph downstream") for args in DOWNSTREAM]
+    + [(args, "poisson-graph deploy") for args in DEPLOY]
+)
 
 
 def ids(form: tuple[list[str], str]) -> str:
@@ -51,7 +56,9 @@ def test_help_writes_the_command_s_usage_on_standard_output_nothing_on_standard_
     first = captured.out.splitlines()[0]
     assert re.match(rf"usage: {re.escape(command)}(\s|$)", first), first
     if command == "poisson-graph":
-        assert not first.startswith(("usage: poisson-graph deploy", "usage: poisson-graph downstream"))
+        assert not first.startswith(
+            ("usage: poisson-graph deploy", "usage: poisson-graph downstream")
+        )
 
 
 def words(text: str) -> set[str]:
@@ -59,7 +66,9 @@ def words(text: str) -> set[str]:
 
 
 @pytest.mark.parametrize("args", TOP, ids=" ".join)
-def test_the_top_level_usage_names_both_subcommands_and_version(args: list[str], capsys: pytest.CaptureFixture[str]) -> None:
+def test_the_top_level_usage_names_both_subcommands_and_version(
+    args: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
     cli = importlib.import_module("poisson_graph.cli")
     capsys.readouterr()
     assert cli.main(list(args)) == 0
@@ -83,15 +92,23 @@ PROBE = (
 
 
 def probe(args: list[str], cwd: Path) -> dict[str, object]:
-    done = subprocess.run([sys.executable, "-c", PROBE, *args], cwd=cwd, capture_output=True, timeout=120, check=False)
+    done = subprocess.run(
+        [sys.executable, "-c", PROBE, *args], cwd=cwd, capture_output=True, timeout=120, check=False
+    )
     assert done.returncode == 0, done.stderr.decode()[-300:]
     result: dict[str, object] = json.loads(done.stdout.decode())
     return result
 
 
 @pytest.mark.parametrize("args", [*TOP, *DEPLOY], ids=" ".join)
-def test_top_level_and_deploy_help_answer_in_a_fresh_interpreter_without_loading_the_downstream_package(args: list[str], tmp_path: Path) -> None:
+def test_top_level_and_deploy_help_answer_in_a_fresh_interpreter_without_loading_the_downstream_package(
+    args: list[str], tmp_path: Path
+) -> None:
     result = probe(list(args), tmp_path)
     assert result["escaped"] is False, "SystemExit left poisson_graph.cli.main"
-    assert result["code"] == 0 and result["err"] == "" and str(result["out"]).startswith("usage: poisson-graph")
+    assert (
+        result["code"] == 0
+        and result["err"] == ""
+        and str(result["out"]).startswith("usage: poisson-graph")
+    )
     assert result["loaded"] == [], "help loaded the downstream package"

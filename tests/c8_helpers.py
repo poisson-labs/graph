@@ -149,11 +149,22 @@ def one(tallies: Iterable[Any], family: str, group: str = "all") -> Any:
 
 def counts(t: Any) -> tuple[Any, ...]:
     """Every field of a tally but its family and group."""
-    return (t.landings, t.matured, t.repairing, t.issue_repairs, t.repaired, t.repaired_in_window, t.days, t.observed)
+    return (
+        t.landings,
+        t.matured,
+        t.repairing,
+        t.issue_repairs,
+        t.repaired,
+        t.repaired_in_window,
+        t.days,
+        t.observed,
+    )
 
 
 def release(tag: str, landing_n: int, when: datetime | None = None) -> Any:
-    return D().Release(tag=tag, at=at(days=1, hours=landing_n) if when is None else when, landing=ident(landing_n))
+    return D().Release(
+        tag=tag, at=at(days=1, hours=landing_n) if when is None else when, landing=ident(landing_n)
+    )
 
 
 def document(

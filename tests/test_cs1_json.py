@@ -13,7 +13,18 @@ import poisson_graph as pu
 from tests import helpers as h
 from tests import strategies as gen
 
-TOP_KEYS = ["schema", "key", "service", "kind", "environment", "before", "after", "scope", "pinnable", "sightings"]
+TOP_KEYS = [
+    "schema",
+    "key",
+    "service",
+    "kind",
+    "environment",
+    "before",
+    "after",
+    "scope",
+    "pinnable",
+    "sightings",
+]
 SCOPE_KEYS = ["fraction", "random"]
 SIGHTING_KEYS = ["source", "id", "effective_at", "precision", "evidence"]
 EVIDENCE_KEYS = ["word", "detail"]
@@ -23,11 +34,21 @@ def shared_example() -> Any:
     """The example change these tests share: one deploy seen by two sources. A sighting's id
     names the push or the deployment, never the commit."""
     return h.change(
-        before="4c1d", after="9f3c", pinnable=h.BOTH,
+        before="4c1d",
+        after="9f3c",
+        pinnable=h.BOTH,
         sightings=(
-            h.sighting(source="git", id="push-4412", when=datetime(2026, 11, 12, 14, 3, 10, tzinfo=UTC), precision="exact"),
             h.sighting(
-                source="hub", id="dep-81c2", when=datetime(2026, 11, 12, 14, 4, 0, tzinfo=UTC), precision="minute",
+                source="git",
+                id="push-4412",
+                when=datetime(2026, 11, 12, 14, 3, 10, tzinfo=UTC),
+                precision="exact",
+            ),
+            h.sighting(
+                source="hub",
+                id="dep-81c2",
+                when=datetime(2026, 11, 12, 14, 4, 0, tzinfo=UTC),
+                precision="minute",
                 evidence=pu.Evidence(word="Stable", detail={}),
             ),
         ),
@@ -92,7 +113,13 @@ def test_cs1_39_join_of_changes_read_back_is_join_of_the_originals(reports: Any)
 
 
 def test_cs1_39_a_file_of_changes_is_one_change_a_line_and_reads_back() -> None:
-    changes = pu.join([shared_example(), h.change(service="search", when=h.at(9)), h.change(before=None, after="zz")]).changes
+    changes = pu.join(
+        [
+            shared_example(),
+            h.change(service="search", when=h.at(9)),
+            h.change(before=None, after="zz"),
+        ]
+    ).changes
     lines = "\n".join(pu.to_json(c) for c in changes).split("\n")
     assert len(lines) == len(changes) == 3
     assert tuple(pu.from_json(line) for line in lines) == changes
@@ -120,7 +147,9 @@ def test_cs1_42_the_worked_example_is_written_as_documented() -> None:
     c = shared_example()
     assert as_dict(c) == {
         "schema": "poisson.change/1",
-        "key": h.expected_key(environment="production", service="pricing", kind="code_deploy", after="9f3c"),
+        "key": h.expected_key(
+            environment="production", service="pricing", kind="code_deploy", after="9f3c"
+        ),
         "service": "pricing",
         "kind": "code_deploy",
         "environment": "production",
@@ -129,16 +158,29 @@ def test_cs1_42_the_worked_example_is_written_as_documented() -> None:
         "scope": {"fraction": 1.0, "random": None},
         "pinnable": ["after", "before"],
         "sightings": [
-            {"source": "git", "id": "push-4412", "effective_at": "2026-11-12T14:03:10Z", "precision": "exact", "evidence": None},
-            {"source": "hub", "id": "dep-81c2", "effective_at": "2026-11-12T14:04:00Z", "precision": "minute",
-             "evidence": {"word": "Stable", "detail": {}}},
+            {
+                "source": "git",
+                "id": "push-4412",
+                "effective_at": "2026-11-12T14:03:10Z",
+                "precision": "exact",
+                "evidence": None,
+            },
+            {
+                "source": "hub",
+                "id": "dep-81c2",
+                "effective_at": "2026-11-12T14:04:00Z",
+                "precision": "minute",
+                "evidence": {"word": "Stable", "detail": {}},
+            },
         ],
     }
     assert as_dict(c)["key"] == c.key
 
 
 def test_cs1_42_a_change_is_one_line_of_text() -> None:
-    evidence = pu.Evidence(word="Failing", detail={"note": "line one\nline two\r\nline three", "\n": ["\n"]})
+    evidence = pu.Evidence(
+        word="Failing", detail={"note": "line one\nline two\r\nline three", "\n": ["\n"]}
+    )
     text = pu.to_json(h.change(evidence=evidence))
     assert isinstance(text, str)
     assert "\n" not in text
@@ -225,8 +267,20 @@ def test_cs1_43_a_missing_schema_is_refused() -> None:
 
 @pytest.mark.parametrize(
     "schema",
-    ["poisson.change", "poisson.change/", "poisson.change/one", "poisson.change/-1", "poisson.trace/1",
-     "change/1", "poisson.change/1/2", "POISSON.CHANGE/1", " poisson.change/1", 1, None, ["poisson.change/1"]],
+    [
+        "poisson.change",
+        "poisson.change/",
+        "poisson.change/one",
+        "poisson.change/-1",
+        "poisson.trace/1",
+        "change/1",
+        "poisson.change/1/2",
+        "POISSON.CHANGE/1",
+        " poisson.change/1",
+        1,
+        None,
+        ["poisson.change/1"],
+    ],
 )
 def test_cs1_43_a_schema_that_is_not_poisson_change_n_is_refused(schema: Any) -> None:
     doc = as_dict(shared_example())
@@ -250,7 +304,9 @@ def test_cs1_43_a_newer_major_is_refused_before_anything_else_is_read() -> None:
     # A later major may have renamed everything; the reader must not get as far as complaining
     # about fields it does not find.
     with pytest.raises(pu.NewerFormat):
-        pu.from_json('{"schema": "poisson.change/2", "what": "a shape this version has never seen"}')
+        pu.from_json(
+            '{"schema": "poisson.change/2", "what": "a shape this version has never seen"}'
+        )
 
 
 @pytest.mark.parametrize("key", ["0000000000000000", "5b1e0c9a7d3f2e48", "", "not-a-key", None, 17])
@@ -265,7 +321,9 @@ def test_cs1_43_a_key_that_is_not_the_computed_one_is_refused(key: Any) -> None:
 @pytest.mark.parametrize("field", ["environment", "service", "kind", "after"])
 def test_cs1_43_a_key_left_behind_when_a_key_field_was_edited_is_refused(field: str) -> None:
     doc = as_dict(shared_example())
-    doc[field] = {"environment": "staging", "service": "search", "kind": "config", "after": "0000"}[field]
+    doc[field] = {"environment": "staging", "service": "search", "kind": "config", "after": "0000"}[
+        field
+    ]
     with pytest.raises(pu.InvalidChange):
         pu.from_json(json.dumps(doc))
     assert pu.from_json(json.dumps(rekeyed(doc))).key == rekeyed(doc)["key"]
@@ -329,12 +387,29 @@ def broken(doc: dict[str, Any], what: str) -> dict[str, Any]:
 
 
 BROKEN = [
-    "an-identifier-with-a-space", "an-empty-environment", "after-missing", "before-equal-to-after",
-    "a-time-with-no-zone", "a-time-two-hours-east", "a-time-that-is-a-number", "a-time-that-is-not-a-time",
-    "no-time", "no-precision", "an-unknown-precision", "no-sightings", "sightings-missing",
-    "two-sightings-sharing-source-and-id", "a-fraction-of-zero", "a-fraction-above-one",
-    "a-fraction-that-is-a-bool", "all-traffic-at-random", "no-random", "no-pinnable",
-    "a-side-that-is-not-a-side", "before-pinnable-but-unknown", "detail-that-is-not-a-mapping",
+    "an-identifier-with-a-space",
+    "an-empty-environment",
+    "after-missing",
+    "before-equal-to-after",
+    "a-time-with-no-zone",
+    "a-time-two-hours-east",
+    "a-time-that-is-a-number",
+    "a-time-that-is-not-a-time",
+    "no-time",
+    "no-precision",
+    "an-unknown-precision",
+    "no-sightings",
+    "sightings-missing",
+    "two-sightings-sharing-source-and-id",
+    "a-fraction-of-zero",
+    "a-fraction-above-one",
+    "a-fraction-that-is-a-bool",
+    "all-traffic-at-random",
+    "no-random",
+    "no-pinnable",
+    "a-side-that-is-not-a-side",
+    "before-pinnable-but-unknown",
+    "detail-that-is-not-a-mapping",
     "an-evidence-word-with-a-space",
 ]
 
@@ -375,7 +450,12 @@ def test_cs1_44_an_unknown_key_is_ignored_at_every_level() -> None:
 @pytest.mark.parametrize("where", ["top", "scope", "sighting", "evidence"])
 def test_cs1_44_an_unknown_key_at_one_level_is_ignored(where: str) -> None:
     doc = as_dict(shared_example())
-    target = {"top": doc, "scope": doc["scope"], "sighting": doc["sightings"][0], "evidence": doc["sightings"][1]["evidence"]}[where]
+    target = {
+        "top": doc,
+        "scope": doc["scope"],
+        "sighting": doc["sightings"][0],
+        "evidence": doc["sightings"][1]["evidence"],
+    }[where]
     target["later"] = None
     assert pu.from_json(json.dumps(doc)) == shared_example()
 
@@ -390,7 +470,9 @@ def test_cs1_44_a_key_inside_detail_is_a_finding_not_an_unknown_key() -> None:
     doc = as_dict(shared_example())
     doc["sightings"][1]["evidence"]["detail"] = {"anything": {"a partner": ["wrote", 1, None]}}
     read = pu.from_json(json.dumps(doc))
-    assert h.plain(read.sightings[1].evidence.detail) == {"anything": {"a partner": ["wrote", 1, None]}}
+    assert h.plain(read.sightings[1].evidence.detail) == {
+        "anything": {"a partner": ["wrote", 1, None]}
+    }
 
 
 @pytest.mark.parametrize("kind", ["secret_rotation", "dataset", "MODEL"])
@@ -412,18 +494,36 @@ def judged_change(detail: dict[str, Any]) -> Any:
         scope=pu.Scope(fraction=0.5, random=True),
         sightings=(
             h.sighting(source="git", id="p1"),
-            h.sighting(source="hub", id="d1", when=h.at(1), precision="minute", evidence=pu.Evidence(word="Failing", detail=detail)),
-            h.sighting(source="sentry", id="r1", when=h.at(2), precision="minute", evidence=pu.Evidence(word="regressed", detail=detail)),
+            h.sighting(
+                source="hub",
+                id="d1",
+                when=h.at(1),
+                precision="minute",
+                evidence=pu.Evidence(word="Failing", detail=detail),
+            ),
+            h.sighting(
+                source="sentry",
+                id="r1",
+                when=h.at(2),
+                precision="minute",
+                evidence=pu.Evidence(word="regressed", detail=detail),
+            ),
         ),
     )
 
 
 @given(detail=gen.marked_details())
-@example(detail={"findings": [{"trace": {"messages": [{"role": "system", "content": gen.PROMPT_MARKER}]}}]})
+@example(
+    detail={
+        "findings": [{"trace": {"messages": [{"role": "system", "content": gen.PROMPT_MARKER}]}}]
+    }
+)
 @example(detail={gen.PROMPT_MARKER: 1})
 @example(detail={"one level down": {"k": gen.PROMPT_MARKER}})
 @example(detail={"a": [[[[gen.PROMPT_MARKER]]]]})
-def test_cs1_45_no_detail_content_is_in_the_public_form_at_any_depth(detail: dict[str, Any]) -> None:
+def test_cs1_45_no_detail_content_is_in_the_public_form_at_any_depth(
+    detail: dict[str, Any],
+) -> None:
     c = judged_change(detail)
     assert gen.PROMPT_MARKER in pu.to_json(c)  # kept verbatim on the customer's side
     shown = pu.public(c)
@@ -441,10 +541,18 @@ def test_cs1_45_everything_but_detail_is_kept() -> None:
     shown = pu.public(c)
     assert isinstance(shown, pu.Change)
     assert (shown.service, shown.kind, shown.environment, shown.before, shown.after) == (
-        c.service, c.kind, c.environment, c.before, c.after,
+        c.service,
+        c.kind,
+        c.environment,
+        c.before,
+        c.after,
     )
     assert (shown.scope, shown.pinnable) == (c.scope, c.pinnable)
-    assert (shown.effective_at, shown.precision, shown.sources) == (c.effective_at, c.precision, c.sources)
+    assert (shown.effective_at, shown.precision, shown.sources) == (
+        c.effective_at,
+        c.precision,
+        c.sources,
+    )
     assert [(s.source, s.id, s.effective_at, s.precision) for s in shown.sightings] == [
         (s.source, s.id, s.effective_at, s.precision) for s in c.sightings
     ]

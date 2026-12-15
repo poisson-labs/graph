@@ -91,7 +91,9 @@ def _val(v: Any) -> str:
     raise TypeError(f"cannot write {type(v).__name__} as TOML")
 
 
-def write(system: Any, depends: Mapping[str, Any], scenarios: Iterable[Any], *, extra: str = "") -> str:
+def write(
+    system: Any, depends: Mapping[str, Any], scenarios: Iterable[Any], *, extra: str = ""
+) -> str:
     """A setup file: `[system] name`, each `[depends]` table in the order given, then the
     scenarios. A table that is not a mapping is written as a plain value."""
     out = ['schema = "poisson.setup/2"', "", "[system]", f"name = {_val(system)}", ""]
@@ -116,10 +118,28 @@ def write(system: Any, depends: Mapping[str, Any], scenarios: Iterable[Any], *, 
 HOME = "cs-agents"
 OTHER = "platform"
 SYSTEM = "cs-agents"
-DIRS = ["zq-agent", "zq-agent/tools", "zq-src", "zq-src/llm", "zq-libs/money", "zq-svc/pricing",
-        "zq-svc/gate", "zq-jobs/nightly", "zq-harness/customer", "zq-svc/rates", "zq-lib/kernel"]
-FILES = ["zq-prompts/system.md", "zq-prompts/judge.md", "zq-config/agent.toml", "zq-config/rates.toml",
-         "zq-schemas/tools.json", "zq-config/index.json", "zq-config/memory.json"]
+DIRS = [
+    "zq-agent",
+    "zq-agent/tools",
+    "zq-src",
+    "zq-src/llm",
+    "zq-libs/money",
+    "zq-svc/pricing",
+    "zq-svc/gate",
+    "zq-jobs/nightly",
+    "zq-harness/customer",
+    "zq-svc/rates",
+    "zq-lib/kernel",
+]
+FILES = [
+    "zq-prompts/system.md",
+    "zq-prompts/judge.md",
+    "zq-config/agent.toml",
+    "zq-config/rates.toml",
+    "zq-schemas/tools.json",
+    "zq-config/index.json",
+    "zq-config/memory.json",
+]
 
 
 def cite(repo: str, path: str, line: int = 1) -> str:
@@ -132,16 +152,31 @@ def gen(rng: random.Random) -> tuple[str, dict[str, Any], list[Any]]:
     `uses_release`, pinned or not; a model and a prompt joined to the agent or not; a job; a
     channel; a memory and an index; aliases, units, `run` and `deploys`."""
     t: dict[str, dict[str, Any]] = {}
-    agent: dict[str, Any] = {"kind": "agent", "repo": HOME, "version_from": "git", "cited": [cite(HOME, "zq-agent/app.py")]}
+    agent: dict[str, Any] = {
+        "kind": "agent",
+        "repo": HOME,
+        "version_from": "git",
+        "cited": [cite(HOME, "zq-agent/app.py")],
+    }
     roll = rng.random()
     if roll < 0.75:
         agent["paths"] = rng.sample(["zq-agent", "zq-agent/tools", "zq-src"], rng.randint(1, 2))
     elif roll < 0.85:
         agent["paths"] = []
     if rng.random() < 0.3:
-        agent["versions"] = {"prompt": {"from": "setup", "files": ["zq-prompts/system.md"], "read": "hash"}}
+        agent["versions"] = {
+            "prompt": {"from": "setup", "files": ["zq-prompts/system.md"], "read": "hash"}
+        }
     if rng.random() < 0.15:
-        agent["versions"] = {**agent.get("versions", {}), "config": {"from": "setup", "files": ["zq-config/agent.toml"], "read": "id", "key": "agent.version"}}
+        agent["versions"] = {
+            **agent.get("versions", {}),
+            "config": {
+                "from": "setup",
+                "files": ["zq-config/agent.toml"],
+                "read": "id",
+                "key": "agent.version",
+            },
+        }
     if rng.random() < 0.2:
         agent["deploys"] = rng.choice(["branch", "recorded"])
     if rng.random() < 0.2:
@@ -152,9 +187,16 @@ def gen(rng: random.Random) -> tuple[str, dict[str, Any], list[Any]]:
     names = [f"svc{i}" for i in range(n_services)]
     for i, name in enumerate(names):
         r = HOME if rng.random() < 0.7 else OTHER
-        s: dict[str, Any] = {"kind": "service", "repo": r, "version_from": "git", "cited": [cite(r, f"zq-svc/{i}.py")]}
+        s: dict[str, Any] = {
+            "kind": "service",
+            "repo": r,
+            "version_from": "git",
+            "cited": [cite(r, f"zq-svc/{i}.py")],
+        }
         if rng.random() < 0.7:
-            s["paths"] = [rng.choice(["zq-svc/pricing", "zq-svc/gate", "zq-src/llm", "zq-harness/customer"])]
+            s["paths"] = [
+                rng.choice(["zq-svc/pricing", "zq-svc/gate", "zq-src/llm", "zq-harness/customer"])
+            ]
         roll = rng.random()
         if roll < 0.2:
             s["core"] = True
@@ -170,7 +212,13 @@ def gen(rng: random.Random) -> tuple[str, dict[str, Any], list[Any]]:
             s["run"] = "outside"
         t[name] = s
     if rng.random() < 0.5:
-        lib: dict[str, Any] = {"kind": "shared", "form": "path", "repo": HOME, "paths": ["zq-libs/money"], "cited": [cite(HOME, "zq-libs/money/__init__.py")]}
+        lib: dict[str, Any] = {
+            "kind": "shared",
+            "form": "path",
+            "repo": HOME,
+            "paths": ["zq-libs/money"],
+            "cited": [cite(HOME, "zq-libs/money/__init__.py")],
+        }
         t["common"] = lib
         user = rng.choice([SYSTEM, *names])
         released = rng.random() < 0.25
@@ -178,13 +226,24 @@ def gen(rng: random.Random) -> tuple[str, dict[str, Any], list[Any]]:
         t[user].setdefault(key, []).append("common")
         if released and rng.random() < 0.6:
             own = t[user].get("paths") or ["zq-agent"]
-            t[user].setdefault("cites", {})["common"] = {"dependent": [cite(t[user]["repo"], own[0] + "/uv.lock", 3)]}
+            t[user].setdefault("cites", {})["common"] = {
+                "dependent": [cite(t[user]["repo"], own[0] + "/uv.lock", 3)]
+            }
         if rng.random() < 0.3:
-            t["kernel"] = {"kind": "shared", "form": "path", "repo": rng.choice([HOME, OTHER]), "paths": ["zq-lib/kernel"],
-                           "cited": [cite(HOME, "zq-lib/kernel/__init__.py")]}
+            t["kernel"] = {
+                "kind": "shared",
+                "form": "path",
+                "repo": rng.choice([HOME, OTHER]),
+                "paths": ["zq-lib/kernel"],
+                "cited": [cite(HOME, "zq-lib/kernel/__init__.py")],
+            }
             lib["uses"] = ["kernel"]
     if rng.random() < 0.6:
-        t["gpt"] = {"kind": "model", "version_from": "measurement", "cited": [cite(HOME, "zq-agent/app.py", 2)]}
+        t["gpt"] = {
+            "kind": "model",
+            "version_from": "measurement",
+            "cited": [cite(HOME, "zq-agent/app.py", 2)],
+        }
         if rng.random() < 0.3:
             t["gpt"]["names"] = ["gpt-x", "gpt-x-mini"]
         caller = rng.choice([SYSTEM, *names, None])
@@ -195,8 +254,13 @@ def gen(rng: random.Random) -> tuple[str, dict[str, Any], list[Any]]:
         if rng.random() < 0.1:
             t["gpt"]["role"] = "harness"
     if rng.random() < 0.6:
-        p: dict[str, Any] = {"kind": "prompt", "version_from": "setup", "files": [rng.choice(FILES[:2])], "read": "hash",
-                             "cited": [cite(HOME, "zq-prompts/system.md")]}
+        p: dict[str, Any] = {
+            "kind": "prompt",
+            "version_from": "setup",
+            "files": [rng.choice(FILES[:2])],
+            "read": "hash",
+            "cited": [cite(HOME, "zq-prompts/system.md")],
+        }
         if rng.random() < 0.8:
             p["repo"] = HOME if rng.random() < 0.8 else OTHER
         t["sysprompt"] = p
@@ -215,8 +279,14 @@ def gen(rng: random.Random) -> tuple[str, dict[str, Any], list[Any]]:
         if rng.random() < 0.4:
             t[SYSTEM].setdefault("calls", []).append(a)
     if names and rng.random() < 0.3:
-        t["nightly"] = {"kind": "job", "repo": HOME, "version_from": "git", "paths": ["zq-jobs/nightly"],
-                        "cited": [cite(HOME, "zq-jobs/nightly/run.py")], "writes": [rng.choice(names)]}
+        t["nightly"] = {
+            "kind": "job",
+            "repo": HOME,
+            "version_from": "git",
+            "paths": ["zq-jobs/nightly"],
+            "cited": [cite(HOME, "zq-jobs/nightly/run.py")],
+            "writes": [rng.choice(names)],
+        }
     if names and rng.random() < 0.25:
         t["events"] = {"kind": "channel", "cited": [cite(HOME, "zq-svc/events.py")]}
         t[names[0]].setdefault("publishes", []).append("events")
@@ -225,25 +295,60 @@ def gen(rng: random.Random) -> tuple[str, dict[str, Any], list[Any]]:
         else:
             t[SYSTEM].setdefault("consumes", []).append("events")
         if rng.random() < 0.5:
-            t[names[0]].setdefault("cites", {})["events"] = {"dependency": [cite(t[names[0]]["repo"], "zq-svc/events.py", 4)], "unconfirmed": True}
+            t[names[0]].setdefault("cites", {})["events"] = {
+                "dependency": [cite(t[names[0]]["repo"], "zq-svc/events.py", 4)],
+                "unconfirmed": True,
+            }
     if rng.random() < 0.2:
-        t["rates"] = {"kind": "service", "repo": HOME, "version_from": "git", "paths": ["zq-svc/rates"],
-                      "cited": [cite(HOME, "zq-svc/rates/app.py")], "tools": ["rate"],
-                      "versions": {"config": {"from": "setup", "files": ["zq-config/rates.toml"], "read": "hash"}}}
+        t["rates"] = {
+            "kind": "service",
+            "repo": HOME,
+            "version_from": "git",
+            "paths": ["zq-svc/rates"],
+            "cited": [cite(HOME, "zq-svc/rates/app.py")],
+            "tools": ["rate"],
+            "versions": {
+                "config": {"from": "setup", "files": ["zq-config/rates.toml"], "read": "hash"}
+            },
+        }
     if rng.random() < 0.25:
-        t["notes"] = {"kind": "memory", "repo": rng.choice([HOME, OTHER]), "tools": ["recall"], "version_from": "setup",
-                      "files": ["zq-config/memory.json"], "read": "id", "key": "memory.id", "cited": [cite(HOME, "zq-agent/memory.py")]}
+        t["notes"] = {
+            "kind": "memory",
+            "repo": rng.choice([HOME, OTHER]),
+            "tools": ["recall"],
+            "version_from": "setup",
+            "files": ["zq-config/memory.json"],
+            "read": "id",
+            "key": "memory.id",
+            "cited": [cite(HOME, "zq-agent/memory.py")],
+        }
         if rng.random() < 0.5:
             t[SYSTEM].setdefault("reads", []).append("notes")
             if rng.random() < 0.5:
                 t["notes"]["core"] = True
     if rng.random() < 0.25:
-        t["docs"] = {"kind": "index", "repo": HOME, "tools": ["search_docs"], "version_from": "setup",
-                     "files": ["zq-config/index.json"], "read": "hash", "cited": [cite(HOME, "zq-agent/search.py")]}
+        t["docs"] = {
+            "kind": "index",
+            "repo": HOME,
+            "tools": ["search_docs"],
+            "version_from": "setup",
+            "files": ["zq-config/index.json"],
+            "read": "hash",
+            "cited": [cite(HOME, "zq-agent/search.py")],
+        }
         if rng.random() < 0.4:
             t["docs"]["core"] = rng.random() < 0.5
     for table in t.values():
-        for k in ("calls", "reads", "uses", "uses_release", "writes", "publishes", "consumes", "serves"):
+        for k in (
+            "calls",
+            "reads",
+            "uses",
+            "uses_release",
+            "writes",
+            "publishes",
+            "consumes",
+            "serves",
+        ):
             if k in table:
                 table[k] = sorted(set(table[k]))
     scenarios: list[Any] = ["refund_request", "rebook", "lost_bag"][: rng.randint(0, 3)]
@@ -268,19 +373,43 @@ MUTATIONS: list[Callable[[dict[str, Any], random.Random], None]] = [
     lambda t, r: t[r.choice(list(t))].__setitem__("kind", "databse"),
     lambda t, r: t[r.choice(list(t))].__setitem__("commit", "0" * 40),
     lambda t, r: t[SYSTEM].setdefault("calls", []).append("nowhere"),
-    lambda t, r: t.__setitem__("Bad Name", {"kind": "model", "version_from": "x", "cited": ["a:b:1"]}),
+    lambda t, r: t.__setitem__(
+        "Bad Name", {"kind": "model", "version_from": "x", "cited": ["a:b:1"]}
+    ),
     lambda t, r: t.__setitem__("second", dict(t[SYSTEM])),
     lambda t, r: t[SYSTEM].__setitem__("versions", {"code_deploy": {"from": "git"}}),
     lambda t, r: t[SYSTEM].__setitem__("versions", {"prompt": {"from": "setup", "read": "hash"}}),
-    lambda t, r: t[SYSTEM].__setitem__("versions", {"prompt": {"from": "setup", "files": ["zq-prompts/../x.md"], "read": "hash"}}),
-    lambda t, r: t[r.choice(list(t))].__setitem__("cited", ["https://zq.example.com/blob/app.py#L1"]),
+    lambda t, r: t[SYSTEM].__setitem__(
+        "versions", {"prompt": {"from": "setup", "files": ["zq-prompts/../x.md"], "read": "hash"}}
+    ),
+    lambda t, r: t[r.choice(list(t))].__setitem__(
+        "cited", ["https://zq.example.com/blob/app.py#L1"]
+    ),
     lambda t, r: t[r.choice(list(t))].__setitem__("cited", [cite(HOME, "/zq-root/app.py", 4)]),
     lambda t, r: t[SYSTEM].__setitem__("names", ["two words"]),
     lambda t, r: t[r.choice(list(t))].__setitem__("role", "judge"),
-    lambda t, r: t.__setitem__("lonely", {"kind": "service", "repo": HOME, "version_from": "git", "cited": [cite(HOME, "zq-svc/x.py")]}),
-    lambda t, r: t[SYSTEM].__setitem__("cites", {"nowhere": {"dependent": [cite(HOME, "zq-agent/a.py", 2)]}}),
+    lambda t, r: t.__setitem__(
+        "lonely",
+        {
+            "kind": "service",
+            "repo": HOME,
+            "version_from": "git",
+            "cited": [cite(HOME, "zq-svc/x.py")],
+        },
+    ),
+    lambda t, r: t[SYSTEM].__setitem__(
+        "cites", {"nowhere": {"dependent": [cite(HOME, "zq-agent/a.py", 2)]}}
+    ),
     lambda t, r: t[SYSTEM].__setitem__("calls", [SYSTEM]),
-    lambda t, r: t.__setitem__("gpt-alias", {"kind": "prompt", "version_from": "git", "names": ["quote"], "cited": [cite(HOME, "zq-x.py")]}),
+    lambda t, r: t.__setitem__(
+        "gpt-alias",
+        {
+            "kind": "prompt",
+            "version_from": "git",
+            "names": ["quote"],
+            "cited": [cite(HOME, "zq-x.py")],
+        },
+    ),
     _no,
 ]
 
@@ -324,46 +453,151 @@ def fixed_texts() -> list[str]:
         'scenarios = "all"\n' + good,
         "scenarios = [1, 2]\n" + good,
         'depends = "everything"\n[system]\nname = "shop"\n',
-        good + '\n[[scenarios]]\nid = "two words"\n[[scenarios]]\nid = "sha256:' + _sha("two words") + '"\n',
-        good.replace("[depends.events]", "[depends.events]\nunit = \"Q Unit\""),
+        good
+        + '\n[[scenarios]]\nid = "two words"\n[[scenarios]]\nid = "sha256:'
+        + _sha("two words")
+        + '"\n',
+        good.replace("[depends.events]", '[depends.events]\nunit = "Q Unit"'),
         good.replace('tools = ["search_docs"]', 'tools = [""]'),
-        good.replace('[depends.llm]\nkind = "model"', '[depends.llm]\nkind = "model"\ntools = ["think"]'),
-        good.replace('[depends.lib]\nkind = "shared"\nform = "path"', '[depends.lib]\nkind = "shared"\nform = "library"'),
-        good.replace('[depends.lib]\nkind = "shared"\nform = "path"', '[depends.lib]\nkind = "shared"\nform = "zip"'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\ndeploys = "nightly"'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\nversion_from = "Git Hub"').replace('version_from = "git"\ncited = ["api:app.py:10"]', 'cited = ["api:app.py:10"]'),
-        good.replace('[depends.docs]\nkind = "index"', '[depends.docs]\nkind = "index"\nfiles = ["zq-x.json"]'),
-        good.replace('[depends.docs]\nkind = "index"', '[depends.docs]\nkind = "index"\nfiles = []\nread = "hash"').replace('repo = "shop"\ntools = ["search_docs"]\nversion_from = "git"', 'repo = "shop"\ntools = ["search_docs"]\nversion_from = "setup"'),
-        good.replace('[depends.docs]\nkind = "index"', '[depends.docs]\nkind = "index"\nfiles = ["zq-x.json"]\nread = "both"').replace('tools = ["search_docs"]\nversion_from = "git"', 'tools = ["search_docs"]\nversion_from = "setup"'),
-        good.replace('[depends.docs]\nkind = "index"', '[depends.docs]\nkind = "index"\nfiles = ["zq-x.json"]\nread = "id"\nkey = ""').replace('tools = ["search_docs"]\nversion_from = "git"', 'tools = ["search_docs"]\nversion_from = "setup"'),
-        good.replace('[depends.docs]\nkind = "index"', '[depends.docs]\nkind = "index"\nfiles = ["zq-x.json"]').replace('tools = ["search_docs"]\nversion_from = "git"', 'tools = ["search_docs"]\nversion_from = "setup"'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\nrun = "magic"'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\nversions = "all"'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\nversions = { weights = { from = "x" } }'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\nversions = { code_deploy = { from = "git" } }'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\nversions = { config = "x" }'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\nversions = { config = { from = "setup", files = ["c.toml"], read = "hash", colour = 1 } }'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\nversions = { config = { files = ["c.toml"] } }'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\nversions = { config = { from = "setup", files = ["c.toml"], read = "hash", run = "magic" } }'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\ncites = "all"'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\ncites = { lib = "x" }'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\ncites = { lib = { colour = 1 } }'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\ncites = { lib = { dependent = [] } }'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\ncites = { lib = { dependent = ["api:a.py:2"], unconfirmed = "yes" } }'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\ncites = { lib = { dependent = "api:a.py:2" } }'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\ncore = "yes"'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\ncited = "api:app.py:10"').replace('version_from = "git"\ncited = ["api:app.py:10"]', 'version_from = "git"'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\npaths = "zq-api"'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\ncalls = "llm"'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\nrepo = "API"').replace('repo = "api"\ntools = ["lookup"]', 'tools = ["lookup"]'),
-        good.replace('[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\nunit = "API UNIT"'),
-        good.replace("[depends.events]\nkind = \"channel\"", "[depends.events]\nkind = \"channel\"\ncalls = [\"api\"]"),
-        good.replace('[depends.shop]\nkind = "agent"', '[depends.shop]\nkind = "agent"\nserves = ["llm"]'),
-        good + '\n[depends.x]\nkind = "model"\nversion_from = "measurement"\ncited = ["shop:x.py:1"]\nnames = ["llm"]\n',
-        good + '\n[depends.Upper]\nkind = "model"\nversion_from = "measurement"\ncited = ["shop:x.py:1"]\n',
-        good + '\n[depends.sk-proj-abcdefghijklmnop]\nkind = "model"\nversion_from = "measurement"\ncited = ["shop:x.py:1"]\nKey = 1\n',
-        good + '\n[depends.raw]\n"Weird Key" = 1\nkind = "model"\nversion_from = "measurement"\ncited = ["shop:x.py:1"]\n',
-        good + '\n[depends]\nplain = 5\n',
+        good.replace(
+            '[depends.llm]\nkind = "model"', '[depends.llm]\nkind = "model"\ntools = ["think"]'
+        ),
+        good.replace(
+            '[depends.lib]\nkind = "shared"\nform = "path"',
+            '[depends.lib]\nkind = "shared"\nform = "library"',
+        ),
+        good.replace(
+            '[depends.lib]\nkind = "shared"\nform = "path"',
+            '[depends.lib]\nkind = "shared"\nform = "zip"',
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"',
+            '[depends.api]\nkind = "service"\ndeploys = "nightly"',
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"',
+            '[depends.api]\nkind = "service"\nversion_from = "Git Hub"',
+        ).replace('version_from = "git"\ncited = ["api:app.py:10"]', 'cited = ["api:app.py:10"]'),
+        good.replace(
+            '[depends.docs]\nkind = "index"',
+            '[depends.docs]\nkind = "index"\nfiles = ["zq-x.json"]',
+        ),
+        good.replace(
+            '[depends.docs]\nkind = "index"',
+            '[depends.docs]\nkind = "index"\nfiles = []\nread = "hash"',
+        ).replace(
+            'repo = "shop"\ntools = ["search_docs"]\nversion_from = "git"',
+            'repo = "shop"\ntools = ["search_docs"]\nversion_from = "setup"',
+        ),
+        good.replace(
+            '[depends.docs]\nkind = "index"',
+            '[depends.docs]\nkind = "index"\nfiles = ["zq-x.json"]\nread = "both"',
+        ).replace(
+            'tools = ["search_docs"]\nversion_from = "git"',
+            'tools = ["search_docs"]\nversion_from = "setup"',
+        ),
+        good.replace(
+            '[depends.docs]\nkind = "index"',
+            '[depends.docs]\nkind = "index"\nfiles = ["zq-x.json"]\nread = "id"\nkey = ""',
+        ).replace(
+            'tools = ["search_docs"]\nversion_from = "git"',
+            'tools = ["search_docs"]\nversion_from = "setup"',
+        ),
+        good.replace(
+            '[depends.docs]\nkind = "index"',
+            '[depends.docs]\nkind = "index"\nfiles = ["zq-x.json"]',
+        ).replace(
+            'tools = ["search_docs"]\nversion_from = "git"',
+            'tools = ["search_docs"]\nversion_from = "setup"',
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\nrun = "magic"'
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\nversions = "all"'
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"',
+            '[depends.api]\nkind = "service"\nversions = { weights = { from = "x" } }',
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"',
+            '[depends.api]\nkind = "service"\nversions = { code_deploy = { from = "git" } }',
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"',
+            '[depends.api]\nkind = "service"\nversions = { config = "x" }',
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"',
+            '[depends.api]\nkind = "service"\nversions = { config = { from = "setup", files = ["c.toml"], read = "hash", colour = 1 } }',
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"',
+            '[depends.api]\nkind = "service"\nversions = { config = { files = ["c.toml"] } }',
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"',
+            '[depends.api]\nkind = "service"\nversions = { config = { from = "setup", files = ["c.toml"], read = "hash", run = "magic" } }',
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\ncites = "all"'
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"',
+            '[depends.api]\nkind = "service"\ncites = { lib = "x" }',
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"',
+            '[depends.api]\nkind = "service"\ncites = { lib = { colour = 1 } }',
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"',
+            '[depends.api]\nkind = "service"\ncites = { lib = { dependent = [] } }',
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"',
+            '[depends.api]\nkind = "service"\ncites = { lib = { dependent = ["api:a.py:2"], unconfirmed = "yes" } }',
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"',
+            '[depends.api]\nkind = "service"\ncites = { lib = { dependent = "api:a.py:2" } }',
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\ncore = "yes"'
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"',
+            '[depends.api]\nkind = "service"\ncited = "api:app.py:10"',
+        ).replace('version_from = "git"\ncited = ["api:app.py:10"]', 'version_from = "git"'),
+        good.replace(
+            '[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\npaths = "zq-api"'
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\ncalls = "llm"'
+        ),
+        good.replace(
+            '[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\nrepo = "API"'
+        ).replace('repo = "api"\ntools = ["lookup"]', 'tools = ["lookup"]'),
+        good.replace(
+            '[depends.api]\nkind = "service"', '[depends.api]\nkind = "service"\nunit = "API UNIT"'
+        ),
+        good.replace(
+            '[depends.events]\nkind = "channel"',
+            '[depends.events]\nkind = "channel"\ncalls = ["api"]',
+        ),
+        good.replace(
+            '[depends.shop]\nkind = "agent"', '[depends.shop]\nkind = "agent"\nserves = ["llm"]'
+        ),
+        good
+        + '\n[depends.x]\nkind = "model"\nversion_from = "measurement"\ncited = ["shop:x.py:1"]\nnames = ["llm"]\n',
+        good
+        + '\n[depends.Upper]\nkind = "model"\nversion_from = "measurement"\ncited = ["shop:x.py:1"]\n',
+        good
+        + '\n[depends.sk-proj-abcdefghijklmnop]\nkind = "model"\nversion_from = "measurement"\ncited = ["shop:x.py:1"]\nKey = 1\n',
+        good
+        + '\n[depends.raw]\n"Weird Key" = 1\nkind = "model"\nversion_from = "measurement"\ncited = ["shop:x.py:1"]\n',
+        good + "\n[depends]\nplain = 5\n",
     ]
     return out
 
@@ -400,9 +634,16 @@ def reader(text: str | bytes, folder: str | None = None) -> BaseException | None
             handle.write(data)
         try:
             down.downstream(
-                setup=path, map_file=None, ask=down.AskNode(name=ask, change_kind=None), environment="local",
-                repos={}, home=system if is_plain(system) else None, layer=None, core_changed_at=None,
-                min_runs=30, as_of=AS_OF,
+                setup=path,
+                map_file=None,
+                ask=down.AskNode(name=ask, change_kind=None),
+                environment="local",
+                repos={},
+                home=system if is_plain(system) else None,
+                layer=None,
+                core_changed_at=None,
+                min_runs=30,
+                as_of=AS_OF,
             )
         except Exception as error:  # noqa: BLE001 - every refusal is compared
             return error
@@ -466,7 +707,13 @@ def declared_paths_and_citations(text: str) -> set[str]:
         elif isinstance(value, list):
             for v in value:
                 walk(v, key)
-        elif isinstance(value, str) and key in ("paths", "files", "cited", "dependent", "dependency"):
+        elif isinstance(value, str) and key in (
+            "paths",
+            "files",
+            "cited",
+            "dependent",
+            "dependency",
+        ):
             out.add(value)
 
     try:
@@ -483,8 +730,14 @@ def built_map(text: str) -> Any:
     """The map Graph's reader builds from a file that loads."""
     parsed = tomllib.loads(text)
     m = MAP()
-    return m.from_setup(system=parsed["system"]["name"], environment="local", depends=parsed.get("depends", {}),
-                        scenarios=[s.get("id") for s in parsed.get("scenarios", [])], granted=[], as_of=AS_OF)
+    return m.from_setup(
+        system=parsed["system"]["name"],
+        environment="local",
+        depends=parsed.get("depends", {}),
+        scenarios=[s.get("id") for s in parsed.get("scenarios", [])],
+        granted=[],
+        as_of=AS_OF,
+    )
 
 
 def walk_says_core(m: Any, repo: str, path: str) -> bool:
@@ -493,8 +746,16 @@ def walk_says_core(m: Any, repo: str, path: str) -> bool:
     mod = MAP()
     touch = mod.PathTouch(repo=repo, paths=(path,), renamed_from=(), whole=False)
     items, unmatched = mod.changed_from_paths(m, touches=[touch], services=[])
-    w = mod.walk(m, door="paths", changed=items, min_runs=30, core_changed_at=None, change_set=None,
-                 unmatched_paths=unmatched, declaration_changed=False)
+    w = mod.walk(
+        m,
+        door="paths",
+        changed=items,
+        min_runs=30,
+        core_changed_at=None,
+        change_set=None,
+        unmatched_paths=unmatched,
+        declaration_changed=False,
+    )
     return len(w.core) > 0
 
 
@@ -515,7 +776,13 @@ def candidates(text: str) -> tuple[list[str], list[str]]:
     paths, files = _declared(text)
     exact = {"README.md", "zz-unnamed/x.py", "zq-unnamed.py"}
     for value in paths:
-        exact |= {value, value + "/x.py", value + "/deep/y.py", value + "ly.py", value + "-near/x.py"}
+        exact |= {
+            value,
+            value + "/x.py",
+            value + "/deep/y.py",
+            value + "ly.py",
+            value + "-near/x.py",
+        }
         exact.add(value.rsplit("/", 1)[0] + "/zq-beside.py")
     for value in files:
         exact |= {value, value + "ly.py", value + ".bak"}
@@ -542,7 +809,13 @@ def _declared(text: str) -> tuple[set[str], set[str]]:
 
 def repos_named(text: str) -> list[str]:
     depends = tomllib.loads(text).get("depends", {})
-    return sorted({t["repo"] for t in depends.values() if isinstance(t, Mapping) and isinstance(t.get("repo"), str)})
+    return sorted(
+        {
+            t["repo"]
+            for t in depends.values()
+            if isinstance(t, Mapping) and isinstance(t.get("repo"), str)
+        }
+    )
 
 
 def has_agent_table(text: str) -> bool:
@@ -567,4 +840,6 @@ def reorder(text: str, seed: int) -> str:
         return value
 
     depends = shuffle(parsed.get("depends", {}))
-    return write(parsed["system"]["name"], depends, [s.get("id") for s in parsed.get("scenarios", [])])
+    return write(
+        parsed["system"]["name"], depends, [s.get("id") for s in parsed.get("scenarios", [])]
+    )

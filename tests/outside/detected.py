@@ -32,7 +32,12 @@ class DetectedSource:
         names: Mapping[str, str] | None = None,
     ) -> None:
         self._observations = tuple(observations)
-        self._settings = {"settle": settle, "environment_when_missing": environment_when_missing, "only": only, "names": names}
+        self._settings = {
+            "settle": settle,
+            "environment_when_missing": environment_when_missing,
+            "only": only,
+            "names": names,
+        }
         self._trace = _otel().TraceSource(observations=self._observations, **self._settings)
 
     def describe(self) -> pu.SourceInfo:
