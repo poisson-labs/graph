@@ -1,9 +1,10 @@
 """The shape of the CI and release workflows where a mistake would leave a job green.
 
 The old-git job must run its tests on the git it built, over exactly the listed files; the PyPI
-upload must wait for the examples check. A run that goes wrong in these ways can still pass, so
-the workflow text itself is checked here. No YAML library is a dependency: the files are read as
-text, jobs by their two-space indent and steps by their six-space dash.
+upload must wait for the examples check; a job a dispatch runs behind one it skips must have a whole
+condition of its own. A run that goes wrong in these ways can still pass, so the workflow text
+itself is checked here. No YAML library is a dependency: the files are read as text, jobs by their
+two-space indent and steps by their six-space dash.
 """
 
 from __future__ import annotations
@@ -146,3 +147,82 @@ def test_the_pypi_upload_needs_the_examples_check_against_the_testpypi_candidate
     assert "GRAPH_EXAMPLES_WHEELS:" in check
     assert "python graph-examples/regenerate.py --all --check" in check
     assert "set -o pipefail" in check
+
+
+# --- a dispatched run skips no job because of one that runs on a push only ----------------------------
+#
+# A job whose `if:` names no status function carries an implied `success()`, which reads every job
+# before it in the chain. Behind a job that a dispatch always skips, it is skipped too, though each
+# job it needs succeeded, and the run ends green. `success()` written out reads the same chain.
+
+
+def condition_of(job: str) -> str:
+    """A job's own `if:`, without its `${{ }}`; empty when it has none."""
+    match = re.search(r"(?m)^    if: (.*)$", job)
+    if match is None:
+        assert not re.search(r"(?m)^    if:", job), "an `if:` this reader cannot read"
+        return ""
+    written = match.group(1).strip()
+    assert written[0] not in "|>", "an `if:` over several lines is not read here"
+    whole = re.fullmatch(r"\$\{\{(.*)\}\}", written)
+    return (whole.group(1) if whole else written).strip()
+
+
+def needs_of(job: str) -> list[str]:
+    """The jobs a job needs, written as one name, as `[a, b]` or as a list of lines."""
+    match = re.search(r"(?m)^    needs:(.*)\n((?:      - .*\n)*)", job)
+    if match is None:
+        return []
+    return re.findall(r"[A-Za-z][\w-]*", match.group(1) or match.group(2))
+
+
+def on_a_push_only(job: str) -> bool:
+    """Whether the job's `if:` keeps it from ever running on a dispatch."""
+    condition = condition_of(job)
+    while (outer := re.sub(r"\([^()]*\)", "", condition)) != condition:
+        condition = outer
+    return "||" not in condition and re.search(
+        r"github\.event_name == 'push'|github\.event_name != 'workflow_dispatch'", condition) is not None
+
+
+def behind_a_skipped_job(all_jobs: dict[str, str]) -> dict[str, list[str]]:
+    """Each job that runs on a dispatch with a job before it, at any distance, that never does: what
+    its own `if:` leaves out. An empty list is a job whose condition is whole."""
+    found: dict[str, list[str]] = {}
+    for name, job in all_jobs.items():
+        before: set[str] = set()
+        ahead = needs_of(job)
+        while ahead:
+            one = ahead.pop()
+            if one not in before:
+                before.add(one)
+                ahead += needs_of(all_jobs[one])
+        if on_a_push_only(job) or not any(on_a_push_only(all_jobs[one]) for one in before):
+            continue
+        condition = condition_of(job)
+        found[name] = [] if re.search(r"!cancelled\(\)|\balways\(\)", condition) else ["!cancelled() or always()"]
+        found[name] += [f"needs.{need}.result" for need in needs_of(job) if f"needs.{need}.result" not in condition]
+    return found
+
+
+def test_a_job_a_dispatch_runs_behind_a_push_only_job_has_a_whole_condition_of_its_own() -> None:
+    assert behind_a_skipped_job(jobs(RELEASE)) == {"examples-check": [], "pypi": [], "pypi-check": []}
+
+
+@pytest.mark.parametrize(("condition", "left_out"), [
+    ("github.event_name == 'workflow_dispatch'", ["!cancelled() or always()", "needs.middle.result"]),
+    ("needs.middle.result == 'success'", ["!cancelled() or always()"]),
+    ("${{ success() && needs.middle.result == 'success' }}", ["!cancelled() or always()"]),
+    ("${{ !cancelled() }}", ["needs.middle.result"]),
+    ("${{ !cancelled() && needs.middle.result == 'success' }}", []),
+])
+def test_the_reader_of_conditions_sees_what_a_job_behind_a_skipped_one_leaves_out(
+        condition: str, left_out: list[str], tmp_path: Path) -> None:
+    """The control, on a workflow written here: `last` needs `middle`, which needs `first`."""
+    path = tmp_path / "workflow.yml"
+    path.write_text(
+        "on:\n  push:\n  workflow_dispatch:\n\njobs:\n"
+        "  first:\n    if: github.event_name == 'push'\n"
+        "  middle:\n    needs: [first]\n    if: ${{ !cancelled() && needs.first.result != 'failure' }}\n"
+        f"  last:\n    needs:\n      - middle\n    if: {condition}\n", encoding="utf-8")
+    assert behind_a_skipped_job(jobs(path)) == {"middle": [], "last": left_out}

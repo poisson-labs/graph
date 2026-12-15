@@ -136,7 +136,7 @@ including any dated difference from this page, is in that tool's `docs/cli-look-
 | code | meaning |
 |---|---|
 | 0 | done: the result is printed, whatever it says |
-| 1 | refused: nothing was spent or written |
+| 1 | refused: nothing was spent; a refusal may write its own records |
 | 2 | the command line is wrong (usage) |
 | 3 | stopped or failed after work started, or an unexpected failure; what was kept is printed |
 | 4 | a check you asked for did not pass |

@@ -28,7 +28,7 @@ from tests import cli2_helpers as c
 ROOT = c.ROOT
 LOOK = ROOT / "docs" / "cli-look.md"
 NOTES = ROOT / "docs" / "cli-look-notes.md"
-LOOK_SHA256 = "948277779bf2c2ff582e40c0d830f4e5861b4786a0db8093ebd70031d5b9f475"
+LOOK_SHA256 = "fed12546b9c36d5dafaa7c75f33f81b025594a6aebd24a1a4d85e6533ecd358e"
 STORE = json.loads((ROOT / "tests" / "fixtures" / "cli2" / "from_0_1_1.json").read_text())
 REFUSAL_TABLE = """| refusal | reasons |
 |---|---|
@@ -44,7 +44,7 @@ REFUSAL_TABLE = """| refusal | reasons |
 def test_the_copied_page_has_the_sha_256_held_here() -> None:
     data = LOOK.read_bytes()
     assert hashlib.sha256(data).hexdigest() == LOOK_SHA256, "docs/cli-look.md is not the shared page byte for byte"
-    assert (len(data), data.count(b"\n")) == (18857, 337)
+    assert (len(data), data.count(b"\n")) == (18883, 337)
     assert data.startswith(b"# The command-line look\n")
 
 
