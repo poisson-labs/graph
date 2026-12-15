@@ -4,6 +4,11 @@
 file is Graph's own: each place where `poisson-graph` differs from that page, one dated line
 each. The command follows every rule that has no line here.
 
+The copy was taken again on 2026-12-15 and holds the shared page's current text. One cell of it
+changed, exit 1 in the exit-code table, which now reads "refused: nothing was spent; a refusal may
+write its own records" (it read "refused: nothing was spent or written"). `poisson-graph` writes no
+record when it refuses, so its exit 1 is as it was.
+
 - 2026-12-08: rule 3. Without `--json`, standard output is the report line (`deploy`) or the envelope (`downstream`) and no verdict line, because each is made to be stored or parsed. The verdict word and its sentence are in the `--json` document.
 - 2026-12-08: rule 4. The line for an unexpected failure names no log file and offers `--debug` instead, because the command writes no log.
 - 2026-12-08: rule 6. The `stopped  interrupted:` line goes to standard error, because without `--json` standard output holds only the report line or the envelope.
