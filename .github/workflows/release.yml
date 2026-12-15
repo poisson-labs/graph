@@ -355,7 +355,7 @@ jobs:
           echo "the tag's run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
 
   pypi:
-    if: github.event_name == 'workflow_dispatch'
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.pypi-ready.result == 'success' && needs.examples-check.result == 'success' }}
     needs: [pypi-ready, examples-check]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -377,7 +377,7 @@ jobs:
 
   pypi-check:
     name: pypi-check (${{ matrix.python }})
-    if: github.event_name == 'workflow_dispatch'
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.pypi.result == 'success' }}
     needs: pypi
     runs-on: ubuntu-24.04
     timeout-minutes: 20
