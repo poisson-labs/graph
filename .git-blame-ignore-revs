@@ -1,0 +1,2 @@
+# The commit that formatted the whole repository with ruff and changed no behaviour. To have git blame pass over it: git config blame.ignoreRevsFile .git-blame-ignore-revs
+f339dd8bf582b992af694be89416c51188d80fde
