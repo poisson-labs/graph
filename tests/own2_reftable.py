@@ -35,8 +35,13 @@ from tests import own_git as og
 
 
 def is_reftable(path: Path) -> bool:
-    done = subprocess.run([og.REAL_GIT, "rev-parse", "--show-ref-format"], cwd=path, env=og.environment(),
-                          capture_output=True, check=False)
+    done = subprocess.run(
+        [og.REAL_GIT, "rev-parse", "--show-ref-format"],
+        cwd=path,
+        env=og.environment(),
+        capture_output=True,
+        check=False,
+    )
     return done.returncode == 0 and done.stdout.decode().strip() == "reftable"
 
 
@@ -63,21 +68,25 @@ def _logs_of_table(raw: bytes) -> dict[tuple[str, int], tuple[str, str, int] | N
     if version == 2:
         hash_size = 32 if raw[24:28] == b"s256" else 20
     footer = header + 44
-    log_position = struct.unpack(">Q", raw[len(raw) - footer + header + 24: len(raw) - footer + header + 32])[0]
+    log_position = struct.unpack(
+        ">Q", raw[len(raw) - footer + header + 24 : len(raw) - footer + header + 32]
+    )[0]
     found: dict[tuple[str, int], tuple[str, str, int] | None] = {}
     if log_position == 0:  # no log blocks, or a table whose first block is a log block
-        if raw[header:header + 1] != b"g":
+        if raw[header : header + 1] != b"g":
             return found
         log_position = header
     pos = log_position
     end = len(raw) - footer
-    while pos < end and raw[pos:pos + 1] == b"g":
-        block_len = int.from_bytes(raw[pos + 1:pos + 4], "big")
+    while pos < end and raw[pos : pos + 1] == b"g":
+        block_len = int.from_bytes(raw[pos + 1 : pos + 4], "big")
         inflater = zlib.decompressobj()
-        data = inflater.decompress(raw[pos + 4:end])
-        consumed = len(raw[pos + 4:end]) - len(inflater.unused_data)
+        data = inflater.decompress(raw[pos + 4 : end])
+        consumed = len(raw[pos + 4 : end]) - len(inflater.unused_data)
         # The first block of a file counts the file's header in its length.
-        assert len(data) == block_len - 4 - (header if pos == header else 0), "a log block inflates to its stated length"
+        assert len(data) == block_len - 4 - (header if pos == header else 0), (
+            "a log block inflates to its stated length"
+        )
         restarts = int.from_bytes(data[-2:], "big")
         stop = len(data) - 2 - 3 * restarts
         at = 0
@@ -86,7 +95,7 @@ def _logs_of_table(raw: bytes) -> dict[tuple[str, int], tuple[str, str, int] | N
             prefix, at = _varint(data, at)
             suffix_and_type, at = _varint(data, at)
             suffix, kind = suffix_and_type >> 3, suffix_and_type & 0x7
-            key = last[:prefix] + data[at:at + suffix]
+            key = last[:prefix] + data[at : at + suffix]
             at += suffix
             last = key
             name, _, index = key.partition(b"\x00")
@@ -94,8 +103,8 @@ def _logs_of_table(raw: bytes) -> dict[tuple[str, int], tuple[str, str, int] | N
             if kind == 0:
                 found[(name.decode(), update)] = None
                 continue
-            old = data[at:at + hash_size].hex()
-            new = data[at + hash_size:at + 2 * hash_size].hex()
+            old = data[at : at + hash_size].hex()
+            new = data[at + hash_size : at + 2 * hash_size].hex()
             at += 2 * hash_size
             for _ in range(2):  # the name and the email
                 length, at = _varint(data, at)
@@ -115,7 +124,9 @@ def entries(git_dir: Path, ref: str) -> list[og.ref_entry]:
     stack = (git_dir / "reftable" / "tables.list").read_text().split()
     merged: dict[int, tuple[str, str, int] | None] = {}
     for table in stack:  # oldest table first; a newer record or deletion hides an older one
-        for (name, update), record in _logs_of_table((git_dir / "reftable" / table).read_bytes()).items():
+        for (name, update), record in _logs_of_table(
+            (git_dir / "reftable" / table).read_bytes()
+        ).items():
             if name == ref:
                 merged[update] = record
     # A record whose later commit is the null id is the placeholder git writes when every entry
@@ -127,20 +138,33 @@ def entries(git_dir: Path, ref: str) -> list[og.ref_entry]:
     ]
 
 
-TRACED = re.compile(r"reflog_ent (?P<ref>\S+) \(ret \d+\): (?P<old>[0-9a-f]+) -> (?P<new>[0-9a-f]+), .* (?P<when>\d+) \"")
+TRACED = re.compile(
+    r"reflog_ent (?P<ref>\S+) \(ret \d+\): (?P<old>[0-9a-f]+) -> (?P<new>[0-9a-f]+), .* (?P<when>\d+) \""
+)
 
 
 def traced(path: Path, ref: str) -> list[og.ref_entry]:
     """The same log as git's own trace of its ref store prints it (`GIT_TRACE_REFS`), oldest first."""
     env = {**og.environment(), "GIT_TRACE_REFS": "1"}
-    done = subprocess.run([og.REAL_GIT, "reflog", "show", "--end-of-options", ref], cwd=path, env=env,
-                          capture_output=True, check=False)
+    done = subprocess.run(
+        [og.REAL_GIT, "reflog", "show", "--end-of-options", ref],
+        cwd=path,
+        env=env,
+        capture_output=True,
+        check=False,
+    )
     found = []
     for line in done.stderr.decode(errors="replace").splitlines():
         m = TRACED.search(line)
         if m and m["ref"] == ref:
             old = m["old"]
-            found.append((None if set(old) == {"0"} else old, m["new"], datetime.fromtimestamp(int(m["when"]), tz=UTC)))
+            found.append(
+                (
+                    None if set(old) == {"0"} else old,
+                    m["new"],
+                    datetime.fromtimestamp(int(m["when"]), tz=UTC),
+                )
+            )
     return found
 
 
@@ -162,8 +186,13 @@ def _empty(self: og.Repo, *, ref: str = og.WATCHED) -> None:
 
 
 def _exists(repo: og.Repo, ref: str) -> bool:
-    done = subprocess.run([og.REAL_GIT, "reflog", "exists", ref], cwd=repo.path, env=og.environment(),
-                          capture_output=True, check=False)
+    done = subprocess.run(
+        [og.REAL_GIT, "reflog", "exists", ref],
+        cwd=repo.path,
+        env=og.environment(),
+        capture_output=True,
+        check=False,
+    )
     return done.returncode == 0
 
 
@@ -208,11 +237,15 @@ def needs_reftable_git() -> None:
     reftable themselves, whatever git is installed; only the fixtures need git to write one."""
     version = git_version()
     if version < REFTABLE_FROM:
-        pytest.skip(f"this machine's git ({'.'.join(map(str, version))}) cannot make a reftable repository; that needs git 2.45 or later")
+        pytest.skip(
+            f"this machine's git ({'.'.join(map(str, version))}) cannot make a reftable repository; that needs git 2.45 or later"
+        )
 
 
 def git_version() -> tuple[int, ...]:
-    done = subprocess.run([og.REAL_GIT, "version"], capture_output=True, env=og.environment(), check=False)
+    done = subprocess.run(
+        [og.REAL_GIT, "version"], capture_output=True, env=og.environment(), check=False
+    )
     found = re.search(r"(\d+)\.(\d+)(?:\.(\d+))?", done.stdout.decode())
     assert found is not None
     return tuple(int(part or 0) for part in found.groups())
@@ -220,7 +253,10 @@ def git_version() -> tuple[int, ...]:
 
 def makes_reftable(tmp: Path) -> bool:
     """Whether this machine's git can make a reftable repository (git 2.45 and later)."""
-    done = subprocess.run([og.REAL_GIT, "init", "-q", "--ref-format=reftable", str(tmp)], env=og.environment(),
-                          capture_output=True, check=False)
+    done = subprocess.run(
+        [og.REAL_GIT, "init", "-q", "--ref-format=reftable", str(tmp)],
+        env=og.environment(),
+        capture_output=True,
+        check=False,
+    )
     return done.returncode == 0 and is_reftable(tmp)
-

@@ -300,9 +300,7 @@ def not_text() -> int:
     return WRONG
 
 
-def stopped(
-    verb: str | None, as_json: bool, sentence: str | None = None, members: str = ""
-) -> int:
+def stopped(verb: str | None, as_json: bool, sentence: str | None = None, members: str = "") -> int:
     """The command was interrupted. Writes the `stopped` line and, under `--json` for a
     subcommand, its stop document; returns 130. `sentence` is what was kept, when a subcommand
     had made something; `members` is then the document's `delivered` and `record`."""

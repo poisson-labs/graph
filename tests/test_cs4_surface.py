@@ -23,15 +23,46 @@ from tests import sets_helpers as sh
 from tests.sets_helpers import S, at, ch
 
 F = sh.SURFACE
-VERDICT_WORDS = ("verdict", "rate", "p_value", "pvalue", "caused", "cause", "blame", "rank", "score", "culprit", "suspect", "guilty")
+VERDICT_WORDS = (
+    "verdict",
+    "rate",
+    "p_value",
+    "pvalue",
+    "caused",
+    "cause",
+    "blame",
+    "rank",
+    "score",
+    "culprit",
+    "suspect",
+    "guilty",
+)
 
 
 def test_cs4_51_the_fixture_is_the_documented_list() -> None:
     assert len(F["names"]) == len(set(F["names"])) == 22
-    assert sorted(F["fields"]) == sorted(["Measured", "BeforePoint", "Close", "Step", "Candidate", "RolledBack",
-                                         "Held", "Gap", "Refusals", "ChangeSet"])
+    assert sorted(F["fields"]) == sorted(
+        [
+            "Measured",
+            "BeforePoint",
+            "Close",
+            "Step",
+            "Candidate",
+            "RolledBack",
+            "Held",
+            "Gap",
+            "Refusals",
+            "ChangeSet",
+        ]
+    )
     assert F["fields"]["Step"] == ["change", "at", "precision", "late"]
-    assert F["signatures"]["close_time"] == ["changes", "environment", "before", "quiet", "longest_wait"]
+    assert F["signatures"]["close_time"] == [
+        "changes",
+        "environment",
+        "before",
+        "quiet",
+        "longest_wait",
+    ]
 
 
 def test_cs4_51_the_public_names_are_exactly_the_documented_ones() -> None:
@@ -39,8 +70,13 @@ def test_cs4_51_the_public_names_are_exactly_the_documented_ones() -> None:
     assert sorted(sets.__all__) == sorted(F["names"])
     assert len(sets.__all__) == len(set(sets.__all__))
     public = {n: getattr(sets, n) for n in dir(sets) if not n.startswith("_")}
-    extra = sorted(n for n, v in public.items() if n not in F["names"] and not isinstance(v, types.ModuleType)
-                   and type(v).__name__ != "_Feature")
+    extra = sorted(
+        n
+        for n, v in public.items()
+        if n not in F["names"]
+        and not isinstance(v, types.ModuleType)
+        and type(v).__name__ != "_Feature"
+    )
     assert extra == []
     assert [n for n in F["names"] if n not in public] == []
 
@@ -76,9 +112,18 @@ def instance(name: str) -> Any:
         "BeforePoint": lambda: sh.before_point({sh.PRICING: "v0"}),
         "Close": lambda: sh.by_measurement(),
         "Step": lambda: step,
-        "Candidate": lambda: sets.Candidate(service="pricing", kind="code_deploy", before="v0", after="v1", steps=(step,)),
-        "RolledBack": lambda: sets.RolledBack(service="pricing", kind="code_deploy", version="v0",
-                                              steps=(step, sets.Step(change=ch("v1", "v0", 9), at=at(9), precision="exact", late=False))),
+        "Candidate": lambda: sets.Candidate(
+            service="pricing", kind="code_deploy", before="v0", after="v1", steps=(step,)
+        ),
+        "RolledBack": lambda: sets.RolledBack(
+            service="pricing",
+            kind="code_deploy",
+            version="v0",
+            steps=(
+                step,
+                sets.Step(change=ch("v1", "v0", 9), at=at(9), precision="exact", late=False),
+            ),
+        ),
         "Held": lambda: sets.Held(change=c1, reason="order_unknown"),
         "Gap": lambda: sets.Gap(source="git", since=sh.B0, until=sh.C0, why="not_polled"),
         "Refusals": lambda: sets.Refusals(source="git", count=1),
@@ -103,9 +148,14 @@ def test_cs4_51_no_object_carries_a_verdict_a_rate_or_a_ranking(name: str) -> No
 
 
 @pytest.mark.parametrize("name", sorted(F["signatures"]))
-def test_cs4_51_every_function_takes_the_documented_arguments_after_the_first_by_keyword_and_none_has_a_default(name: str) -> None:
+def test_cs4_51_every_function_takes_the_documented_arguments_after_the_first_by_keyword_and_none_has_a_default(
+    name: str,
+) -> None:
     params = list(inspect.signature(getattr(S(), name)).parameters.values())
     assert [p.name for p in params] == F["signatures"][name]
-    assert params[0].kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    assert params[0].kind in (
+        inspect.Parameter.POSITIONAL_ONLY,
+        inspect.Parameter.POSITIONAL_OR_KEYWORD,
+    )
     assert all(p.kind is inspect.Parameter.KEYWORD_ONLY for p in params[1:])
     assert all(p.default is inspect.Parameter.empty for p in params)

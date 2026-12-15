@@ -34,18 +34,41 @@ F = b.SURFACE
 
 def test_dwn1_33_the_fixture_is_the_documented_list() -> None:
     assert len(F["names"]) == len(set(F["names"])) == 28
-    assert len(F["constants"]) == 8 and len(F["fields"]) == 10 and len(F["signatures"]) == 6 and len(F["exceptions"]) == 4
-    assert sorted(F["names"]) == sorted([*F["constants"], *F["fields"], *F["signatures"], *F["exceptions"]])
-    assert F["fields"]["Asked"] == F["keys"]["asked"] and F["fields"]["LayerUse"] == F["keys"]["layer"]
+    assert (
+        len(F["constants"]) == 8
+        and len(F["fields"]) == 10
+        and len(F["signatures"]) == 6
+        and len(F["exceptions"]) == 4
+    )
+    assert sorted(F["names"]) == sorted(
+        [*F["constants"], *F["fields"], *F["signatures"], *F["exceptions"]]
+    )
+    assert (
+        F["fields"]["Asked"] == F["keys"]["asked"] and F["fields"]["LayerUse"] == F["keys"]["layer"]
+    )
     assert F["fields"]["Tally"] == F["keys"]["counts"]
-    assert F["keys"]["envelope"][2:] == ["asked", "layer", "counts", "declared", "receipt", "walk", "map"]
+    assert F["keys"]["envelope"][2:] == [
+        "asked",
+        "layer",
+        "counts",
+        "declared",
+        "receipt",
+        "walk",
+        "map",
+    ]
 
 
 def test_dwn1_33_the_public_names_are_exactly_the_documented_ones() -> None:
     mod = D()
     assert sorted(mod.__all__) == sorted(F["names"]) and len(mod.__all__) == len(set(mod.__all__))
     public = {n: getattr(mod, n) for n in dir(mod) if not n.startswith("_")}
-    extra = sorted(n for n, v in public.items() if n not in F["names"] and not isinstance(v, types.ModuleType) and type(v).__name__ != "_Feature")
+    extra = sorted(
+        n
+        for n, v in public.items()
+        if n not in F["names"]
+        and not isinstance(v, types.ModuleType)
+        and type(v).__name__ != "_Feature"
+    )
     assert extra == []
     assert [n for n in F["names"] if n not in public] == []
 
@@ -68,7 +91,9 @@ def test_dwn1_33_every_constant_is_the_documented_ones(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", sorted(F["fields"]))
-def test_dwn1_33_every_object_has_exactly_the_documented_fields_and_is_frozen_and_keyword_only(name: str) -> None:
+def test_dwn1_33_every_object_has_exactly_the_documented_fields_and_is_frozen_and_keyword_only(
+    name: str,
+) -> None:
     cls = getattr(D(), name)
     assert dataclasses.is_dataclass(cls)
     public = [f.name for f in dataclasses.fields(cls) if not f.name.startswith("_")]
@@ -80,7 +105,9 @@ def test_dwn1_33_every_object_has_exactly_the_documented_fields_and_is_frozen_an
         assert isinstance(inspect.getattr_static(cls, derived), property)
 
 
-@pytest.mark.parametrize("name", ["AskNode", "AskFiles", "AskWorkingTree", "AskPullRequest", "LayerRun"])
+@pytest.mark.parametrize(
+    "name", ["AskNode", "AskFiles", "AskWorkingTree", "AskPullRequest", "LayerRun"]
+)
 def test_dwn1_33_an_object_is_frozen_built_with_keywords_and_compares_by_value(name: str) -> None:
     values: dict[str, dict[str, Any]] = {
         "AskNode": {"name": "pricing", "change_kind": None},
@@ -102,16 +129,25 @@ def test_dwn1_33_an_object_is_frozen_built_with_keywords_and_compares_by_value(n
 
 
 @pytest.mark.parametrize("name", sorted(F["signatures"]))
-def test_dwn1_33_every_function_takes_the_documented_arguments_keyword_only_after_the_first_and_with_no_default(name: str) -> None:
+def test_dwn1_33_every_function_takes_the_documented_arguments_keyword_only_after_the_first_and_with_no_default(
+    name: str,
+) -> None:
     params = list(inspect.signature(getattr(D(), name)).parameters.values())
     assert [p.name for p in params] == F["signatures"][name]
     positional = F["positional"][name]
     for index, p in enumerate(params):
-        assert p.default is inspect.Parameter.empty, f"{name}'s {p.name} has a default, and none may"
+        assert p.default is inspect.Parameter.empty, (
+            f"{name}'s {p.name} has a default, and none may"
+        )
         if index >= positional:
-            assert p.kind is inspect.Parameter.KEYWORD_ONLY, f"{name}'s {p.name} is not keyword-only"
+            assert p.kind is inspect.Parameter.KEYWORD_ONLY, (
+                f"{name}'s {p.name} is not keyword-only"
+            )
         else:
-            assert p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+            assert p.kind in (
+                inspect.Parameter.POSITIONAL_ONLY,
+                inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            )
 
 
 @pytest.mark.parametrize("name", sorted(F["exceptions"]))
@@ -119,7 +155,9 @@ def test_dwn1_33_every_error_is_the_documented_one_and_carries_a_reason(name: st
     cls = getattr(D(), name)
     for base in F["exceptions"][name]["bases"]:
         assert issubclass(cls, pu.ChangeError if base == "ChangeError" else getattr(D(), base))
-    assert not issubclass(cls, ValueError), "a downstream refusal is told apart from a wrong argument"
+    assert not issubclass(cls, ValueError), (
+        "a downstream refusal is told apart from a wrong argument"
+    )
     for reason in F["exceptions"][name]["reasons"] or ["a_reason"]:
         error = cls(reason, "one plain line")
         assert error.reason == reason and str(error) == "one plain line"
@@ -137,7 +175,9 @@ def test_dwn1_34_importing_the_core_or_the_map_alone_does_not_load_this_package(
     assert done.returncode == 0, done.stderr.decode()[-600:]
 
 
-def test_dwn1_34_after_importing_it_every_loaded_module_is_the_standard_library_s_or_poisson_graph_s_and_none_is_a_network_module() -> None:
+def test_dwn1_34_after_importing_it_every_loaded_module_is_the_standard_library_s_or_poisson_graph_s_and_none_is_a_network_module() -> (
+    None
+):
     code = (
         "import sys\n"
         "before = set(sys.modules)\n"
@@ -197,13 +237,19 @@ def test_dwn1_36_nothing_in_the_package_names_a_history_a_ledger_or_poisson_clou
                 names = [node.arg]
             elif isinstance(node, ast.alias):
                 names = [node.name, node.asname or ""]
-            elif isinstance(node, ast.Constant) and isinstance(node.value, str) and re.fullmatch(r"[A-Za-z0-9_.\-]+", node.value):
+            elif (
+                isinstance(node, ast.Constant)
+                and isinstance(node.value, str)
+                and re.fullmatch(r"[A-Za-z0-9_.\-]+", node.value)
+            ):
                 names = [node.value]
             for name in names:
                 assert not [w for w in banned if w in name.lower()], f"{path.name} names {name!r}"
 
 
-def test_dwn1_36_the_package_imports_no_partner_no_other_poisson_package_and_reads_no_account_or_key() -> None:
+def test_dwn1_36_the_package_imports_no_partner_no_other_poisson_package_and_reads_no_account_or_key() -> (
+    None
+):
     import ast
 
     std = set(sys.stdlib_module_names)
@@ -216,13 +262,19 @@ def test_dwn1_36_the_package_imports_no_partner_no_other_poisson_package_and_rea
             elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                 tops = [unit_of(node.module)]
             for top in tops:
-                assert top in std or top in ("poisson_graph", "poisson_graph.git", "poisson_graph.downstream"), f"{path.name} imports {top}"
+                assert top in std or top in (
+                    "poisson_graph",
+                    "poisson_graph.git",
+                    "poisson_graph.downstream",
+                ), f"{path.name} imports {top}"
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
                 for word in ("API_KEY", "TOKEN", "POISSON_", "ANTHROPIC", "OPENAI"):
                     assert word not in node.value, f"{path.name} names {word!r}"
 
 
-def test_dwn1_02_the_package_s_source_imports_no_network_module_and_starts_no_program_but_through_subprocess() -> None:
+def test_dwn1_02_the_package_s_source_imports_no_network_module_and_starts_no_program_but_through_subprocess() -> (
+    None
+):
     import ast
 
     for path in _sources():
@@ -234,8 +286,24 @@ def test_dwn1_02_the_package_s_source_imports_no_network_module_and_starts_no_pr
             elif isinstance(node, ast.ImportFrom) and node.module:
                 names = [node.module]
             for name in names:
-                assert name not in NETWORK and name.split(".")[0] not in NETWORK, f"{path.name} imports {name}"
-            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "os":
-                assert node.attr not in ("system", "popen", "execv", "execvp", "spawnv", "posix_spawn", "startfile"), f"{path.name} uses os.{node.attr}"
+                assert name not in NETWORK and name.split(".")[0] not in NETWORK, (
+                    f"{path.name} imports {name}"
+                )
+            if (
+                isinstance(node, ast.Attribute)
+                and isinstance(node.value, ast.Name)
+                and node.value.id == "os"
+            ):
+                assert node.attr not in (
+                    "system",
+                    "popen",
+                    "execv",
+                    "execvp",
+                    "spawnv",
+                    "posix_spawn",
+                    "startfile",
+                ), f"{path.name} uses os.{node.attr}"
             if isinstance(node, ast.keyword) and node.arg == "shell":
-                assert isinstance(node.value, ast.Constant) and node.value.value is False, f"{path.name} passes shell="
+                assert isinstance(node.value, ast.Constant) and node.value.value is False, (
+                    f"{path.name} passes shell="
+                )

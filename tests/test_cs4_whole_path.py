@@ -25,7 +25,14 @@ from tests import sets_helpers as sh
 from tests.outside import sets_sources as scripted
 from tests.sets_helpers import S, at
 
-PARTNERS = ("datadog", "ddtrace", "sentry_sdk", "ldclient", "launchdarkly", "launchdarkly_server_sdk")
+PARTNERS = (
+    "datadog",
+    "ddtrace",
+    "sentry_sdk",
+    "ldclient",
+    "launchdarkly",
+    "launchdarkly_server_sdk",
+)
 ROOT = Path(__file__).resolve().parent.parent
 
 #: Run in a fresh interpreter: the whole path, then the name of every module it loaded that is a
@@ -45,16 +52,24 @@ print(json.dumps(sorted(
 
 def test_cs4_52_the_core_holds_no_scripted_source() -> None:
     package = Path(pu.__file__).parent
-    assert not [p for p in package.rglob("*") if "sets_sources" in p.name or "monitor" in p.name.lower()]
+    assert not [
+        p for p in package.rglob("*") if "sets_sources" in p.name or "monitor" in p.name.lower()
+    ]
 
 
 def test_cs4_52_two_scripted_sources_through_close_time_build_next_before_and_to_json() -> None:
     done = subprocess.run(
         [sys.executable, "-I", "-c", FRESH.format(root=str(ROOT), partners=PARTNERS)],
-        cwd=ROOT, capture_output=True, text=True, timeout=300, check=False,
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
     )
     assert done.returncode == 0, done.stderr
-    assert json.loads(done.stdout.splitlines()[-1]) == [], "the whole path loaded a partner's module or an adapter"
+    assert json.loads(done.stdout.splitlines()[-1]) == [], (
+        "the whole path loaded a partner's module or an adapter"
+    )
 
 
 def whole_path() -> None:
@@ -74,26 +89,90 @@ def whole_path() -> None:
     infos = [repo.info, monitor.info]
     before = sh.before_point({sh.PRICING: "v0"})
 
-    close = sets.close_time(held, environment="production", before=before, quiet=sh.QUIET, longest_wait=sh.LONGEST)
+    close = sets.close_time(
+        held, environment="production", before=before, quiet=sh.QUIET, longest_wait=sh.LONGEST
+    )
     assert close == sets.Close(at=at(22), by="quiet", quiet=sh.QUIET, longest_wait=sh.LONGEST)
-    first = sets.build(held, environment="production", before=before, close=close, approximate_within=sh.WIDTH,
-                       intakes=first_intakes, sources=infos)
+    first = sets.build(
+        held,
+        environment="production",
+        before=before,
+        close=close,
+        approximate_within=sh.WIDTH,
+        intakes=first_intakes,
+        sources=infos,
+    )
 
-    v1 = scripted.change("pricing", "code_deploy", "v0", "v1", source="repo", id="push-1", minutes=5, precision="exact")
-    v2 = pu.join([
-        scripted.change("pricing", "code_deploy", "v1", "v2", source="repo", id="push-2", minutes=12, precision="exact"),
-        scripted.change("pricing", "code_deploy", "v1", "v2", source="monitor", id="dep-81c2", minutes=12, precision="minute",
-                        evidence=pu.Evidence(word="Stable", detail={"checks": 3})),
-    ]).changes[0]
-    config = scripted.change("pricing", "config", "c0", "c1", source="monitor", id="cfg-7", minutes=21, precision="approximate")
+    v1 = scripted.change(
+        "pricing",
+        "code_deploy",
+        "v0",
+        "v1",
+        source="repo",
+        id="push-1",
+        minutes=5,
+        precision="exact",
+    )
+    v2 = pu.join(
+        [
+            scripted.change(
+                "pricing",
+                "code_deploy",
+                "v1",
+                "v2",
+                source="repo",
+                id="push-2",
+                minutes=12,
+                precision="exact",
+            ),
+            scripted.change(
+                "pricing",
+                "code_deploy",
+                "v1",
+                "v2",
+                source="monitor",
+                id="dep-81c2",
+                minutes=12,
+                precision="minute",
+                evidence=pu.Evidence(word="Stable", detail={"checks": 3}),
+            ),
+        ]
+    ).changes[0]
+    config = scripted.change(
+        "pricing",
+        "config",
+        "c0",
+        "c1",
+        source="monitor",
+        id="cfg-7",
+        minutes=21,
+        precision="approximate",
+    )
 
     (candidate,) = first.candidates
-    assert (candidate.service, candidate.kind, candidate.before, candidate.after) == ("pricing", "code_deploy", "v0", "v2")
+    assert (candidate.service, candidate.kind, candidate.before, candidate.after) == (
+        "pricing",
+        "code_deploy",
+        "v0",
+        "v2",
+    )
     assert [s.change for s in candidate.steps] == [v1, v2]
-    assert [(s.at, s.precision, s.late) for s in candidate.steps] == [(at(5), "exact", False), (at(12), "exact", False)]
-    assert (candidate.versions, candidate.sources, candidate.breaks) == (("v1",), ("repo", "monitor"), ())
+    assert [(s.at, s.precision, s.late) for s in candidate.steps] == [
+        (at(5), "exact", False),
+        (at(12), "exact", False),
+    ]
+    assert (candidate.versions, candidate.sources, candidate.breaks) == (
+        ("v1",),
+        ("repo", "monitor"),
+        (),
+    )
     assert [(h.change, h.reason) for h in first.held] == [(config, "straddles_close")]
-    assert first.rolled_back == () and first.gaps == () and first.refusals == () and first.conflicts == ()
+    assert (
+        first.rolled_back == ()
+        and first.gaps == ()
+        and first.refusals == ()
+        and first.conflicts == ()
+    )
     first_text = sets.to_json(first)
     assert json.loads(first_text)["id"] == first.id == sh.expected_id(first)
 
@@ -103,17 +182,32 @@ def whole_path() -> None:
     second_intake = pu.run_poll(repo, since=at(40), until=at(60))
     assert [c.service for c in second_intake.changes] == ["search"]
     held += list(second_intake.changes)
-    close = sets.close_time(held, environment="production", before=point, quiet=sh.QUIET, longest_wait=sh.LONGEST)
+    close = sets.close_time(
+        held, environment="production", before=point, quiet=sh.QUIET, longest_wait=sh.LONGEST
+    )
     assert close == sets.Close(at=at(60), by="quiet", quiet=sh.QUIET, longest_wait=sh.LONGEST)
-    second = sets.build(held, environment="production", before=point, close=close, approximate_within=sh.WIDTH,
-                        intakes=[*first_intakes, second_intake], sources=infos)
+    second = sets.build(
+        held,
+        environment="production",
+        before=point,
+        close=close,
+        approximate_within=sh.WIDTH,
+        intakes=[*first_intakes, second_intake],
+        sources=infos,
+    )
 
     (candidate,) = second.candidates
-    assert (candidate.service, candidate.before, candidate.after, candidate.late) == ("search", "s0", "s1", False)
+    assert (candidate.service, candidate.before, candidate.after, candidate.late) == (
+        "search",
+        "s0",
+        "s1",
+        False,
+    )
     assert [(h.change, h.reason) for h in second.held] == [(config, "straddles_before")]
-    assert [(g.source, g.since, g.until, g.why) for g in second.gaps] == [("monitor", at(40), at(60), "not_polled")]
+    assert [(g.source, g.since, g.until, g.why) for g in second.gaps] == [
+        ("monitor", at(40), at(60), "not_polled")
+    ]
     second_text = sets.to_json(second)
     assert sets.from_json(second_text) == second
     assert sets.from_json(first_text) == first
     assert sets.to_json(first) == first_text
-

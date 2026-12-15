@@ -77,7 +77,13 @@ class Sent:
     def kind(self) -> str:
         """Which kind of request: a page of deployments, or a page of one deployment's statuses."""
         path = self.target.split("?", 1)[0]
-        return "statuses" if path.endswith("/statuses") else "deployments" if path.endswith("/deployments") else "other"
+        return (
+            "statuses"
+            if path.endswith("/statuses")
+            else "deployments"
+            if path.endswith("/deployments")
+            else "other"
+        )
 
 
 class Fake(gh.FakeGitHub):
@@ -153,7 +159,11 @@ class Sockets:
         self.seen: list[Seen] = []
         self.time_out: dict[int, str] = {}
         self._mine: weakref.WeakKeyDictionary[socket.socket, Seen] = weakref.WeakKeyDictionary()
-        connect, recv_into, recv = socket.socket.connect, socket.socket.recv_into, socket.socket.recv
+        connect, recv_into, recv = (
+            socket.socket.connect,
+            socket.socket.recv_into,
+            socket.socket.recv,
+        )
         outer = self
 
         def connecting(sock: socket.socket, address: Any) -> Any:
@@ -211,7 +221,11 @@ def moved_case(case: cases2.GHCase) -> cases2.GHCase:
     if "since" in notes:
         notes["since"] = notes["since"] + SHIFT
     return cases2.GHCase(
-        registry=case.registry, repos=moved(case.repos), ids=case.ids, rows=moved_rows(case.rows), clones=case.clones,
+        registry=case.registry,
+        repos=moved(case.repos),
+        ids=case.ids,
+        rows=moved_rows(case.rows),
+        clones=case.clones,
         notes=notes,
     )
 
@@ -245,16 +259,27 @@ def clock_poll(
     }
     path = tmp_path / f"clock-{len(list(tmp_path.glob('clock-*')))}.json"
     path.write_text(json.dumps(job))
-    full = oh.clean_environment(GIT_CEILING_DIRECTORIES=str(tmp_path.parent), **{gh.TOKEN_ENV: gh.TOKEN, **dict(env or {})})
+    full = oh.clean_environment(
+        GIT_CEILING_DIRECTORIES=str(tmp_path.parent), **{gh.TOKEN_ENV: gh.TOKEN, **dict(env or {})}
+    )
     done = subprocess.run(
-        [sys.executable, "-I", str(CLOCK_PROBE), str(path)], cwd=tmp_path, env=full,
-        capture_output=True, text=True, timeout=300, check=False,
+        [sys.executable, "-I", str(CLOCK_PROBE), str(path)],
+        cwd=tmp_path,
+        env=full,
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
     )
     assert done.returncode == 0, done.stderr
     seen: dict[str, Any] = json.loads(done.stdout.splitlines()[-1])
     assert seen["clock"]["pure_datetime"] is True, "datetime is in pure Python, reading time.time()"
-    assert seen["clock"]["time_ns"] == job["now_ns"], "the fresh interpreter's clock reads the moment the test set"
-    assert seen["clock"]["datetime_now"] == now.astimezone(UTC).isoformat(), "datetime's clock reads it too"
+    assert seen["clock"]["time_ns"] == job["now_ns"], (
+        "the fresh interpreter's clock reads the moment the test set"
+    )
+    assert seen["clock"]["datetime_now"] == now.astimezone(UTC).isoformat(), (
+        "datetime's clock reads it too"
+    )
     for result in seen["results"]:
         result["changes"] = tuple(pu.from_json(text) for text in result["changes"])
     return seen

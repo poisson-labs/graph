@@ -87,11 +87,15 @@ def hermetic(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 # --- the registry --------------------------------------------------------------------------
 
 
-def svc(service: str = "pricing", paths: Sequence[str] = (), deploys: str = "branch") -> dict[str, Any]:
+def svc(
+    service: str = "pricing", paths: Sequence[str] = (), deploys: str = "branch"
+) -> dict[str, Any]:
     return {"service": service, "paths": list(paths), "deploys": deploys}
 
 
-def decl(service: str, kind: str, files: Sequence[str], read: str = "hash", key: str | None = None) -> dict[str, Any]:
+def decl(
+    service: str, kind: str, files: Sequence[str], read: str = "hash", key: str | None = None
+) -> dict[str, Any]:
     entry: dict[str, Any] = {"service": service, "kind": kind, "files": list(files), "read": read}
     if key is not None:
         entry["key"] = key
@@ -110,7 +114,9 @@ def entry(
     """One registered repo, with every required key given in full."""
     path = repo.path if isinstance(repo, og.Repo) else repo
     return {
-        "name": name, "path": str(path), "fetch": fetch,
+        "name": name,
+        "path": str(path),
+        "fetch": fetch,
         "watch": [{"ref": r, "environment": e} for r, e in watch],
         "services": [dict(s) for s in ([svc()] if services is None else services)],
         "declared": [dict(d) for d in declared],
@@ -118,12 +124,21 @@ def entry(
 
 
 def as_services(services: Iterable[Mapping[str, Any]]) -> tuple[ref.Service, ...]:
-    return tuple(ref.Service(service=s["service"], paths=tuple(s["paths"]), deploys=s["deploys"]) for s in services)
+    return tuple(
+        ref.Service(service=s["service"], paths=tuple(s["paths"]), deploys=s["deploys"])
+        for s in services
+    )
 
 
 def as_declared(declared: Iterable[Mapping[str, Any]]) -> tuple[ref.Declared, ...]:
     return tuple(
-        ref.Declared(service=d["service"], kind=d["kind"], files=tuple(d["files"]), read=d["read"], key=d.get("key"))
+        ref.Declared(
+            service=d["service"],
+            kind=d["kind"],
+            files=tuple(d["files"]),
+            read=d["read"],
+            key=d.get("key"),
+        )
         for d in declared
     )
 
@@ -131,7 +146,9 @@ def as_declared(declared: Iterable[Mapping[str, Any]]) -> tuple[ref.Declared, ..
 def model_of(repo: og.Repo, registered: Mapping[str, Any]) -> ref.Model:
     """The reference's model of one registered repo, read from the same entry the source is given."""
     return repo.model(
-        registered["name"], services=as_services(registered["services"]), declared=as_declared(registered["declared"]),
+        registered["name"],
+        services=as_services(registered["services"]),
+        declared=as_declared(registered["declared"]),
         watches=[(w["ref"], w["environment"]) for w in registered["watch"]],
     )
 
@@ -177,9 +194,16 @@ def row_of(change: Any) -> ref.Row:
     assert s.evidence is None, "no source of this module carries a judgement (CS2.44)"
     assert (change.scope.fraction, change.scope.random) == (1.0, None) or s.source == "pipeline"
     return ref.row(
-        change.service, change.before, change.after, s.effective_at, s.id,
-        kind=change.kind, environment=change.environment, pinnable=change.pinnable,
-        source=s.source, precision=s.precision,
+        change.service,
+        change.before,
+        change.after,
+        s.effective_at,
+        s.id,
+        kind=change.kind,
+        environment=change.environment,
+        pinnable=change.pinnable,
+        source=s.source,
+        precision=s.precision,
     )
 
 
@@ -187,7 +211,9 @@ def rows(changes: Iterable[Any]) -> list[ref.Row]:
     return ref.ordered(row_of(c) for c in changes)
 
 
-def mid(name: str, old: str, new: str, when: datetime, ordinal: int = 0, *, ref_: str = og.WATCHED) -> str:
+def mid(
+    name: str, old: str, new: str, when: datetime, ordinal: int = 0, *, ref_: str = og.WATCHED
+) -> str:
     """A movement's event id, written out independently of the adapter."""
     return ref.movement_id(name, ref_, old, new, when, ordinal)
 
@@ -211,8 +237,14 @@ def line(
     said.setdefault("source", "pipeline")
     said.setdefault("when", at(minutes))
     change = h.change(
-        service=service, environment=environment, before=before, after=after, scope=scope,
-        pinnable=pinnable, id=id, **said,
+        service=service,
+        environment=environment,
+        before=before,
+        after=after,
+        scope=scope,
+        pinnable=pinnable,
+        id=id,
+        **said,
     )
     text: str = pu.to_json(change)
     assert "\n" not in text
@@ -256,10 +288,27 @@ def spool_of(directory: Path, **files: Sequence[str]) -> Path:
     return directory
 
 
-def deploy_row(after: str, minutes: float = 5, *, service: str = "pricing", before: str | None = None,
-               id: str = "run-1", pinnable: Iterable[str] = (), environment: str = "production") -> ref.Row:
-    return ref.row(service, before, after, at(minutes), id, environment=environment, pinnable=pinnable,
-                   source="pipeline", precision="exact")
+def deploy_row(
+    after: str,
+    minutes: float = 5,
+    *,
+    service: str = "pricing",
+    before: str | None = None,
+    id: str = "run-1",
+    pinnable: Iterable[str] = (),
+    environment: str = "production",
+) -> ref.Row:
+    return ref.row(
+        service,
+        before,
+        after,
+        at(minutes),
+        id,
+        environment=environment,
+        pinnable=pinnable,
+        source="pipeline",
+        precision="exact",
+    )
 
 
 # --- everything a call wrote ------------------------------------------------------------------------
@@ -354,7 +403,14 @@ def no_sockets(monkeypatch: pytest.MonkeyPatch) -> list[str]:
             refuse()
 
     monkeypatch.setattr(socket, "socket", NoSocket)
-    for name in ("create_connection", "create_server", "getaddrinfo", "gethostbyname", "socketpair", "fromfd"):
+    for name in (
+        "create_connection",
+        "create_server",
+        "getaddrinfo",
+        "gethostbyname",
+        "socketpair",
+        "fromfd",
+    ):
         monkeypatch.setattr(socket, name, refuse, raising=False)
     return attempts
 
@@ -386,14 +442,20 @@ def clean_environment(**extra: str) -> dict[str, str]:
     """What a subprocess of the suite runs under: the search path, a home that is not this user's,
     no git configuration of this machine's, and what the test adds."""
     env = {
-        "PATH": os.environ.get("PATH", ""), "HOME": os.devnull, "LC_ALL": "C",
-        "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+        "PATH": os.environ.get("PATH", ""),
+        "HOME": os.devnull,
+        "LC_ALL": "C",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_SYSTEM": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
     }
     env.update(extra)
     return env
 
 
-def deploy(*args: str, cwd: Path, env: Mapping[str, str] | None = None, socket_log: Path | None = None) -> Any:
+def deploy(
+    *args: str, cwd: Path, env: Mapping[str, str] | None = None, socket_log: Path | None = None
+) -> Any:
     """Run `poisson-graph deploy` with the arguments, as its console script would: the package's
     `main`, called with no argument, its answer the exit code. `socket_log` patches every socket
     call to raise and to leave a line in that file."""
@@ -401,19 +463,29 @@ def deploy(*args: str, cwd: Path, env: Mapping[str, str] | None = None, socket_l
     full = clean_environment(GIT_CEILING_DIRECTORIES=str(Path(cwd).parent), **dict(env or {}))
     return subprocess.run(
         [sys.executable, "-I", "-c", RUNNER.format(guard=guard), "deploy", *args],
-        cwd=cwd, env=full, capture_output=True, timeout=120, check=False,
+        cwd=cwd,
+        env=full,
+        capture_output=True,
+        timeout=120,
+        check=False,
     )
 
 
 def said(done: Any) -> str:
     """Everything a run of the command printed, on both streams."""
-    return done.stdout.decode("utf-8", errors="replace") + "\n" + done.stderr.decode("utf-8", errors="replace")
+    return (
+        done.stdout.decode("utf-8", errors="replace")
+        + "\n"
+        + done.stderr.decode("utf-8", errors="replace")
+    )
 
 
 def the_line(done: Any) -> Any:
     """The one change on the command's standard output: exactly one line and a newline (CS2.37)."""
     out = done.stdout.decode("utf-8")
-    assert out.endswith("\n") and out.count("\n") == 1, f"standard output is not exactly one line: {out!r}"
+    assert out.endswith("\n") and out.count("\n") == 1, (
+        f"standard output is not exactly one line: {out!r}"
+    )
     return pu.from_json(out[:-1])
 
 
@@ -432,10 +504,13 @@ class Listener:
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_POST(self) -> None:  # noqa: N802 - the name http.server looks for
                 length = int(self.headers.get("Content-Length", "0"))
-                outer.requests.append({
-                    "path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()},
-                    "body": self.rfile.read(length),
-                })
+                outer.requests.append(
+                    {
+                        "path": self.path,
+                        "headers": {k.lower(): v for k, v in self.headers.items()},
+                        "body": self.rfile.read(length),
+                    }
+                )
                 self.send_response(status)
                 self.send_header("Content-Length", "0")
                 self.end_headers()
@@ -468,16 +543,29 @@ def closed_port_url() -> str:
 # --- a fresh interpreter ------------------------------------------------------------------------------
 
 
-def probe(tmp_path: Path, spec: str, settings: Mapping[str, Any], calls: Sequence[Mapping[str, Any]] = (),
-          *, env: Mapping[str, str] | None = None, pins: bool = False) -> dict[str, Any]:
+def probe(
+    tmp_path: Path,
+    spec: str,
+    settings: Mapping[str, Any],
+    calls: Sequence[Mapping[str, Any]] = (),
+    *,
+    env: Mapping[str, str] | None = None,
+    pins: bool = False,
+) -> dict[str, Any]:
     """Load a source and call it in a fresh interpreter (`tests/own_probe.py`), and return what it
     saw: the modules loaded, each call's changes and error, every log record, what was printed."""
     job = tmp_path / f"job-{len(list(tmp_path.glob('job-*')))}.json"
-    job.write_text(json.dumps({"spec": spec, "settings": dict(settings), "calls": list(calls), "pins": pins}))
+    job.write_text(
+        json.dumps({"spec": spec, "settings": dict(settings), "calls": list(calls), "pins": pins})
+    )
     done = subprocess.run(
         [sys.executable, "-I", str(PROBE), str(job)],
-        cwd=tmp_path, env=clean_environment(GIT_CEILING_DIRECTORIES=str(tmp_path.parent), **dict(env or {})),
-        capture_output=True, text=True, timeout=300, check=False,
+        cwd=tmp_path,
+        env=clean_environment(GIT_CEILING_DIRECTORIES=str(tmp_path.parent), **dict(env or {})),
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
     )
     assert done.returncode == 0, done.stderr
     seen: dict[str, Any] = json.loads(done.stdout.splitlines()[-1])

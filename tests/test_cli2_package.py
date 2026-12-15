@@ -43,24 +43,38 @@ REFUSAL_TABLE = """| refusal | reasons |
 
 def test_the_copied_page_has_the_sha_256_held_here() -> None:
     data = LOOK.read_bytes()
-    assert hashlib.sha256(data).hexdigest() == LOOK_SHA256, "docs/cli-look.md is not the shared page byte for byte"
+    assert hashlib.sha256(data).hexdigest() == LOOK_SHA256, (
+        "docs/cli-look.md is not the shared page byte for byte"
+    )
     assert (len(data), data.count(b"\n")) == (18883, 337)
     assert data.startswith(b"# The command-line look\n")
 
 
-def test_the_copied_page_s_exit_code_table_is_the_six_shared_codes_and_holds_every_code_of_the_command() -> None:
+def test_the_copied_page_s_exit_code_table_is_the_six_shared_codes_and_holds_every_code_of_the_command() -> (
+    None
+):
     text = LOOK.read_text()
-    section = text[text.index("## Exit codes"):]
-    section = section[:section.index("\n## ", 1)]
+    section = text[text.index("## Exit codes") :]
+    section = section[: section.index("\n## ", 1)]
     rows = re.findall(r"^\| (\d+) \| (.+?) \|$", section, re.M)
     assert [int(code) for code, _ in rows] == [0, 1, 2, 3, 4, 130]
     assert c.CODES <= {int(code) for code, _ in rows}
     meanings = dict(rows)
-    assert meanings["1"].startswith("refused") and meanings["2"].startswith("the command line is wrong") and meanings["130"] == "interrupted"
+    assert (
+        meanings["1"].startswith("refused")
+        and meanings["2"].startswith("the command line is wrong")
+        and meanings["130"] == "interrupted"
+    )
 
 
-def test_the_notes_hold_exactly_six_dated_lines_one_for_each_rule_differed_on_and_one_for_rule_14() -> None:
-    dated = [line for line in NOTES.read_text().splitlines() if re.match(r"^(?:[-*] )?\d{4}-\d{2}-\d{2}\b", line)]
+def test_the_notes_hold_exactly_six_dated_lines_one_for_each_rule_differed_on_and_one_for_rule_14() -> (
+    None
+):
+    dated = [
+        line
+        for line in NOTES.read_text().splitlines()
+        if re.match(r"^(?:[-*] )?\d{4}-\d{2}-\d{2}\b", line)
+    ]
     assert len(dated) == 6, f"{len(dated)} dated lines"
     named = []
     for line in dated:
@@ -71,9 +85,13 @@ def test_the_notes_hold_exactly_six_dated_lines_one_for_each_rule_differed_on_an
 
 
 def test_both_files_are_in_the_source_distribution_and_not_in_the_wheel() -> None:
-    build = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["hatch"]["build"]["targets"]
+    build = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["hatch"]["build"][
+        "targets"
+    ]
     assert "/docs" in build["sdist"]["include"]
-    assert build["wheel"].get("packages") == ["src/poisson_graph"] and "docs" not in json.dumps(build["wheel"])
+    assert build["wheel"].get("packages") == ["src/poisson_graph"] and "docs" not in json.dumps(
+        build["wheel"]
+    )
 
 
 # --- the README ------------------------------------------------------------------------------------------
@@ -83,8 +101,8 @@ def section(heading: str) -> str:
     text = (ROOT / "README.md").read_text()
     start = text.index(f"\n{heading}\n")
     level = heading.split(" ")[0]
-    ends = [found.start() for found in re.finditer(rf"\n#{{1,{len(level)}}} ", text[start + 1:])]
-    return text[start:start + 1 + ends[0]] if ends else text[start:]
+    ends = [found.start() for found in re.finditer(rf"\n#{{1,{len(level)}}} ", text[start + 1 :])]
+    return text[start : start + 1 + ends[0]] if ends else text[start:]
 
 
 def codes_stated(text: str) -> set[int]:
@@ -97,8 +115,14 @@ def codes_stated(text: str) -> set[int]:
     return found
 
 
-@pytest.mark.parametrize("heading", ["### `poisson-graph deploy`", "## What is downstream of a change"], ids=["deploy", "downstream"])
-def test_the_readme_s_command_sections_state_the_command_s_exit_codes_and_no_other(heading: str) -> None:
+@pytest.mark.parametrize(
+    "heading",
+    ["### `poisson-graph deploy`", "## What is downstream of a change"],
+    ids=["deploy", "downstream"],
+)
+def test_the_readme_s_command_sections_state_the_command_s_exit_codes_and_no_other(
+    heading: str,
+) -> None:
     text = section(heading)
     stated = codes_stated(text)
     assert stated == c.CODES, f"the section states the codes {sorted(stated)}"
@@ -107,32 +131,78 @@ def test_the_readme_s_command_sections_state_the_command_s_exit_codes_and_no_oth
 
 def test_the_reader_of_stated_codes_sees_an_old_code() -> None:
     """The control, on a text written here."""
-    assert codes_stated("It prints one line. Exit codes: 0 reported, 2 wrong arguments, 3 unresolved, 4 made and not delivered, 5 no secret.") == {0, 2, 3, 4, 5}
+    assert codes_stated(
+        "It prints one line. Exit codes: 0 reported, 2 wrong arguments, 3 unresolved, 4 made and not delivered, 5 no secret."
+    ) == {0, 2, 3, 4, 5}
     assert codes_stated("It needs git 2.24 or later. It exits 130 when interrupted.") == {130}
 
 
 def test_the_readme_no_longer_says_json_changes_nothing_and_says_what_it_prints() -> None:
     text = " ".join((ROOT / "README.md").read_text().split())
-    assert "changes nothing: the output is always this one line of JSON" not in text and "`--json` is accepted and changes nothing" not in text
+    assert (
+        "changes nothing: the output is always this one line of JSON" not in text
+        and "`--json` is accepted and changes nothing" not in text
+    )
     downstream = " ".join(section("## What is downstream of a change").split())
-    assert "`--json`" in downstream and "`poisson-graph.downstream/1`" in downstream and "`answer`" in downstream
+    assert (
+        "`--json`" in downstream
+        and "`poisson-graph.downstream/1`" in downstream
+        and "`answer`" in downstream
+    )
     deploy = " ".join(section("### `poisson-graph deploy`").split())
     assert "`--json`" in deploy and "`poisson-graph.deploy/1`" in deploy and "`record`" in deploy
     assert "--debug" in (ROOT / "README.md").read_text()
 
 
-def test_documents_and_refusals_lists_the_two_command_documents_with_every_key_verdict_and_reason_word() -> None:
+def test_documents_and_refusals_lists_the_two_command_documents_with_every_key_verdict_and_reason_word() -> (
+    None
+):
     documents = c.documents()
-    assert (documents.DEPLOY_SCHEMA, documents.DOWNSTREAM_SCHEMA) == ("poisson-graph.deploy/1", "poisson-graph.downstream/1")
-    assert documents.DEPLOY_VERDICTS == ("reported", "nothing changed", "not delivered", "refused", "stopped", "failed")
+    assert (documents.DEPLOY_SCHEMA, documents.DOWNSTREAM_SCHEMA) == (
+        "poisson-graph.deploy/1",
+        "poisson-graph.downstream/1",
+    )
+    assert documents.DEPLOY_VERDICTS == (
+        "reported",
+        "nothing changed",
+        "not delivered",
+        "refused",
+        "stopped",
+        "failed",
+    )
     assert documents.DOWNSTREAM_VERDICTS == ("answered", "no match", "refused", "stopped", "failed")
     assert documents.DEPLOY_REASONS == ("unresolved", "no_secret")
-    assert all(isinstance(value, tuple) for value in (documents.DEPLOY_VERDICTS, documents.DOWNSTREAM_VERDICTS, documents.DEPLOY_REASONS))
+    assert all(
+        isinstance(value, tuple)
+        for value in (
+            documents.DEPLOY_VERDICTS,
+            documents.DOWNSTREAM_VERDICTS,
+            documents.DEPLOY_REASONS,
+        )
+    )
     text = section("### Documents and refusals")
     quoted = set(re.findall(r"`([^`\n]+)`", text))
-    for word in (documents.DEPLOY_SCHEMA, documents.DOWNSTREAM_SCHEMA, *documents.DEPLOY_VERDICTS, *documents.DOWNSTREAM_VERDICTS, *documents.DEPLOY_REASONS):
+    for word in (
+        documents.DEPLOY_SCHEMA,
+        documents.DOWNSTREAM_SCHEMA,
+        *documents.DEPLOY_VERDICTS,
+        *documents.DOWNSTREAM_VERDICTS,
+        *documents.DEPLOY_REASONS,
+    ):
         assert word in quoted, f"'Documents and refusals' does not list `{word}`"
-    for key in ("schema", "verdict", "sentence", "next", "reason", "delivered", "record", "class", "answer", "out", "to"):
+    for key in (
+        "schema",
+        "verdict",
+        "sentence",
+        "next",
+        "reason",
+        "delivered",
+        "record",
+        "class",
+        "answer",
+        "out",
+        "to",
+    ):
         assert key in quoted, f"'Documents and refusals' does not list the key `{key}`"
     for name in ("SetupError", "RepoError", "LayerError", "InvalidMap", "NewerFormat"):
         assert name in quoted, f"'Documents and refusals' does not name the class `{name}`"
@@ -149,12 +219,50 @@ BREAKING = [
     ("deploy: the secret", [r"`?deploy`?", r"secret", r"unset or empty", r"exits 1", r"was 5"]),
     ("deploy: not delivered", [r"`?deploy`?", r"not delivered", r"exits 3", r"was 4"]),
     ("downstream: no match", [r"`?downstream`?", r"matches no node", r"exits 0", r"was 1"]),
-    ("downstream: the setup file", [r"`?downstream`?", r"setup file", r"declaration", r"map file", r"exits 1", r"was 3"]),
+    (
+        "downstream: the setup file",
+        [r"`?downstream`?", r"setup file", r"declaration", r"map file", r"exits 1", r"was 3"],
+    ),
     ("downstream: git", [r"`?downstream`?", r"git", r"could not answer", r"exits 1", r"was 4"]),
-    ("downstream: the run layer", [r"`?downstream`?", r"run layer", r"newer format", r"exits 1", r"was 5"]),
-    ("downstream --json", [r"`downstream --json`", r"`poisson-graph\.downstream/1`", r"`answer`", r"0\.1\.x", r"refusal document", r"exit 1"]),
-    ("the error prefix", [r"`error: `", r"`poisson-graph: `", r"`poisson-graph deploy: `", r"`poisson-graph downstream: `", r"`stopped  interrupted: "]),
-    ("an unexpected failure", [r"unexpected failure", r"`error:`", r"exits 3", r"traceback", r"exit 1", r"not UTF-8", r"exits 2", r"standard output", r"cannot be written"]),
+    (
+        "downstream: the run layer",
+        [r"`?downstream`?", r"run layer", r"newer format", r"exits 1", r"was 5"],
+    ),
+    (
+        "downstream --json",
+        [
+            r"`downstream --json`",
+            r"`poisson-graph\.downstream/1`",
+            r"`answer`",
+            r"0\.1\.x",
+            r"refusal document",
+            r"exit 1",
+        ],
+    ),
+    (
+        "the error prefix",
+        [
+            r"`error: `",
+            r"`poisson-graph: `",
+            r"`poisson-graph deploy: `",
+            r"`poisson-graph downstream: `",
+            r"`stopped  interrupted: ",
+        ],
+    ),
+    (
+        "an unexpected failure",
+        [
+            r"unexpected failure",
+            r"`error:`",
+            r"exits 3",
+            r"traceback",
+            r"exit 1",
+            r"not UTF-8",
+            r"exits 2",
+            r"standard output",
+            r"cannot be written",
+        ],
+    ),
 ]
 
 
@@ -189,13 +297,19 @@ def test_the_changelog_lists_the_ten_breaking_changes_each_with_its_old_and_new_
         for word in words:
             assert re.search(word, line), f"the line for {label!r} does not hold {word!r}: {line!r}"
     for line in listed[:7]:
-        assert len(re.findall(r"exits \d", line)) == 1 and len(re.findall(r"\(was \d\)", line)) == 1, line
+        assert (
+            len(re.findall(r"exits \d", line)) == 1 and len(re.findall(r"\(was \d\)", line)) == 1
+        ), line
 
 
-def test_the_changelog_says_the_documents_and_the_library_are_unchanged_and_puts_what_breaks_nothing_elsewhere() -> None:
+def test_the_changelog_says_the_documents_and_the_library_are_unchanged_and_puts_what_breaks_nothing_elsewhere() -> (
+    None
+):
     text = entry()
     flat = " ".join(text.split())
-    assert re.search(r"[^.]*`/1` documents[^.]*library[^.]*unchanged[^.]*\.", flat) or re.search(r"[^.]*library[^.]*`/1` documents[^.]*unchanged[^.]*\.", flat), "no sentence says the /1 documents and the library are unchanged"
+    assert re.search(r"[^.]*`/1` documents[^.]*library[^.]*unchanged[^.]*\.", flat) or re.search(
+        r"[^.]*library[^.]*`/1` documents[^.]*unchanged[^.]*\.", flat
+    ), "no sentence says the /1 documents and the library are unchanged"
     elsewhere = " ".join(" ".join(items(text, "Added")).split())
     for word in ("`deploy --json`", "`--debug`", "`poisson-graph.deploy/1`"):
         assert word in elsewhere, f"'Added' does not hold {word}"
@@ -212,7 +326,9 @@ def public() -> dict[str, list[str]]:
         if any(part.startswith("_") for part in found.name.split(".")[1:]):
             continue
         module = importlib.import_module(found.name)
-        names[found.name] = sorted(getattr(module, "__all__", [name for name in vars(module) if not name.startswith("_")]))
+        names[found.name] = sorted(
+            getattr(module, "__all__", [name for name in vars(module) if not name.startswith("_")])
+        )
     names["poisson_graph"] = sorted(poisson_graph.__all__)
     return names
 
@@ -220,14 +336,24 @@ def public() -> dict[str, list[str]]:
 def test_no_public_name_is_added_to_any_package_and_no_public_module() -> None:
     assert public() == STORE["public"]
     downstream = importlib.import_module("poisson_graph.downstream")
-    assert not hasattr(downstream, "UsageError") and not hasattr(importlib.import_module("poisson_graph"), "UsageError")
+    assert not hasattr(downstream, "UsageError") and not hasattr(
+        importlib.import_module("poisson_graph"), "UsageError"
+    )
     for name in ("DEPLOY_SCHEMA", "DOWNSTREAM_SCHEMA", "downstream_sentence"):
-        assert not hasattr(downstream, name) and name not in importlib.import_module("poisson_graph").__all__
+        assert (
+            not hasattr(downstream, name)
+            and name not in importlib.import_module("poisson_graph").__all__
+        )
 
 
 def test_the_classes_downstream_raises_are_the_same_three_with_the_same_base() -> None:
     downstream = importlib.import_module("poisson_graph.downstream")
-    classes = sorted(name for name in downstream.__all__ if isinstance(getattr(downstream, name), type) and issubclass(getattr(downstream, name), Exception))
+    classes = sorted(
+        name
+        for name in downstream.__all__
+        if isinstance(getattr(downstream, name), type)
+        and issubclass(getattr(downstream, name), Exception)
+    )
     assert classes == ["DownstreamError", "LayerError", "RepoError", "SetupError"]
     for name in ("SetupError", "RepoError", "LayerError"):
         assert getattr(downstream, name).__bases__ == (downstream.DownstreamError,)
@@ -236,5 +362,15 @@ def test_the_classes_downstream_raises_are_the_same_three_with_the_same_base() -
 def test_the_surface_fixture_moves_only_in_its_entry_of_the_command_s_exit_codes() -> None:
     surface = json.loads((ROOT / "tests" / "support" / "dwn1_kit" / "surface.json").read_text())
     exits = surface["command"].pop("exits")
-    assert exits == {"answered": 0, "not_on_map": 0, "arguments": 2, "setup": 1, "git": 1, "layer": 1}
-    assert hashlib.sha256(json.dumps(surface, sort_keys=True).encode()).hexdigest() == STORE["surface_without_exits"]
+    assert exits == {
+        "answered": 0,
+        "not_on_map": 0,
+        "arguments": 2,
+        "setup": 1,
+        "git": 1,
+        "layer": 1,
+    }
+    assert (
+        hashlib.sha256(json.dumps(surface, sort_keys=True).encode()).hexdigest()
+        == STORE["surface_without_exits"]
+    )

@@ -41,7 +41,13 @@ def _hermetic(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv(gh.TOKEN_ENV, gh.TOKEN)
 
 
-BUILT = settings(max_examples=25, deadline=None, derandomize=True, database=None, suppress_health_check=list(HealthCheck))
+BUILT = settings(
+    max_examples=25,
+    deadline=None,
+    derandomize=True,
+    database=None,
+    suppress_health_check=list(HealthCheck),
+)
 
 
 @contextmanager
@@ -64,16 +70,27 @@ def test_cs2_github_over_generated_deployments_that_succeed_out_of_the_order_the
     oh.G().GitHubSource  # noqa: B018 - fail before a single history is built
 
     @BUILT
-    @given(crossed=gen3.crossed_worlds(), drawn=st.lists(st.integers(-2, 40), min_size=2, max_size=2, unique=True))
+    @given(
+        crossed=gen3.crossed_worlds(),
+        drawn=st.lists(st.integers(-2, 40), min_size=2, max_size=2, unique=True),
+    )
     def holds(crossed: gen3.Crossed, drawn: list[int]) -> None:
         start, end = sorted(drawn)
-        polls = [(here(-1), here(20)), (here(crossed.after_since / 2), here(20)), (here(start / 2), here(end / 2))]
+        polls = [
+            (here(-1), here(20)),
+            (here(crossed.after_since / 2), here(20)),
+            (here(start / 2), here(end / 2)),
+        ]
         with folder(tmp_path) as root, github_of(crossed, root) as (built, loaded):
             expected = ref2.github_rows(built.model())
             pool = built.pools[crossed.repo]
             _, a, _, x = crossed.commits
-            assert any((r["before"], r["after"]) == (pool[a], pool[x]) for r in expected), "the reference: A, then X"
+            assert any((r["before"], r["after"]) == (pool[a], pool[x]) for r in expected), (
+                "the reference: A, then X"
+            )
             for since, until in polls:
-                assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(expected, since, until), (since, until)
+                assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(
+                    expected, since, until
+                ), (since, until)
 
     holds()

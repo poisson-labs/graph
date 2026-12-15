@@ -129,9 +129,7 @@ def _place(index: int) -> str:
 _NAMED = "_setup_named"
 
 
-def marked(
-    error: InvalidMap, *, part: str, table: object = None, key: object = None
-) -> InvalidMap:
+def marked(error: InvalidMap, *, part: str, table: object = None, key: object = None) -> InvalidMap:
     """The refusal with the part of the setup file it is about (`depends` or `scenarios`) and the
     table and key it names, each kept only when it meets the name rule, as its sentence shows
     it."""
@@ -552,8 +550,8 @@ def from_setup(
                     )
                     if key == "uses_release" and not pinned:
                         release_unpinned += 1
-                    entry["released"] = pinned if entry["released"] is None else (
-                        entry["released"] and pinned
+                    entry["released"] = (
+                        pinned if entry["released"] is None else (entry["released"] and pinned)
                     )
         for tool in table.tools:
             entry = state(f"tool:{name_of(tool)}", node_id[table.name], "served_by")
@@ -641,9 +639,7 @@ def from_setup(
                 if nxt not in seen:
                     seen.add(nxt)
                     queue.append(nxt)
-        joined = any(
-            n == agent_id or n.startswith("tool:") or core.get(n, False) for n in seen
-        )
+        joined = any(n == agent_id or n.startswith("tool:") or core.get(n, False) for n in seen)
         if not joined:
             taken.append(this)
     for this in taken:

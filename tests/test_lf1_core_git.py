@@ -24,10 +24,18 @@ from tests import test_lf1_core_paths as rows
 
 def mixed() -> str:
     d = rows.base()
-    for name in ("core-a-shared-node-that-shared-node-uses", "core-a-service-a-core-service-calls", "core-the-file-of-a-prompt-the-agent-reads",
-                 "core-a-harness-service", "core-the-file-of-a-prompt-nothing-joins-to-the-agent", "not-a-service-marked-not-core",
-                 "not-a-service-the-agent-only-calls", "not-a-shared-node-taken-by-a-pinned-release", "not-a-core-service-in-another-repo",
-                 "core-a-version-file-the-agent-declares"):
+    for name in (
+        "core-a-shared-node-that-shared-node-uses",
+        "core-a-service-a-core-service-calls",
+        "core-the-file-of-a-prompt-the-agent-reads",
+        "core-a-harness-service",
+        "core-the-file-of-a-prompt-nothing-joins-to-the-agent",
+        "not-a-service-marked-not-core",
+        "not-a-service-the-agent-only-calls",
+        "not-a-shared-node-taken-by-a-pinned-release",
+        "not-a-core-service-in-another-repo",
+        "core-a-version-file-the-agent-declares",
+    ):
         rows.ROWS[name][0](d)
     d["app"]["uses"] = ["money"]
     return h.write("app", d, ["s1", "s2"])
@@ -47,7 +55,11 @@ def layout(text: str) -> list[str]:
     for value in paths:
         base = value.rstrip("/")
         last = base.rsplit("/", 1)[-1]
-        wanted |= {base + "ly.py", base + "-near/x.py", base.rsplit("/", 1)[0] + "/zq-beside.py" if "/" in base else "zq-beside.py"}
+        wanted |= {
+            base + "ly.py",
+            base + "-near/x.py",
+            base.rsplit("/", 1)[0] + "/zq-beside.py" if "/" in base else "zq-beside.py",
+        }
         wanted |= {base} if "." in last else {base + "/x.py", base + "/deep/y.py"}
     for value in files:
         wanted |= {value, value + "ly.py", value + ".bak"}
@@ -56,24 +68,51 @@ def layout(text: str) -> list[str]:
 
 
 def git(top: Path, *args: str) -> str:
-    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(top.parent), "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1",
-           "GIT_CONFIG_GLOBAL": os.devnull, "GIT_AUTHOR_NAME": "a", "GIT_AUTHOR_EMAIL": "a@example.invalid", "GIT_COMMITTER_NAME": "a",
-           "GIT_COMMITTER_EMAIL": "a@example.invalid"}
-    done = subprocess.run(["git", "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main", *args], cwd=top, env=env,
-                          capture_output=True, text=True, timeout=60, check=False)
+    env = {
+        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+        "HOME": str(top.parent),
+        "LC_ALL": "C",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_AUTHOR_NAME": "a",
+        "GIT_AUTHOR_EMAIL": "a@example.invalid",
+        "GIT_COMMITTER_NAME": "a",
+        "GIT_COMMITTER_EMAIL": "a@example.invalid",
+    }
+    done = subprocess.run(
+        ["git", "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main", *args],
+        cwd=top,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
     assert done.returncode == 0, done.stderr
     return done.stdout
 
 
 def core_of_working_tree(top: Path, home: str) -> bool:
     down = h.DOWN()
-    answer: Any = down.downstream(setup=str(top / "poisson.toml"), map_file=None, ask=down.AskWorkingTree(since=None), environment="local",
-                                  repos={}, home=home, layer=None, core_changed_at=None, min_runs=30, as_of=h.AS_OF)
+    answer: Any = down.downstream(
+        setup=str(top / "poisson.toml"),
+        map_file=None,
+        ask=down.AskWorkingTree(since=None),
+        environment="local",
+        repos={},
+        home=home,
+        layer=None,
+        core_changed_at=None,
+        min_runs=30,
+        as_of=h.AS_OF,
+    )
     return bool(answer.counts.core)
 
 
 @pytest.mark.parametrize("example", sorted(EXAMPLES))
-def test_lf1_13_in_a_real_checkout_a_change_to_one_file_is_core_exactly_when_core_paths_covers_it(example: str, tmp_path: Path) -> None:
+def test_lf1_13_in_a_real_checkout_a_change_to_one_file_is_core_exactly_when_core_paths_covers_it(
+    example: str, tmp_path: Path
+) -> None:
     text = EXAMPLES[example]()
     assert h.reader(text) is None
     got = h.MAP().core_paths(text, repo=None)

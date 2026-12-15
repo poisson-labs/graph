@@ -387,9 +387,7 @@ def _read_origin(entry: dict[str, Any], public: bool) -> Origin:
     where = "an origin"
     cited = None
     if not public:
-        cited = tuple(
-            _citation(c, "a citation") for c in _objects_of(entry, "cited", where)
-        )
+        cited = tuple(_citation(c, "a citation") for c in _objects_of(entry, "cited", where))
     return Origin(
         origin=_get(entry, "origin", where),
         source=_get(entry, "source", where),

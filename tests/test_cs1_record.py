@@ -26,7 +26,14 @@ POSITIONAL = {
     "Sighting": lambda: pu.Sighting("acme", "e1", h.T0, "exact", None),
     "Pin": lambda: pu.Pin("after", "image", "registry/pricing:9f3c"),
     "Change": lambda: pu.Change(
-        "pricing", "code_deploy", "production", "c0", "c1", h.unknown_scope(), h.NONE, (h.sighting(),)
+        "pricing",
+        "code_deploy",
+        "production",
+        "c0",
+        "c1",
+        h.unknown_scope(),
+        h.NONE,
+        (h.sighting(),),
     ),
     "SourceInfo": lambda: pu.SourceInfo(
         "acme", frozenset({"code_deploy"}), frozenset({"poll"}), "exact", False, False
@@ -65,7 +72,9 @@ def one_of(name: str) -> Any:
     if name == "Joined":
         return pu.join([h.change()])
     if name == "Conflict":
-        joined = pu.join([h.change(source="git", before="aaa"), h.change(source="hub", before="bbb")])
+        joined = pu.join(
+            [h.change(source="git", before="aaa"), h.change(source="hub", before="bbb")]
+        )
         return joined.conflicts[0]
     if name == "Report":
         return h.kit().check_source(h.load("PollOnly"), window=(h.at(-10), h.at(10)))
@@ -128,7 +137,9 @@ def test_cs1_02_a_change_is_hashable_with_evidence_and_several_sightings() -> No
             pinnable=h.BOTH,
             sightings=(
                 h.sighting(source="git", id="push-1"),
-                h.sighting(source="hub", id="dep-1", when=h.at(1), precision="minute", evidence=evidence),
+                h.sighting(
+                    source="hub", id="dep-1", when=h.at(1), precision="minute", evidence=evidence
+                ),
             ),
         )
 
@@ -144,7 +155,9 @@ def test_cs1_02_a_different_field_is_a_different_object() -> None:
     assert base != h.change(scope=pu.Scope(fraction=0.5, random=True))
     assert base != h.change(when=h.at(1))
     assert base != h.change(evidence=pu.Evidence(word="Stable", detail={}))
-    assert pu.Evidence(word="Stable", detail={"a": 1}) != pu.Evidence(word="Stable", detail={"a": 2})
+    assert pu.Evidence(word="Stable", detail={"a": 1}) != pu.Evidence(
+        word="Stable", detail={"a": 2}
+    )
     assert pu.Scope(fraction=0.5, random=True) != pu.Scope(fraction=0.5, random=False)
     assert pu.Scope(fraction=0.5, random=None) != pu.Scope(fraction=0.5, random=False)
 
@@ -210,7 +223,9 @@ IDENTIFIER_FIELDS = {
 
 @pytest.mark.parametrize("field", sorted(IDENTIFIER_FIELDS))
 @pytest.mark.parametrize("value", NOT_AN_IDENTIFIER)
-def test_cs1_04_each_identifier_field_refuses_what_is_not_an_identifier(field: str, value: Any) -> None:
+def test_cs1_04_each_identifier_field_refuses_what_is_not_an_identifier(
+    field: str, value: Any
+) -> None:
     with pytest.raises(pu.InvalidChange):
         IDENTIFIER_FIELDS[field](value)
 
@@ -218,13 +233,33 @@ def test_cs1_04_each_identifier_field_refuses_what_is_not_an_identifier(field: s
 @pytest.mark.parametrize("field", sorted(IDENTIFIER_FIELDS))
 @pytest.mark.parametrize(
     "value",
-    ["x", "x" * 200, "!", "~", "sha256:9f3c/img@v1.2-rc_3", "".join(chr(c) for c in range(0x21, 0x7F))],
+    [
+        "x",
+        "x" * 200,
+        "!",
+        "~",
+        "sha256:9f3c/img@v1.2-rc_3",
+        "".join(chr(c) for c in range(0x21, 0x7F)),
+    ],
 )
-def test_cs1_04_each_identifier_field_takes_1_to_200_printable_ascii(field: str, value: str) -> None:
+def test_cs1_04_each_identifier_field_takes_1_to_200_printable_ascii(
+    field: str, value: str
+) -> None:
     assert IDENTIFIER_FIELDS[field](value) is not None
 
 
-@pytest.mark.parametrize("field", ["service", "environment", "after", "Sighting.source", "Sighting.id", "Evidence.word", "Pin.ref"])
+@pytest.mark.parametrize(
+    "field",
+    [
+        "service",
+        "environment",
+        "after",
+        "Sighting.source",
+        "Sighting.id",
+        "Evidence.word",
+        "Pin.ref",
+    ],
+)
 def test_cs1_04_none_is_refused_everywhere_but_before(field: str) -> None:
     with pytest.raises(pu.InvalidChange):
         IDENTIFIER_FIELDS[field](None)
@@ -249,8 +284,13 @@ def test_cs1_05_a_change_that_changed_nothing_is_refused() -> None:
     "when",
     [
         pytest.param(datetime(2026, 11, 12, 14, 0, 0), id="naive"),
-        pytest.param(datetime(2026, 11, 12, 14, 0, 0, tzinfo=timezone(timedelta(hours=2))), id="plus-two"),
-        pytest.param(datetime(2026, 11, 12, 14, 0, 0, tzinfo=timezone(timedelta(minutes=-1))), id="minus-a-minute"),
+        pytest.param(
+            datetime(2026, 11, 12, 14, 0, 0, tzinfo=timezone(timedelta(hours=2))), id="plus-two"
+        ),
+        pytest.param(
+            datetime(2026, 11, 12, 14, 0, 0, tzinfo=timezone(timedelta(minutes=-1))),
+            id="minus-a-minute",
+        ),
         pytest.param("2026-11-12T14:00:00Z", id="text"),
         pytest.param(1794492000, id="integer"),
         pytest.param(1794492000.0, id="float"),
@@ -347,12 +387,19 @@ def test_cs1_09_a_change_with_no_sighting_is_refused() -> None:
 def test_cs1_09_a_change_built_without_sightings_is_refused() -> None:
     with pytest.raises(h.bad_call()):
         pu.Change(
-            service="pricing", kind="code_deploy", environment="production", before="c0",
-            after="c1", scope=h.unknown_scope(), pinnable=h.NONE,
+            service="pricing",
+            kind="code_deploy",
+            environment="production",
+            before="c0",
+            after="c1",
+            scope=h.unknown_scope(),
+            pinnable=h.NONE,
         )
 
 
-@pytest.mark.parametrize("not_a_sighting", [None, "acme:e1", {"source": "acme", "id": "e1"}, ("acme", "e1")])
+@pytest.mark.parametrize(
+    "not_a_sighting", [None, "acme:e1", {"source": "acme", "id": "e1"}, ("acme", "e1")]
+)
 def test_cs1_09_something_that_is_not_a_sighting_is_refused(not_a_sighting: Any) -> None:
     with pytest.raises(pu.InvalidChange):
         h.change(sightings=(h.sighting(), not_a_sighting))
@@ -367,12 +414,21 @@ def test_cs1_09_sightings_are_held_as_a_tuple_of_sightings() -> None:
 
 def test_cs1_09_two_sightings_sharing_source_and_id_are_refused() -> None:
     with pytest.raises(pu.InvalidChange):
-        h.change(sightings=(h.sighting(source="hub", id="d1"), h.sighting(source="hub", id="d1", when=h.at(1))))
+        h.change(
+            sightings=(
+                h.sighting(source="hub", id="d1"),
+                h.sighting(source="hub", id="d1", when=h.at(1)),
+            )
+        )
 
 
 def test_cs1_09_sightings_sharing_only_source_or_only_id_build() -> None:
-    same_source = h.change(sightings=(h.sighting(source="hub", id="d1"), h.sighting(source="hub", id="d2")))
-    same_id = h.change(sightings=(h.sighting(source="git", id="evt-7"), h.sighting(source="hub", id="evt-7")))
+    same_source = h.change(
+        sightings=(h.sighting(source="hub", id="d1"), h.sighting(source="hub", id="d2"))
+    )
+    same_id = h.change(
+        sightings=(h.sighting(source="git", id="evt-7"), h.sighting(source="hub", id="evt-7"))
+    )
     assert len(same_source.sightings) == 2
     assert len(same_id.sightings) == 2
 
@@ -383,8 +439,13 @@ def test_cs1_09_sightings_sharing_only_source_or_only_id_build() -> None:
 def test_cs1_10_pinnable_has_no_default() -> None:
     with pytest.raises(h.bad_call()):
         pu.Change(
-            service="pricing", kind="code_deploy", environment="production", before="c0",
-            after="c1", scope=h.unknown_scope(), sightings=(h.sighting(),),
+            service="pricing",
+            kind="code_deploy",
+            environment="production",
+            before="c0",
+            after="c1",
+            scope=h.unknown_scope(),
+            sightings=(h.sighting(),),
         )
 
 
@@ -395,12 +456,20 @@ def test_cs1_10_pinnable_is_a_frozenset_of_sides(sides: tuple[str, ...]) -> None
     assert held == frozenset(sides)
 
 
-@pytest.mark.parametrize("sides", [frozenset({"both"}), frozenset({"after", "now"}), frozenset({""}), frozenset({None})])
+@pytest.mark.parametrize(
+    "sides", [frozenset({"both"}), frozenset({"after", "now"}), frozenset({""}), frozenset({None})]
+)
 def test_cs1_10_a_side_that_is_neither_before_nor_after_is_refused(sides: Any) -> None:
     with pytest.raises(pu.InvalidChange):
         pu.Change(
-            service="pricing", kind="code_deploy", environment="production", before="c0",
-            after="c1", scope=h.unknown_scope(), pinnable=sides, sightings=(h.sighting(),),
+            service="pricing",
+            kind="code_deploy",
+            environment="production",
+            before="c0",
+            after="c1",
+            scope=h.unknown_scope(),
+            pinnable=sides,
+            sightings=(h.sighting(),),
         )
 
 
@@ -408,8 +477,14 @@ def test_cs1_10_a_side_that_is_neither_before_nor_after_is_refused(sides: Any) -
 def test_cs1_10_pinnable_that_is_not_a_set_of_sides_is_refused(not_a_set: Any) -> None:
     with pytest.raises(pu.InvalidChange):
         pu.Change(
-            service="pricing", kind="code_deploy", environment="production", before="c0",
-            after="c1", scope=h.unknown_scope(), pinnable=not_a_set, sightings=(h.sighting(),),
+            service="pricing",
+            kind="code_deploy",
+            environment="production",
+            before="c0",
+            after="c1",
+            scope=h.unknown_scope(),
+            pinnable=not_a_set,
+            sightings=(h.sighting(),),
         )
 
 
@@ -445,14 +520,20 @@ def test_cs1_11_detail_that_does_not_survive_json_is_refused(detail: Any) -> Non
 
 
 def test_cs1_11_detail_that_survives_json_is_kept_whole() -> None:
-    detail = {"findings": [{"rule": "latency", "p95": 1.25, "ok": False, "note": None}], "n": 3, "é": "☃"}
+    detail = {
+        "findings": [{"rule": "latency", "p95": 1.25, "ok": False, "note": None}],
+        "n": 3,
+        "é": "☃",
+    }
     assert h.plain(pu.Evidence(word="Failing", detail=detail).detail) == detail
 
 
 def test_cs1_11_changing_what_was_passed_in_changes_nothing() -> None:
     given_detail: dict[str, Any] = {"findings": [{"rule": "latency"}], "inner": {"n": 1}}
     evidence = pu.Evidence(word="Failing", detail=given_detail)
-    twin = pu.Evidence(word="Failing", detail={"findings": [{"rule": "latency"}], "inner": {"n": 1}})
+    twin = pu.Evidence(
+        word="Failing", detail={"findings": [{"rule": "latency"}], "inner": {"n": 1}}
+    )
     before_hash = hash(evidence)
 
     given_detail["added"] = True
@@ -493,7 +574,9 @@ def test_cs1_11_what_detail_returns_cannot_change_the_object() -> None:
 def test_cs1_12_sides_and_pin_kinds_are_the_documented_ones() -> None:
     assert pu.SIDES == ("before", "after")
     assert isinstance(pu.PIN_KINDS, frozenset)
-    assert pu.PIN_KINDS == frozenset({"image", "commit", "snapshot", "variant", "hash", "recording"})
+    assert pu.PIN_KINDS == frozenset(
+        {"image", "commit", "snapshot", "variant", "hash", "recording"}
+    )
 
 
 @pytest.mark.parametrize("side", ["before", "after"])
@@ -520,18 +603,26 @@ def test_cs1_12_a_pin_kind_outside_pin_kinds_is_refused(kind: Any) -> None:
 
 def test_cs1_13_the_key_of_a_known_change_is_the_formula_s() -> None:
     c = h.change(environment="production", service="pricing", kind="code_deploy", after="9f3c")
-    assert c.key == h.expected_key(environment="production", service="pricing", kind="code_deploy", after="9f3c")
+    assert c.key == h.expected_key(
+        environment="production", service="pricing", kind="code_deploy", after="9f3c"
+    )
     assert re.fullmatch(r"[0-9a-f]{16}", c.key)
 
 
 def test_cs1_13_each_field_is_closed_by_its_own_zero_byte() -> None:
     # Without the 0x00 after each field, "ab" + "c" and "a" + "bc" would give one key.
-    assert h.change(environment="ab", service="c").key != h.change(environment="a", service="bc").key
-    assert h.change(service="pricing", after="x1").key != h.change(service="pricingx", after="1").key
+    assert (
+        h.change(environment="ab", service="c").key != h.change(environment="a", service="bc").key
+    )
+    assert (
+        h.change(service="pricing", after="x1").key != h.change(service="pricingx", after="1").key
+    )
 
 
 @given(parts=gen.key_fields(), other=gen.rest_of_a_change(), another=gen.rest_of_a_change())
-def test_cs1_13_the_key_is_the_formula_and_ignores_everything_else(parts: Any, other: Any, another: Any) -> None:
+def test_cs1_13_the_key_is_the_formula_and_ignores_everything_else(
+    parts: Any, other: Any, another: Any
+) -> None:
     a = gen.build(parts, other)
     b = gen.build(parts, another)
     assert a.key == h.expected_key(**parts)
@@ -552,7 +643,9 @@ def test_cs1_13_two_changes_alike_in_three_key_fields_have_different_keys(field:
     field=st.sampled_from(gen.KEY_FIELDS),
     rest=gen.rest_of_a_change(),
 )
-def test_cs1_13_changing_any_one_of_the_four_changes_the_key(parts: Any, others: Any, field: str, rest: Any) -> None:
+def test_cs1_13_changing_any_one_of_the_four_changes_the_key(
+    parts: Any, others: Any, field: str, rest: Any
+) -> None:
     assume(others[field] != parts[field])
     moved_parts = {**parts, field: others[field]}
     base = gen.build(parts, rest)
@@ -564,8 +657,15 @@ def test_cs1_13_changing_any_one_of_the_four_changes_the_key(parts: Any, others:
 def test_cs1_13_the_key_cannot_be_set() -> None:
     with pytest.raises(h.bad_call()):
         pu.Change(
-            service="pricing", kind="code_deploy", environment="production", before="c0", after="c1",
-            scope=h.unknown_scope(), pinnable=h.NONE, sightings=(h.sighting(),), key="0" * 16,
+            service="pricing",
+            kind="code_deploy",
+            environment="production",
+            before="c0",
+            after="c1",
+            scope=h.unknown_scope(),
+            pinnable=h.NONE,
+            sightings=(h.sighting(),),
+            key="0" * 16,
         )
 
 

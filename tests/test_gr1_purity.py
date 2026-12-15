@@ -151,11 +151,17 @@ def test_gr1_02_no_function_reads_a_clock_a_file_a_socket_or_the_environment() -
     assert hasattr(M(), "walk")  # the module is there to be run
     done = subprocess.run(
         [sys.executable, "-I", "-c", f"ROOT = {str(ROOT)!r}\n" + PATCHED],
-        capture_output=True, text=True, timeout=300, check=False, cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+        cwd=str(ROOT),
     )
     assert done.returncode == 0, done.stderr[-3000:]
     seen = json.loads(done.stdout)
-    assert seen["ran"] == FUNCTIONS and len(FUNCTIONS) == 23, seen["ran"]     # every public function was run
+    assert seen["ran"] == FUNCTIONS and len(FUNCTIONS) == 23, seen[
+        "ran"
+    ]  # every public function was run
     assert seen["touched"] == [], seen
     assert seen["error"] is None, seen
     assert seen["same"] is True and seen["outputs"] >= 23
@@ -178,25 +184,46 @@ def test_gr1_02_the_module_s_source_names_no_clock_no_environment_no_file_and_no
         tree = ast.parse(path.read_text(), filename=str(path))
         for node in ast.walk(tree):
             if isinstance(node, ast.Attribute):
-                assert node.attr not in ("now", "utcnow", "today", "environ", "environb", "getenv", "time_ns", "monotonic",
-                                         "perf_counter"), f"{path.name} line {node.lineno}: {node.attr}"
+                assert node.attr not in (
+                    "now",
+                    "utcnow",
+                    "today",
+                    "environ",
+                    "environb",
+                    "getenv",
+                    "time_ns",
+                    "monotonic",
+                    "perf_counter",
+                ), f"{path.name} line {node.lineno}: {node.attr}"
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-                assert node.func.id not in ("open", "input", "exec", "eval"), f"{path.name} line {node.lineno}"
+                assert node.func.id not in ("open", "input", "exec", "eval"), (
+                    f"{path.name} line {node.lineno}"
+                )
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     top = unit_of(alias.name)
-                    assert alias.name not in NETWORK_MODULES and top not in ("time", "socket"), f"{path.name} imports {alias.name}"
-                    assert top in sys.stdlib_module_names or top == "poisson_graph", f"{path.name} imports {alias.name}"
+                    assert alias.name not in NETWORK_MODULES and top not in ("time", "socket"), (
+                        f"{path.name} imports {alias.name}"
+                    )
+                    assert top in sys.stdlib_module_names or top == "poisson_graph", (
+                        f"{path.name} imports {alias.name}"
+                    )
                     assert alias.name != "poisson_graph.testing", f"{path.name} imports the kit"
             if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                 top = unit_of(node.module)
-                assert node.module not in NETWORK_MODULES and top not in ("time", "socket"), f"{path.name} imports {node.module}"
-                assert top in sys.stdlib_module_names or top == "poisson_graph", f"{path.name} imports {node.module}"
+                assert node.module not in NETWORK_MODULES and top not in ("time", "socket"), (
+                    f"{path.name} imports {node.module}"
+                )
+                assert top in sys.stdlib_module_names or top == "poisson_graph", (
+                    f"{path.name} imports {node.module}"
+                )
                 assert node.module != "poisson_graph.testing", f"{path.name} imports the kit"
                 if node.module == "os":
                     assert not {a.name for a in node.names} & {"environ", "environb", "getenv"}
             if isinstance(node, ast.ImportFrom) and node.level > 0:
-                assert (node.module or "") != "testing" and "testing" not in {a.name for a in node.names}, f"{path.name} imports the kit"
+                assert (node.module or "") != "testing" and "testing" not in {
+                    a.name for a in node.names
+                }, f"{path.name} imports the kit"
 
 
 # --- GR1.45, GR1.49 -----------------------------------------------------------------------------------
@@ -217,7 +244,13 @@ print(json.dumps({{
 
 @functools.cache
 def fresh(what: str) -> dict[str, Any]:
-    done = subprocess.run([sys.executable, "-I", "-c", PROBE.format(what=what)], capture_output=True, text=True, timeout=120, check=False)
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", PROBE.format(what=what)],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
     assert done.returncode == 0, done.stderr[-3000:]
     result: dict[str, Any] = json.loads(done.stdout)
     return result
@@ -226,7 +259,9 @@ def fresh(what: str) -> dict[str, Any]:
 def test_gr1_49_import_of_the_package_alone_does_not_load_the_module() -> None:
     assert fresh("poisson_graph.map")["has_walk"] is True
     seen = fresh("poisson_graph")
-    assert "poisson_graph.map" not in seen["new"] and not [n for n in seen["new"] if n.startswith("poisson_graph._map")]
+    assert "poisson_graph.map" not in seen["new"] and not [
+        n for n in seen["new"] if n.startswith("poisson_graph._map")
+    ]
     assert seen["has_walk"] is False
 
 
@@ -234,7 +269,9 @@ def test_gr1_49_import_of_the_module_loads_only_the_standard_library_and_the_pac
     seen = fresh("poisson_graph.map")
     assert seen["has_walk"] is True
     stdlib = set(seen["stdlib"])
-    strangers = [n for n in seen["new"] if unit_of(n) not in stdlib and unit_of(n) != "poisson_graph"]
+    strangers = [
+        n for n in seen["new"] if unit_of(n) not in stdlib and unit_of(n) != "poisson_graph"
+    ]
     assert strangers == []
 
 
@@ -244,13 +281,32 @@ def test_gr1_49_import_of_the_module_loads_no_network_module() -> None:
     assert [n for n in seen["new"] if n in NETWORK_MODULES] == []
 
 
-def test_gr1_45_the_module_imports_only_cs1_s_core_the_change_sets_and_the_standard_library() -> None:
+def test_gr1_45_the_module_imports_only_cs1_s_core_the_change_sets_and_the_standard_library() -> (
+    None
+):
     seen = fresh("poisson_graph.map")
     assert seen["has_walk"] is True
     ours = sorted(n for n in seen["new"] if unit_of(n) == "poisson_graph")
-    cs1 = {"poisson_graph", "poisson_graph._join", "poisson_graph._json", "poisson_graph._record", "poisson_graph._source"}
-    cs4 = {"poisson_graph.sets", "poisson_graph._sets_json", "poisson_graph._sets_objects", "poisson_graph._sets_rules"}
-    others = [n for n in ours if n not in cs1 | cs4 and n != "poisson_graph.map" and not n.startswith(("poisson_graph._map_", "poisson_graph.map."))]
+    cs1 = {
+        "poisson_graph",
+        "poisson_graph._join",
+        "poisson_graph._json",
+        "poisson_graph._record",
+        "poisson_graph._source",
+    }
+    cs4 = {
+        "poisson_graph.sets",
+        "poisson_graph._sets_json",
+        "poisson_graph._sets_objects",
+        "poisson_graph._sets_rules",
+    }
+    others = [
+        n
+        for n in ours
+        if n not in cs1 | cs4
+        and n != "poisson_graph.map"
+        and not n.startswith(("poisson_graph._map_", "poisson_graph.map."))
+    ]
     assert others == []
 
 
@@ -281,9 +337,17 @@ sys.stdout.write(mod.to_json(w))
 """
 
 
-def test_gr1_45_with_no_adapter_and_no_partner_installed_a_declaration_a_layer_and_a_walk_run_end_to_end() -> None:
+def test_gr1_45_with_no_adapter_and_no_partner_installed_a_declaration_a_layer_and_a_walk_run_end_to_end() -> (
+    None
+):
     assert hasattr(M(), "walk")
-    done = subprocess.run([sys.executable, "-I", "-c", f"ROOT = {str(ROOT)!r}\n" + END_TO_END], capture_output=True, text=True, timeout=300,
-                          check=False, cwd=str(ROOT))
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", f"ROOT = {str(ROOT)!r}\n" + END_TO_END],
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+        cwd=str(ROOT),
+    )
     assert done.returncode == 0, done.stderr[-3000:]
     assert done.stdout == (mh.FIX / "demo/walk-change-set.json").read_text()

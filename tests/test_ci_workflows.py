@@ -57,7 +57,9 @@ OLD_GIT = jobs(CI)["old-git"]
 
 def test_the_old_git_job_builds_2_24_0_and_2_43_0_on_ubuntu_24_04_with_python_3_13() -> None:
     assert re.search(r"(?m)^    runs-on: ubuntu-24\.04$", OLD_GIT)
-    versions = re.findall(r'(?m)^          - version: "([^"]+)"\n            sha256: ([0-9a-f]{64})$', OLD_GIT)
+    versions = re.findall(
+        r'(?m)^          - version: "([^"]+)"\n            sha256: ([0-9a-f]{64})$', OLD_GIT
+    )
     assert [v for v, _ in versions] == ["2.24.0", "2.43.0"]
     assert re.search(r'(?m)^          python-version: "3\.13"$', OLD_GIT)
 
@@ -68,13 +70,21 @@ def test_the_tarball_is_fetched_from_the_mirror_and_checked_before_it_is_unpacke
     check = build.index('echo "$OLD_GIT_SHA256  git.tar.xz" | sha256sum --check --strict')
     unpack = build.index("tar -xJf git.tar.xz")
     assert "curl --fail --location" in build and fetch < check < unpack
-    flags = ("NO_OPENSSL=1", "NO_CURL=1", "NO_EXPAT=1", "NO_GETTEXT=1", "NO_TCLTK=1", "NO_PERL=1", "NO_PYTHON=1")
+    flags = (
+        "NO_OPENSSL=1",
+        "NO_CURL=1",
+        "NO_EXPAT=1",
+        "NO_GETTEXT=1",
+        "NO_TCLTK=1",
+        "NO_PERL=1",
+        "NO_PYTHON=1",
+    )
     assert all(flag in build for flag in flags)
     assert 'prefix="$HOME/old-git/$OLD_GIT"' in build
 
 
 def test_the_build_is_cached_under_its_version_keyed_by_the_build_scripts_sha_256() -> None:
-    assert 'printf \'%s\' "$OLD_GIT_BUILD" | sha256sum' in OLD_GIT
+    assert "printf '%s' \"$OLD_GIT_BUILD\" | sha256sum" in OLD_GIT
     assert "key=old-git-$OLD_GIT-ubuntu-24.04-" in OLD_GIT
     assert "path: ~/old-git/${{ matrix.version }}" in OLD_GIT
     assert "if: steps.cache.outputs.cache-hit != 'true'" in OLD_GIT
@@ -82,11 +92,17 @@ def test_the_build_is_cached_under_its_version_keyed_by_the_build_scripts_sha_25
 
 def test_the_built_git_is_put_on_path_and_checked_in_the_shell_that_runs_pytest() -> None:
     all_steps = steps(OLD_GIT)
-    on_path = [i for i, s in enumerate(all_steps) if 'echo "$HOME/old-git/$OLD_GIT/bin" >> "$GITHUB_PATH"' in run_of(s)]
+    on_path = [
+        i
+        for i, s in enumerate(all_steps)
+        if 'echo "$HOME/old-git/$OLD_GIT/bin" >> "$GITHUB_PATH"' in run_of(s)
+    ]
     with_pytest = [i for i, s in enumerate(all_steps) if "python -m pytest" in run_of(s)]
     assert len(on_path) == 1 and len(with_pytest) == 1 and on_path[0] < with_pytest[0]
     script = run_of(all_steps[with_pytest[0]]).splitlines()
-    check = next(i for i, line in enumerate(script) if '"$(git --version)" != "git version $OLD_GIT"' in line)
+    check = next(
+        i for i, line in enumerate(script) if '"$(git --version)" != "git version $OLD_GIT"' in line
+    )
     first_pytest = next(i for i, line in enumerate(script) if "pytest" in line)
     assert check < first_pytest
     assert "exit 1" in "\n".join(script[check:first_pytest])
@@ -97,13 +113,16 @@ def test_the_job_runs_exactly_the_listed_files_with_nothing_deselected() -> None
     script = run_of(next(s for s in steps(OLD_GIT) if "python -m pytest" in run_of(s)))
     assert "files=$(cat tests/old_git_files.txt)" in script
     assert [line for line in script.splitlines() if "pytest" in line] == [
-        "python -m pytest -q -rs --junitxml=old-git.xml $files"]
+        "python -m pytest -q -rs --junitxml=old-git.xml $files"
+    ]
     for word in (" -k ", "--deselect", "--ignore", "not partial", "PYTEST_ADDOPTS"):
         assert word not in OLD_GIT, word
 
 
 def test_the_skip_check_reads_the_junit_report_against_the_skip_list() -> None:
-    step = next(s for s in steps(OLD_GIT) if "old-git.xml" in run_of(s) and "pytest" not in run_of(s))
+    step = next(
+        s for s in steps(OLD_GIT) if "old-git.xml" in run_of(s) and "pytest" not in run_of(s)
+    )
     script = run_of(step)
     assert "tests/old_git_skips.txt" in script
     assert "set(skipped) - set(allowed)" in script and "set(allowed) - set(skipped)" in script
@@ -111,14 +130,18 @@ def test_the_skip_check_reads_the_junit_report_against_the_skip_list() -> None:
 
 def test_the_suite_on_linux_3_13_records_git_and_holds_it_to_the_file_list() -> None:
     suite = steps(jobs(CI)["suite"])
-    names = [re.search(r"name: (.*)", s).group(1) if re.search(r"name: (.*)", s) else "" for s in suite]
+    names = [
+        re.search(r"name: (.*)", s).group(1) if re.search(r"name: (.*)", s) else "" for s in suite
+    ]
     record = names.index("A git that writes down which test started it")
     tests = names.index("Tests")
     check = names.index("The test files that started git are tests/old_git_files.txt")
     assert record < tests < check
     for i in (record, check):
         assert "if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.13'" in suite[i]
-    assert "pytest_runtest_logstart" in run_of(suite[record]) and "PYTEST_PLUGINS=record_git_starts" in run_of(suite[record])
+    assert "pytest_runtest_logstart" in run_of(
+        suite[record]
+    ) and "PYTEST_PLUGINS=record_git_starts" in run_of(suite[record])
     script = run_of(suite[check])
     assert "set(started) - set(listed)" in script and "set(listed) - set(started)" in script
 
@@ -181,8 +204,13 @@ def on_a_push_only(job: str) -> bool:
     condition = condition_of(job)
     while (outer := re.sub(r"\([^()]*\)", "", condition)) != condition:
         condition = outer
-    return "||" not in condition and re.search(
-        r"github\.event_name == 'push'|github\.event_name != 'workflow_dispatch'", condition) is not None
+    return (
+        "||" not in condition
+        and re.search(
+            r"github\.event_name == 'push'|github\.event_name != 'workflow_dispatch'", condition
+        )
+        is not None
+    )
 
 
 def behind_a_skipped_job(all_jobs: dict[str, str]) -> dict[str, list[str]]:
@@ -200,29 +228,50 @@ def behind_a_skipped_job(all_jobs: dict[str, str]) -> dict[str, list[str]]:
         if on_a_push_only(job) or not any(on_a_push_only(all_jobs[one]) for one in before):
             continue
         condition = condition_of(job)
-        found[name] = [] if re.search(r"!cancelled\(\)|\balways\(\)", condition) else ["!cancelled() or always()"]
-        found[name] += [f"needs.{need}.result" for need in needs_of(job) if f"needs.{need}.result" not in condition]
+        found[name] = (
+            []
+            if re.search(r"!cancelled\(\)|\balways\(\)", condition)
+            else ["!cancelled() or always()"]
+        )
+        found[name] += [
+            f"needs.{need}.result"
+            for need in needs_of(job)
+            if f"needs.{need}.result" not in condition
+        ]
     return found
 
 
 def test_a_job_a_dispatch_runs_behind_a_push_only_job_has_a_whole_condition_of_its_own() -> None:
-    assert behind_a_skipped_job(jobs(RELEASE)) == {"examples-check": [], "pypi": [], "pypi-check": []}
+    assert behind_a_skipped_job(jobs(RELEASE)) == {
+        "examples-check": [],
+        "pypi": [],
+        "pypi-check": [],
+    }
 
 
-@pytest.mark.parametrize(("condition", "left_out"), [
-    ("github.event_name == 'workflow_dispatch'", ["!cancelled() or always()", "needs.middle.result"]),
-    ("needs.middle.result == 'success'", ["!cancelled() or always()"]),
-    ("${{ success() && needs.middle.result == 'success' }}", ["!cancelled() or always()"]),
-    ("${{ !cancelled() }}", ["needs.middle.result"]),
-    ("${{ !cancelled() && needs.middle.result == 'success' }}", []),
-])
+@pytest.mark.parametrize(
+    ("condition", "left_out"),
+    [
+        (
+            "github.event_name == 'workflow_dispatch'",
+            ["!cancelled() or always()", "needs.middle.result"],
+        ),
+        ("needs.middle.result == 'success'", ["!cancelled() or always()"]),
+        ("${{ success() && needs.middle.result == 'success' }}", ["!cancelled() or always()"]),
+        ("${{ !cancelled() }}", ["needs.middle.result"]),
+        ("${{ !cancelled() && needs.middle.result == 'success' }}", []),
+    ],
+)
 def test_the_reader_of_conditions_sees_what_a_job_behind_a_skipped_one_leaves_out(
-        condition: str, left_out: list[str], tmp_path: Path) -> None:
+    condition: str, left_out: list[str], tmp_path: Path
+) -> None:
     """The control, on a workflow written here: `last` needs `middle`, which needs `first`."""
     path = tmp_path / "workflow.yml"
     path.write_text(
         "on:\n  push:\n  workflow_dispatch:\n\njobs:\n"
         "  first:\n    if: github.event_name == 'push'\n"
         "  middle:\n    needs: [first]\n    if: ${{ !cancelled() && needs.first.result != 'failure' }}\n"
-        f"  last:\n    needs:\n      - middle\n    if: {condition}\n", encoding="utf-8")
+        f"  last:\n    needs:\n      - middle\n    if: {condition}\n",
+        encoding="utf-8",
+    )
     assert behind_a_skipped_job(jobs(path)) == {"middle": [], "last": left_out}

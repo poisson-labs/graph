@@ -271,9 +271,9 @@ class DeployLog:
             name="deploy-log",
             kinds=frozenset({"code_deploy"}),
             modes=frozenset({"poll", "push"}),
-            precision="minute",   # the log stamps each deploy to the minute
-            pins=True,            # it can say which image each side ran
-            judges=False,         # it has no opinion on whether a deploy was good
+            precision="minute",  # the log stamps each deploy to the minute
+            pins=True,  # it can say which image each side ran
+            judges=False,  # it has no opinion on whether a deploy was good
         )
 
     def _change(self, row):
@@ -281,14 +281,14 @@ class DeployLog:
             service=row["service"],
             kind="code_deploy",
             environment=row["env"],
-            before=row["from"],            # None if the log does not know
+            before=row["from"],  # None if the log does not know
             after=row["to"],
-            scope=Scope(fraction=1.0, random=None),   # all traffic, as far as the log knows
+            scope=Scope(fraction=1.0, random=None),  # all traffic, as far as the log knows
             pinnable=frozenset({"before", "after"} if row["from"] else {"after"}),
             sightings=(
                 Sighting(
                     source="deploy-log",
-                    id=row["event"],       # the deploy's own id, never the commit
+                    id=row["event"],  # the deploy's own id, never the commit
                     effective_at=row["at"],
                     precision="minute",
                     evidence=None,
@@ -318,22 +318,29 @@ from datetime import UTC, datetime
 from poisson_graph import join, load_source, run_poll
 
 rows = [
-    {"event": "dep-1", "service": "pricing", "env": "production",
-     "from": "aaa1", "to": "bbb2", "at": datetime(2026, 11, 12, 14, 3, tzinfo=UTC)},
+    {
+        "event": "dep-1",
+        "service": "pricing",
+        "env": "production",
+        "from": "aaa1",
+        "to": "bbb2",
+        "at": datetime(2026, 11, 12, 14, 3, tzinfo=UTC),
+    },
 ]
 loaded = load_source("deploy_log:DeployLog", settings={"rows": rows, "secret": "s3cret"})
 
-intake = run_poll(loaded, since=datetime(2026, 11, 12, tzinfo=UTC),
-                  until=datetime(2026, 11, 13, tzinfo=UTC))
-intake.changes    # the valid changes, in order
-intake.refused    # what the source returned that was not taken, each with a one-line reason
-                  # and an invariant: "not_taken" (a change that did not fit what the source
-                  # declared or the interval asked for) or "not_verified" (a push that failed
-                  # the source's verification)
-intake.error      # set when the call itself failed
-intake.covered    # the interval this intake vouches for, or None
+intake = run_poll(
+    loaded, since=datetime(2026, 11, 12, tzinfo=UTC), until=datetime(2026, 11, 13, tzinfo=UTC)
+)
+intake.changes  # the valid changes, in order
+intake.refused  # what the source returned that was not taken, each with a one-line reason
+# and an invariant: "not_taken" (a change that did not fit what the source
+# declared or the interval asked for) or "not_verified" (a push that failed
+# the source's verification)
+intake.error  # set when the call itself failed
+intake.covered  # the interval this intake vouches for, or None
 
-joined = join(intake.changes)   # add other sources' reports to the list before joining
+joined = join(intake.changes)  # add other sources' reports to the list before joining
 ```
 
 ### How to run the kit against it
@@ -354,12 +361,30 @@ SECRET = "MARKED-KEY-for-the-test"
 DAY = datetime(2026, 11, 12, tzinfo=UTC)
 ROWS = [
     # A version deployed, rolled back and deployed again: every adapter's fixtures need this.
-    {"event": "dep-1", "service": "pricing", "env": "production",
-     "from": "aaa1", "to": "bbb2", "at": DAY.replace(hour=9)},
-    {"event": "dep-2", "service": "pricing", "env": "production",
-     "from": "bbb2", "to": "aaa1", "at": DAY.replace(hour=11)},
-    {"event": "dep-3", "service": "pricing", "env": "production",
-     "from": "aaa1", "to": "bbb2", "at": DAY.replace(hour=15)},
+    {
+        "event": "dep-1",
+        "service": "pricing",
+        "env": "production",
+        "from": "aaa1",
+        "to": "bbb2",
+        "at": DAY.replace(hour=9),
+    },
+    {
+        "event": "dep-2",
+        "service": "pricing",
+        "env": "production",
+        "from": "bbb2",
+        "to": "aaa1",
+        "at": DAY.replace(hour=11),
+    },
+    {
+        "event": "dep-3",
+        "service": "pricing",
+        "env": "production",
+        "from": "aaa1",
+        "to": "bbb2",
+        "at": DAY.replace(hour=15),
+    },
 ]
 
 
@@ -370,14 +395,14 @@ def test_the_deploy_log_passes_the_kit():
 
     report = check_source(
         loaded,
-        window=(DAY, DAY.replace(hour=23)),                         # an interval the fake has changes in
-        sample_push=({"X-Deploy-Signature": signature}, body),      # a request the source should accept
-        markers=[SECRET],                                           # strings that must never be emitted
+        window=(DAY, DAY.replace(hour=23)),  # an interval the fake has changes in
+        sample_push=({"X-Deploy-Signature": signature}, body),  # a request the source should accept
+        markers=[SECRET],  # strings that must never be emitted
     )
 
     assert report.failed == (), report.failed
     assert set(report.passed) == {"1", "2", "3", "4", "5", "6", "7", "9", "10"}
-    assert len(report.skipped) == 1   # check 8: this source does not judge
+    assert len(report.skipped) == 1  # check 8: this source does not judge
 ```
 
 `report.passed` lists the checks that passed by number, `report.failed` holds a `Failure` for each
@@ -462,8 +487,13 @@ check. It says what the candidates are and what you did not hear.
 **`close_time`** says when the set that follows the last measurement stops taking changes:
 
 ```python
-close = sets.close_time(reports, environment="production", before=last,
-                        quiet=timedelta(minutes=10), longest_wait=timedelta(hours=1))
+close = sets.close_time(
+    reports,
+    environment="production",
+    before=last,
+    quiet=timedelta(minutes=10),
+    longest_wait=timedelta(hours=1),
+)
 ```
 
 It returns a `Close` (a time, and the rule that set it), or `None` when no change has opened a
@@ -475,9 +505,15 @@ opens a set and never moves its close.
 **`build`** makes the set:
 
 ```python
-change_set = sets.build(reports, environment="production", before=last, close=close,
-                        approximate_within=timedelta(minutes=2),
-                        intakes=intakes, sources=expected)
+change_set = sets.build(
+    reports,
+    environment="production",
+    before=last,
+    close=close,
+    approximate_within=timedelta(minutes=2),
+    intakes=intakes,
+    sources=expected,
+)
 ```
 
 `approximate_within` is how far off you take an approximate time to be, either side. `sources` is
@@ -526,12 +562,21 @@ from poisson_graph import Change, Scope, Sighting, SourceInfo, sets
 
 def deploy(service, before, after, minute, *, source, event):
     return Change(
-        service=service, kind="code_deploy", environment="production",
-        before=before, after=after,
-        scope=Scope(fraction=1.0, random=None), pinnable=frozenset(),
+        service=service,
+        kind="code_deploy",
+        environment="production",
+        before=before,
+        after=after,
+        scope=Scope(fraction=1.0, random=None),
+        pinnable=frozenset(),
         sightings=(
-            Sighting(source=source, id=event, precision="exact", evidence=None,
-                     effective_at=datetime(2026, 11, 12, 14, minute, tzinfo=UTC)),
+            Sighting(
+                source=source,
+                id=event,
+                precision="exact",
+                evidence=None,
+                effective_at=datetime(2026, 11, 12, 14, minute, tzinfo=UTC),
+            ),
         ),
     )
 
@@ -554,31 +599,49 @@ last = sets.BeforePoint(
     ),
 )
 
-close = sets.close_time(reports, environment="production", before=last,
-                        quiet=timedelta(minutes=10), longest_wait=timedelta(hours=1))
-close.at    # 14:24: ten quiet minutes after the last change, at 14:14
-close.by    # "quiet"
+close = sets.close_time(
+    reports,
+    environment="production",
+    before=last,
+    quiet=timedelta(minutes=10),
+    longest_wait=timedelta(hours=1),
+)
+close.at  # 14:24: ten quiet minutes after the last change, at 14:14
+close.by  # "quiet"
 
 # Your own clock passes 14:24 and nothing new has arrived. Now build the set. You expected to
 # hear from git and you hold no intake from it here, so the set will say so.
-git = SourceInfo(name="git", kinds=frozenset({"code_deploy"}), modes=frozenset({"poll"}),
-                 precision="exact", pins=False, judges=False)
-change_set = sets.build(reports, environment="production", before=last, close=close,
-                        approximate_within=timedelta(minutes=2), intakes=[], sources=[git])
+git = SourceInfo(
+    name="git",
+    kinds=frozenset({"code_deploy"}),
+    modes=frozenset({"poll"}),
+    precision="exact",
+    pins=False,
+    judges=False,
+)
+change_set = sets.build(
+    reports,
+    environment="production",
+    before=last,
+    close=close,
+    approximate_within=timedelta(minutes=2),
+    intakes=[],
+    sources=[git],
+)
 
 (candidate,) = change_set.candidates
-candidate.service, candidate.before, candidate.after   # ("pricing", "v0", "v2")
-candidate.versions                                      # ("v1",): the version in between
-candidate.sources                                       # ("git", "deploys")
+candidate.service, candidate.before, candidate.after  # ("pricing", "v0", "v2")
+candidate.versions  # ("v1",): the version in between
+candidate.sources  # ("git", "deploys")
 
 (rolled,) = change_set.rolled_back
-rolled.service, rolled.version                          # ("search", "s0"): back where it was
+rolled.service, rolled.version  # ("search", "s0"): back where it was
 
 (gap,) = change_set.gaps
-gap.source, gap.why                                     # ("git", "not_polled"), 14:00 to 14:24
+gap.source, gap.why  # ("git", "not_polled"), 14:00 to 14:24
 
-change_set.id                                           # 16 characters; what a check records
-text = sets.to_json(sets.public(change_set))            # the form that may leave your side
+change_set.id  # 16 characters; what a check records
+text = sets.to_json(sets.public(change_set))  # the form that may leave your side
 
 # The before point for the next set: at 14:24, named by this set's id, pricing now at v2.
 last = sets.next_before(change_set)
@@ -606,17 +669,31 @@ but Python.
 The four git-family sources take one setting, `repos`, the list of registered repos:
 
 ```python
-repos = [{
-    "name": "pricing-service",                # how the repo is named in what the sources emit
-    "path": "/srv/clones/pricing-service",    # the clone on this machine; never emitted
-    "fetch": None,                            # None, or a remote to fetch at every poll
-    "github": "acme/pricing-service",         # optional; only the GitHub source reads it
-    "watch": [{"ref": "refs/remotes/origin/main", "environment": "production"}],
-    "services": [{"service": "pricing", "paths": ["services/pricing"], "deploys": "branch",
-                  "github_environments": {"production": "production"}}],  # GitHub's name: ours
-    "declared": [{"service": "support-prompt", "kind": "prompt",
-                  "files": ["prompts/system.md"], "read": "hash"}],
-}]
+repos = [
+    {
+        "name": "pricing-service",  # how the repo is named in what the sources emit
+        "path": "/srv/clones/pricing-service",  # the clone on this machine; never emitted
+        "fetch": None,  # None, or a remote to fetch at every poll
+        "github": "acme/pricing-service",  # optional; only the GitHub source reads it
+        "watch": [{"ref": "refs/remotes/origin/main", "environment": "production"}],
+        "services": [
+            {
+                "service": "pricing",
+                "paths": ["services/pricing"],
+                "deploys": "branch",
+                "github_environments": {"production": "production"},
+            }
+        ],  # GitHub's name: ours
+        "declared": [
+            {
+                "service": "support-prompt",
+                "kind": "prompt",
+                "files": ["prompts/system.md"],
+                "read": "hash",
+            }
+        ],
+    }
+]
 ```
 
 A service whose deploys a hook reports says `"deploys": "recorded"`, and the branch source then
@@ -777,10 +854,16 @@ from datetime import UTC, datetime
 import poisson_graph.downstream as downstream_of
 
 answer = downstream_of.downstream(
-    setup="/work/cs-agents/poisson.toml", map_file=None,
+    setup="/work/cs-agents/poisson.toml",
+    map_file=None,
     ask=downstream_of.AskFiles(paths=("/work/pricing-service/app/pricing.py",), repo_paths=()),
-    environment="local", repos={"pricing-service": "/work/pricing-service"}, home="cs-agents",
-    layer=None, core_changed_at=None, min_runs=30, as_of=datetime(2026, 11, 12, 10, tzinfo=UTC),
+    environment="local",
+    repos={"pricing-service": "/work/pricing-service"},
+    home="cs-agents",
+    layer=None,
+    core_changed_at=None,
+    min_runs=30,
+    as_of=datetime(2026, 11, 12, 10, tzinfo=UTC),
 )
 print(answer.counts.reaches, answer.counts.scenarios)
 line = downstream_of.to_json(answer)

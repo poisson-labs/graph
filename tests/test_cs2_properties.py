@@ -42,7 +42,13 @@ def _hermetic(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 
 def examples(n: int) -> settings:
-    return settings(max_examples=n, deadline=None, derandomize=True, database=None, suppress_health_check=list(HealthCheck))
+    return settings(
+        max_examples=n,
+        deadline=None,
+        derandomize=True,
+        database=None,
+        suppress_health_check=list(HealthCheck),
+    )
 
 
 MOVED, CLONED = examples(25), examples(8)
@@ -53,6 +59,8 @@ def needs_the_adapter() -> None:
     otherwise shrink the failure by building repository after repository."""
     oh.G()
     oh.SU()
+
+
 Window = tuple[datetime, datetime, datetime]
 
 
@@ -73,15 +81,26 @@ def deploy_rows(built: gen.Built) -> list[ref.Row]:
         if after == before:
             before = None
         sides = {"after"} | ({"before"} if before is not None else set()) if registered else set()
-        rows.append(ref.row(d.service, before, after, at(d.minute, d.second), f"run-{n}", pinnable=sides,
-                            source="pipeline", precision="exact"))
+        rows.append(
+            ref.row(
+                d.service,
+                before,
+                after,
+                at(d.minute, d.second),
+                f"run-{n}",
+                pinnable=sides,
+                source="pipeline",
+                precision="exact",
+            )
+        )
     return ref.ordered(rows)
 
 
 def sources(built: gen.Built, root: Path, *, short: bool = False) -> dict[str, Any]:
     spool = spool_of(root / "spool", deploys=built.lines(short=short))
     return {
-        "branch": oh.branch(built.registry), "setup": oh.setup(built.registry),
+        "branch": oh.branch(built.registry),
+        "setup": oh.setup(built.registry),
         "pipeline": oh.pipeline(built.registry, spool=str(spool), secret_env=SECRET_ENV),
     }
 
@@ -91,7 +110,12 @@ def sources(built: gen.Built, root: Path, *, short: bool = False) -> dict[str, A
 
 #: The named cases that are about report lines, and the one that is about a declared file. The
 #: others are about how a watched ref moved.
-OF_REPORTS = frozenset({"a deploy of a commit off the watched branch", "a deploy, a rollback and a redeploy of one version"})
+OF_REPORTS = frozenset(
+    {
+        "a deploy of a commit off the watched branch",
+        "a deploy, a rollback and a redeploy of one version",
+    }
+)
 OF_DECLARED = frozenset({"a declared version reached twice"})
 
 
@@ -102,7 +126,11 @@ WHOLE: Window = (at(-0.5), at(4), at(8))
 @functools.cache
 def world_holding(case: str) -> gen.World:
     """The simplest generated world that holds the named case, the same one every run."""
-    found: gen.World = find(gen.worlds(), gen.CASES[case], settings=settings(max_examples=5000, database=None, derandomize=True, deadline=None))
+    found: gen.World = find(
+        gen.worlds(),
+        gen.CASES[case],
+        settings=settings(max_examples=5000, database=None, derandomize=True, deadline=None),
+    )
     return found
 
 
@@ -131,7 +159,9 @@ def test_cs2_branch_over_generated_histories_gives_what_the_reference_gives(tmp_
             loaded = oh.branch(built.registry)
             assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(expected, since, until)
             assert oh.rows(oh.polled(loaded)) == expected
-            assert "billing" not in {c.service for c in oh.polled(loaded)}, "a recorded service is never reported (CS2.22)"
+            assert "billing" not in {c.service for c in oh.polled(loaded)}, (
+                "a recorded service is never reported (CS2.22)"
+            )
 
     @MOVED
     @given(world=gen.worlds(), window=gen.windows(), lost=st.one_of(st.none(), st.integers(0, 4)))
@@ -169,7 +199,9 @@ def test_cs2_setup_over_generated_histories_gives_what_the_reference_gives(tmp_p
         compare(world_holding(case), WHOLE, None)
 
 
-def test_cs2_pipeline_over_generated_histories_gives_each_report_line_s_change(tmp_path: Path) -> None:
+def test_cs2_pipeline_over_generated_histories_gives_each_report_line_s_change(
+    tmp_path: Path,
+) -> None:
     needs_the_adapter()
 
     def compare(world: gen.World, window: Window) -> None:
@@ -208,7 +240,9 @@ def test_cs2_17_a_service_s_changes_link_over_any_log(tmp_path: Path) -> None:
             # The log's own order, by the event ids of its movements, read from the fixture's log.
             order: dict[str, int] = {}
             for model in built.models():
-                for position, m in enumerate(ref.movements(model.name, og.WATCHED, model.entries[og.WATCHED])):
+                for position, m in enumerate(
+                    ref.movements(model.name, og.WATCHED, model.entries[og.WATCHED])
+                ):
                     order[m.id] = position
             chains: dict[tuple[str, str], list[Any]] = {}
             for change in sorted(changes, key=lambda c: order[c.sightings[0].id]):
@@ -238,14 +272,19 @@ def test_cs2_41_every_sighting_id_names_one_event_and_never_the_version(tmp_path
                 for change in changes:
                     (sighting,) = change.sightings
                     assert sighting.id != change.after and sighting.id != change.before, name
-                    assert times.setdefault((change.key, sighting.id), sighting.effective_at) == sighting.effective_at, name
+                    assert (
+                        times.setdefault((change.key, sighting.id), sighting.effective_at)
+                        == sighting.effective_at
+                    ), name
                 report = oh.h.kit().check_source(loaded, window=(oh.SINCE, oh.UNTIL))
                 assert "10" in report.passed and report.failed == (), name
 
     holds()
 
 
-def test_cs2_42_a_poll_twice_gives_equal_changes_and_two_adjoining_polls_give_what_one_gives(tmp_path: Path) -> None:
+def test_cs2_42_a_poll_twice_gives_equal_changes_and_two_adjoining_polls_give_what_one_gives(
+    tmp_path: Path,
+) -> None:
     needs_the_adapter()
 
     @MOVED
@@ -260,7 +299,9 @@ def test_cs2_42_a_poll_twice_gives_equal_changes_and_two_adjoining_polls_give_wh
                 assert oh.intake(loaded, since, until) == whole, name
                 left, right = oh.polled(loaded, since, seam), oh.polled(loaded, seam, until)
                 assert pu.join([*left, *right]) == pu.join(whole.changes), name
-                assert sorted(pu.to_json(c) for c in (*left, *right)) == sorted(pu.to_json(c) for c in whole.changes), name
+                assert sorted(pu.to_json(c) for c in (*left, *right)) == sorted(
+                    pu.to_json(c) for c in whole.changes
+                ), name
                 # A fresh source over the same disk gives the same: nothing is kept between polls.
                 again = sources(built, root)[name]
                 assert oh.intake(again, since, until) == whole, name
@@ -268,7 +309,9 @@ def test_cs2_42_a_poll_twice_gives_equal_changes_and_two_adjoining_polls_give_wh
     holds()
 
 
-def test_cs2_42_report_lines_in_any_order_and_any_number_of_files_or_pushes_give_the_same_records(tmp_path: Path) -> None:
+def test_cs2_42_report_lines_in_any_order_and_any_number_of_files_or_pushes_give_the_same_records(
+    tmp_path: Path,
+) -> None:
     needs_the_adapter()
 
     @MOVED
@@ -278,7 +321,11 @@ def test_cs2_42_report_lines_in_any_order_and_any_number_of_files_or_pushes_give
             built = gen.build(world, root)
             lines = built.lines()
             assume(lines)
-            one_file = oh.pipeline(built.registry, spool=str(spool_of(root / "one", deploys=lines)), secret_env=SECRET_ENV)
+            one_file = oh.pipeline(
+                built.registry,
+                spool=str(spool_of(root / "one", deploys=lines)),
+                secret_env=SECRET_ENV,
+            )
             expected = pu.join(oh.polled(one_file))
             shuffled = list(lines)
             random.Random(seed).shuffle(shuffled)
@@ -297,7 +344,9 @@ def test_cs2_42_report_lines_in_any_order_and_any_number_of_files_or_pushes_give
 # --- CS2.18: a short id ----------------------------------------------------------------------------
 
 
-def test_cs2_18_report_lines_that_name_their_commits_by_a_short_id_give_the_changes_full_ids_give(tmp_path: Path) -> None:
+def test_cs2_18_report_lines_that_name_their_commits_by_a_short_id_give_the_changes_full_ids_give(
+    tmp_path: Path,
+) -> None:
     needs_the_adapter()
 
     @MOVED
@@ -311,7 +360,9 @@ def test_cs2_18_report_lines_that_name_their_commits_by_a_short_id_give_the_chan
             assert short == full
             for change in short:
                 for version in (change.after, change.before):
-                    assert version is None or (len(version) == 40 and set(version) <= set("0123456789abcdef"))
+                    assert version is None or (
+                        len(version) == 40 and set(version) <= set("0123456789abcdef")
+                    )
 
     holds()
 
@@ -319,7 +370,9 @@ def test_cs2_18_report_lines_that_name_their_commits_by_a_short_id_give_the_chan
 # --- CS2.19: a shallow clone -----------------------------------------------------------------------
 
 
-def test_cs2_19_a_shallow_clone_and_a_whole_clone_of_any_history_give_the_same_changes(tmp_path: Path) -> None:
+def test_cs2_19_a_shallow_clone_and_a_whole_clone_of_any_history_give_the_same_changes(
+    tmp_path: Path,
+) -> None:
     needs_the_adapter()
 
     @CLONED
@@ -328,8 +381,15 @@ def test_cs2_19_a_shallow_clone_and_a_whole_clone_of_any_history_give_the_same_c
         # A clone whose branch never moved keeps no log, which is an instrument error (CS2.13).
         assume(gen.movements(world.mono) and gen.movements(world.solo))
         with folder(tmp_path) as root:
-            whole, shallow = gen.build_cloned(world, root / "whole", depth=None), gen.build_cloned(world, root / "shallow", depth=1)
-            assert all(clone.log_path().exists() for built in (whole, shallow) for clone in built.repos.values())
+            whole, shallow = (
+                gen.build_cloned(world, root / "whole", depth=None),
+                gen.build_cloned(world, root / "shallow", depth=1),
+            )
+            assert all(
+                clone.log_path().exists()
+                for built in (whole, shallow)
+                for clone in built.repos.values()
+            )
             assert (shallow.repos[gen.MONO].dot_git / "shallow").exists()
             # A clone's log begins at its first fetch that moved the branch, so a poll of the two
             # repos starts where the later of the two logs does; one
@@ -337,9 +397,14 @@ def test_cs2_19_a_shallow_clone_and_a_whole_clone_of_any_history_give_the_same_c
             since = max(clone.entries()[0][2] for clone in shallow.repos.values())
             earliest = min(clone.entries()[0][2] for clone in shallow.repos.values())
             for load, reference in ((oh.branch, ref.branch), (oh.setup, ref.setup)):
-                from_whole, from_shallow = oh.polled(load(whole.registry), since), oh.polled(load(shallow.registry), since)
+                from_whole, from_shallow = (
+                    oh.polled(load(whole.registry), since),
+                    oh.polled(load(shallow.registry), since),
+                )
                 assert from_shallow == from_whole
-                assert oh.rows(from_shallow) == ref.inside(reference(shallow.models()), since, oh.UNTIL)
+                assert oh.rows(from_shallow) == ref.inside(
+                    reference(shallow.models()), since, oh.UNTIL
+                )
                 for clones in (whole, shallow):
                     oh.assert_failed(oh.intake(load(clones.registry)))
                     oh.assert_failed(oh.intake(load(clones.registry), earliest - oh.minutes(1)))
@@ -352,11 +417,18 @@ def test_cs2_19_a_shallow_clone_and_a_whole_clone_of_any_history_give_the_same_c
 # --- a log that is not whole ----------------------------------
 
 
-def test_cs2_log_start_over_generated_histories_a_poll_is_answered_exactly_when_every_log_reaches_back_to_it(tmp_path: Path) -> None:
+def test_cs2_log_start_over_generated_histories_a_poll_is_answered_exactly_when_every_log_reaches_back_to_it(
+    tmp_path: Path,
+) -> None:
     needs_the_adapter()
 
     @MOVED
-    @given(world=gen.worlds(), window=gen.windows(), expire_before=st.integers(1, 8), which=st.sampled_from([gen.MONO, gen.SOLO]))
+    @given(
+        world=gen.worlds(),
+        window=gen.windows(),
+        expire_before=st.integers(1, 8),
+        which=st.sampled_from([gen.MONO, gen.SOLO]),
+    )
     def holds(world: gen.World, window: Window, expire_before: int, which: str) -> None:
         since, _, until = window
         with folder(tmp_path) as root:
@@ -370,18 +442,26 @@ def test_cs2_log_start_over_generated_histories_a_poll_is_answered_exactly_when_
                 loaded = load(built.registry)
                 oh.assert_failed(oh.intake(loaded))
                 if answered:
-                    assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(reference(built.models()), since, until)
+                    assert oh.rows(oh.polled(loaded, since, until)) == ref.inside(
+                        reference(built.models()), since, until
+                    )
                 else:
                     oh.assert_failed(oh.intake(loaded, since, until))
 
     holds()
 
 
-def test_cs2_log_gap_over_generated_histories_a_log_with_entries_missing_from_its_middle_gives_what_the_reference_gives(tmp_path: Path) -> None:
+def test_cs2_log_gap_over_generated_histories_a_log_with_entries_missing_from_its_middle_gives_what_the_reference_gives(
+    tmp_path: Path,
+) -> None:
     needs_the_adapter()
 
     @MOVED
-    @given(world=gen.worlds(), window=gen.windows(), missing=st.lists(st.integers(0, 5), min_size=1, max_size=3))
+    @given(
+        world=gen.worlds(),
+        window=gen.windows(),
+        missing=st.lists(st.integers(0, 5), min_size=1, max_size=3),
+    )
     def holds(world: gen.World, window: Window, missing: list[int]) -> None:
         since, _, until = window
         with folder(tmp_path) as root:
@@ -396,7 +476,9 @@ def test_cs2_log_gap_over_generated_histories_a_log_with_entries_missing_from_it
                 expected = reference(built.models())
                 changes = oh.polled(load(built.registry))
                 assert oh.rows(changes) == expected
-                assert oh.rows(oh.polled(load(built.registry), since, until)) == ref.inside(expected, since, until)
+                assert oh.rows(oh.polled(load(built.registry), since, until)) == ref.inside(
+                    expected, since, until
+                )
                 assert all(c.before != c.after for c in changes)
 
     holds()
@@ -404,20 +486,26 @@ def test_cs2_log_gap_over_generated_histories_a_log_with_entries_missing_from_it
 
 # --- CS2.29 ----------------------------------------------------------------------------------------
 
-NAMES = st.text(alphabet="abcdefghijklmnopqrstuvwxyzABC0123456789-_. ", min_size=1, max_size=12).filter(
-    lambda s: s.strip() == s and s not in (".", "..") and not s.endswith(".")
+NAMES = st.text(
+    alphabet="abcdefghijklmnopqrstuvwxyzABC0123456789-_. ", min_size=1, max_size=12
+).filter(lambda s: s.strip() == s and s not in (".", "..") and not s.endswith("."))
+CONTENTS = st.one_of(
+    st.binary(max_size=64),
+    st.sampled_from([b"", b"true", b"\r\n", b"a\r\nb\n", b"\xff\xfe\x00", b"x" * 5000]),
 )
-CONTENTS = st.one_of(st.binary(max_size=64), st.sampled_from([b"", b"true", b"\r\n", b"a\r\nb\n", b"\xff\xfe\x00", b"x" * 5000]))
 
 
-def test_cs2_29_the_version_is_the_documented_hash_byte_for_byte_over_generated_files(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_cs2_29_the_version_is_the_documented_hash_byte_for_byte_over_generated_files(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     needs_the_adapter()
 
     @MOVED
     @given(
-    files=st.dictionaries(NAMES, st.tuples(CONTENTS, CONTENTS), min_size=1, max_size=3),
-    keyed=st.booleans(), key=st.text(alphabet="abcdefXYZ0189-_", min_size=1, max_size=20),
-)
+        files=st.dictionaries(NAMES, st.tuples(CONTENTS, CONTENTS), min_size=1, max_size=3),
+        keyed=st.booleans(),
+        key=st.text(alphabet="abcdefXYZ0189-_", min_size=1, max_size=20),
+    )
     def holds(files: dict[str, tuple[bytes, bytes]], keyed: bool, key: str) -> None:
         paths = sorted(f"declared/{name}" for name in files)
         old = {f"declared/{name}": pair[0] for name, pair in files.items()}
@@ -425,12 +513,19 @@ def test_cs2_29_the_version_is_the_documented_hash_byte_for_byte_over_generated_
         with folder(tmp_path) as root, monkeypatch.context() as patched:
             patched.setenv(oh.HASH_KEY_ENV, key)
             r = og.Repo(root / "support-agent")
-            c0, c1 = r.commits([Spec({**old, "app.py": "0\n"}), Spec({**new, "app.py": "1\n"}, parent=0)])
-            r.move(c0, at(-20)); r.move(c1, at(1))
+            c0, c1 = r.commits(
+                [Spec({**old, "app.py": "0\n"}), Spec({**new, "app.py": "1\n"}, parent=0)]
+            )
+            r.move(c0, at(-20))
+            r.move(c1, at(1))
             registry = [entry(r, "support-agent", declared=[decl("node", "config", paths)])]
-            changes = oh.polled(oh.setup(registry, **({"hash_key_env": oh.HASH_KEY_ENV} if keyed else {})))
+            changes = oh.polled(
+                oh.setup(registry, **({"hash_key_env": oh.HASH_KEY_ENV} if keyed else {}))
+            )
             secret = key.encode() if keyed else None
-            before, after = (ref.hashed([(p, tree[p]) for p in paths], secret) for tree in (old, new))
+            before, after = (
+                ref.hashed([(p, tree[p]) for p in paths], secret) for tree in (old, new)
+            )
             if before == after:
                 assert changes == ()
             else:

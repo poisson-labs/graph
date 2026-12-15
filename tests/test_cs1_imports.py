@@ -21,16 +21,48 @@ from tests import helpers as h
 #: Modules that open a connection, or exist to. None may be loaded by `import poisson_graph`,
 #: and none may be imported anywhere in the core, at the top of a file or inside a function.
 NETWORK_MODULES = (
-    "socket", "ssl", "select", "selectors", "socketserver", "asyncio",
-    "http.client", "http.server", "urllib.request", "ftplib", "smtplib", "poplib", "imaplib",
-    "nntplib", "telnetlib", "xmlrpc.client", "xmlrpc.server", "webbrowser",
-    "requests", "urllib3", "httpx", "httpcore", "h11", "h2", "aiohttp", "websockets", "websocket",
-    "grpc", "boto3", "botocore", "pycurl", "paramiko",
+    "socket",
+    "ssl",
+    "select",
+    "selectors",
+    "socketserver",
+    "asyncio",
+    "http.client",
+    "http.server",
+    "urllib.request",
+    "ftplib",
+    "smtplib",
+    "poplib",
+    "imaplib",
+    "nntplib",
+    "telnetlib",
+    "xmlrpc.client",
+    "xmlrpc.server",
+    "webbrowser",
+    "requests",
+    "urllib3",
+    "httpx",
+    "httpcore",
+    "h11",
+    "h2",
+    "aiohttp",
+    "websockets",
+    "websocket",
+    "grpc",
+    "boto3",
+    "botocore",
+    "pycurl",
+    "paramiko",
 )
 
 #: The core's four subpackages. Each counts as a unit of its own: the core imports none of them,
 #: and `import poisson_graph` loads none of them.
-SUBPACKAGES = ("poisson_graph.git", "poisson_graph.setup", "poisson_graph.otel", "poisson_graph.downstream")
+SUBPACKAGES = (
+    "poisson_graph.git",
+    "poisson_graph.setup",
+    "poisson_graph.otel",
+    "poisson_graph.downstream",
+)
 
 PROBE = """
 import json, sys
@@ -56,7 +88,11 @@ print(json.dumps({
 @functools.cache
 def fresh_import() -> dict[str, Any]:
     done = subprocess.run(
-        [sys.executable, "-I", "-c", PROBE], capture_output=True, text=True, timeout=120, check=False
+        [sys.executable, "-I", "-c", PROBE],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
     )
     assert done.returncode == 0, done.stderr
     result: dict[str, Any] = json.loads(done.stdout)
@@ -83,8 +119,7 @@ def test_cs1_19_import_loads_only_the_standard_library_and_the_package() -> None
     seen = fresh_import()
     stdlib = set(seen["stdlib"])
     strangers = [
-        name for name in seen["new"]
-        if top(name) != "poisson_graph" and top(name) not in stdlib
+        name for name in seen["new"] if top(name) != "poisson_graph" and top(name) not in stdlib
     ]
     assert strangers == []
 
@@ -98,7 +133,8 @@ def test_cs1_19_import_loads_no_network_module() -> None:
 def test_cs1_19_import_loads_no_source() -> None:
     seen = fresh_import()
     adapters = [
-        name for name in seen["all"]
+        name
+        for name in seen["all"]
         if top(name).startswith("poisson_graph.") or top(name) == "tests"
     ]
     assert adapters == []
@@ -115,7 +151,8 @@ def test_cs1_31_the_public_names_in_a_fresh_interpreter_are_exactly_the_document
     seen = fresh_import()
     assert seen["declared"] == sorted(h.SURFACE["names"])
     extra = {
-        name: kind for name, kind in seen["kinds_of_public"].items()
+        name: kind
+        for name, kind in seen["kinds_of_public"].items()
         if name not in h.SURFACE["names"] and kind not in ("module", "_Feature")
     }
     assert extra == {}
@@ -129,8 +166,10 @@ def test_cs1_31_the_public_names_in_a_fresh_interpreter_are_exactly_the_document
 def core_files() -> list[Path]:
     root = Path(pu.__file__).parent
     files = sorted(
-        p for p in root.rglob("*.py")
-        if p.name != "testing.py" and "testing" not in p.relative_to(root).parts
+        p
+        for p in root.rglob("*.py")
+        if p.name != "testing.py"
+        and "testing" not in p.relative_to(root).parts
         and f"poisson_graph.{p.relative_to(root).parts[0]}" not in SUBPACKAGES
     )
     assert files, "no core file was found to read"
@@ -176,4 +215,9 @@ def test_cs1_19_no_core_file_names_the_environment() -> None:
                     f"{path.name} line {node.lineno} reads the environment"
                 )
             if isinstance(node, ast.ImportFrom) and node.module == "os":
-                assert not {a.name for a in node.names} & {"environ", "environb", "getenv", "getenvb"}
+                assert not {a.name for a in node.names} & {
+                    "environ",
+                    "environb",
+                    "getenv",
+                    "getenvb",
+                }

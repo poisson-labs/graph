@@ -58,7 +58,9 @@ def json_values() -> st.SearchStrategy[Any]:
     )
     return st.recursive(
         leaves,
-        lambda inner: st.lists(inner, max_size=3) | st.dictionaries(st.text(max_size=6), inner, max_size=3),
+        lambda inner: (
+            st.lists(inner, max_size=3) | st.dictionaries(st.text(max_size=6), inner, max_size=3)
+        ),
         max_leaves=8,
     )
 
@@ -70,10 +72,17 @@ def details() -> st.SearchStrategy[dict[str, Any]]:
 def marked_details() -> st.SearchStrategy[dict[str, Any]]:
     """A detail mapping with the marker at every leaf, and sometimes as a key, at any depth."""
     leaf = st.just(PROMPT_MARKER) | st.text(max_size=6).map(lambda s: f"{s}{PROMPT_MARKER}{s}")
-    keys = st.text(max_size=6) | st.just(PROMPT_MARKER) | st.text(max_size=3).map(lambda s: f"{s} {PROMPT_MARKER}")
+    keys = (
+        st.text(max_size=6)
+        | st.just(PROMPT_MARKER)
+        | st.text(max_size=3).map(lambda s: f"{s} {PROMPT_MARKER}")
+    )
     tree = st.recursive(
         leaf,
-        lambda inner: st.lists(inner, min_size=1, max_size=3) | st.dictionaries(keys, inner, min_size=1, max_size=3),
+        lambda inner: (
+            st.lists(inner, min_size=1, max_size=3)
+            | st.dictionaries(keys, inner, min_size=1, max_size=3)
+        ),
         max_leaves=6,
     )
     return st.dictionaries(keys, tree, min_size=1, max_size=3)
@@ -157,7 +166,12 @@ BEFORES = [None, "h0", "h9"]
 SOURCES = ["git", "hub", "otel"]
 IDS = ["e1", "e2"]
 #: Two of the four are the same instant, so sightings tie on time.
-TIMES = [h.T0, h.T0 + timedelta(minutes=1), h.T0 + timedelta(minutes=1), h.T0 + timedelta(seconds=90)]
+TIMES = [
+    h.T0,
+    h.T0 + timedelta(minutes=1),
+    h.T0 + timedelta(minutes=1),
+    h.T0 + timedelta(seconds=90),
+]
 
 #: What a source says about an event is fixed per (source, id): two copies of one sighting may
 #: differ in time and precision, never in evidence alone. Which copy is kept when they differ in
@@ -165,7 +179,10 @@ TIMES = [h.T0, h.T0 + timedelta(minutes=1), h.T0 + timedelta(minutes=1), h.T0 + 
 #: (`test_cs1_32_*evidence*`); the generated lists leave that case to them.
 JUDGED = {
     ("hub", "e1"): ("Stable", {"checks": 3}),
-    ("hub", "e2"): ("Failing", {"findings": [{"rule": "latency", "p95": 1.5}], "note": PROMPT_MARKER}),
+    ("hub", "e2"): (
+        "Failing",
+        {"findings": [{"rule": "latency", "p95": 1.5}], "note": PROMPT_MARKER},
+    ),
 }
 
 
@@ -183,9 +200,18 @@ def pooled_sighting(source: str, id: str, when: datetime, precision: str) -> Any
 
 
 def report(
-    environment: str, service: str, kind: str, after: str, before: str | None,
-    scope: tuple[float, bool | None], pin_before: bool, pin_after: bool,
-    source: str, id: str, when: datetime, precision: str,
+    environment: str,
+    service: str,
+    kind: str,
+    after: str,
+    before: str | None,
+    scope: tuple[float, bool | None],
+    pin_before: bool,
+    pin_after: bool,
+    source: str,
+    id: str,
+    when: datetime,
+    precision: str,
 ) -> Any:
     sides = set()
     if pin_after:
@@ -193,8 +219,13 @@ def report(
     if pin_before and before is not None:
         sides.add("before")
     return pu.Change(
-        service=service, kind=kind, environment=environment, before=before, after=after,
-        scope=pu.Scope(fraction=scope[0], random=scope[1]), pinnable=frozenset(sides),
+        service=service,
+        kind=kind,
+        environment=environment,
+        before=before,
+        after=after,
+        scope=pu.Scope(fraction=scope[0], random=scope[1]),
+        pinnable=frozenset(sides),
         sightings=(pooled_sighting(source, id, when, precision),),
     )
 
@@ -226,7 +257,10 @@ def distinct_sightings() -> st.SearchStrategy[list[Any]]:
     """One to six sightings, no two sharing both source and id, with ties on time."""
     return st.lists(
         st.tuples(
-            st.sampled_from(SOURCES), st.sampled_from(IDS), st.sampled_from(TIMES), st.sampled_from(PRECISIONS)
+            st.sampled_from(SOURCES),
+            st.sampled_from(IDS),
+            st.sampled_from(TIMES),
+            st.sampled_from(PRECISIONS),
         ),
         min_size=1,
         max_size=6,
@@ -240,9 +274,18 @@ def distinct_sightings() -> st.SearchStrategy[list[Any]]:
 def differing_in_one_key_field() -> list[list[Any]]:
     """For each of the four key fields: two reports alike in the other three."""
     base = dict(
-        environment="production", service="pricing", kind="prompt", after="h1", before="h0",
-        scope=(1.0, None), pin_before=True, pin_after=True, source="git", id="e1",
-        when=h.T0, precision="exact",
+        environment="production",
+        service="pricing",
+        kind="prompt",
+        after="h1",
+        before="h0",
+        scope=(1.0, None),
+        pin_before=True,
+        pin_after=True,
+        source="git",
+        id="e1",
+        when=h.T0,
+        precision="exact",
     )
     pairs = []
     for field in KEY_FIELDS:
@@ -254,8 +297,16 @@ def differing_in_one_key_field() -> list[list[Any]]:
 
 def tying_on_time() -> list[Any]:
     base = dict(
-        environment="production", service="pricing", kind="prompt", after="h1", before="h0",
-        scope=(1.0, None), pin_before=False, pin_after=True, when=h.T0, precision="minute",
+        environment="production",
+        service="pricing",
+        kind="prompt",
+        after="h1",
+        before="h0",
+        scope=(1.0, None),
+        pin_before=False,
+        pin_after=True,
+        when=h.T0,
+        precision="minute",
     )
     return [
         report(**base, source="hub", id="e2"),
@@ -267,8 +318,14 @@ def tying_on_time() -> list[Any]:
 
 def before_known_to_one_side_only() -> list[Any]:
     base = dict(
-        environment="production", service="pricing", kind="prompt", after="h1",
-        scope=(1.0, None), pin_after=True, when=h.T0, precision="exact",
+        environment="production",
+        service="pricing",
+        kind="prompt",
+        after="h1",
+        scope=(1.0, None),
+        pin_after=True,
+        when=h.T0,
+        precision="exact",
     )
     return [
         report(**base, before=None, pin_before=False, source="otel", id="e1"),

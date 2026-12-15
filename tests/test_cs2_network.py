@@ -27,7 +27,19 @@ from tests import own_git as og
 from tests import own_helpers as oh
 from tests import own_reference as ref
 from tests.own_git import Spec
-from tests.own_helpers import SECRET, SECRET_ENV, at, body_of, decl, deploy, entry, iso, line, signed, spool_of
+from tests.own_helpers import (
+    SECRET,
+    SECRET_ENV,
+    at,
+    body_of,
+    decl,
+    deploy,
+    entry,
+    iso,
+    line,
+    signed,
+    spool_of,
+)
 from tests.test_cs1_imports import NETWORK_MODULES, top
 
 
@@ -46,7 +58,8 @@ PROMPT = [decl("support-prompt", "prompt", ["prompts/system.md"])]
 
 
 def test_cs2_06_the_branch_and_setup_sources_work_with_every_socket_call_patched_to_raise(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     mono, declared = cases.monorepo(tmp_path / "a"), cases.declared(tmp_path / "b")
     assert mono.branch is not None and declared.setup is not None
@@ -62,25 +75,45 @@ def test_cs2_06_the_branch_and_setup_sources_work_with_every_socket_call_patched
 
 
 def test_cs2_06_the_pipeline_source_works_in_both_modes_with_every_socket_call_patched_to_raise(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     case = cases.plain(tmp_path)
-    lines = [line(case.ids["c1"][:12], 5, before=case.ids["c0"]), line(case.ids["c2"], 6, id="run-2")]
+    lines = [
+        line(case.ids["c1"][:12], 5, before=case.ids["c0"]),
+        line(case.ids["c2"], 6, id="run-2"),
+    ]
     monkeypatch.setenv(SECRET_ENV, SECRET)
     attempts = oh.no_sockets(monkeypatch)
-    loaded = oh.pipeline(case.registry, secret_env=SECRET_ENV, spool=str(spool_of(tmp_path / "spool", deploys=lines)))
+    loaded = oh.pipeline(
+        case.registry, secret_env=SECRET_ENV, spool=str(spool_of(tmp_path / "spool", deploys=lines))
+    )
     body = body_of(*lines)
     assert len(oh.polled(loaded)) == 2 and oh.received(loaded, body) == oh.polled(loaded)
     oh.assert_rejected(pu.run_receive(loaded, headers=signed(body, "another"), body=body))
     assert attempts == []
 
 
-def test_cs2_06_the_command_without_to_works_with_every_socket_call_patched_to_raise(tmp_path: Path) -> None:
+def test_cs2_06_the_command_without_to_works_with_every_socket_call_patched_to_raise(
+    tmp_path: Path,
+) -> None:
     case = cases.plain(tmp_path / "w")
     case.repos[0].branch(case.ids["c2"])
     socket_log, out = tmp_path / "sockets.log", tmp_path / "deploys.jsonl"
-    done = deploy("--service", "pricing", "--environment", "production", "--at", iso(at(5)), "--before", "HEAD~1",
-                  "--out", str(out), cwd=case.repos[0].path, socket_log=socket_log)
+    done = deploy(
+        "--service",
+        "pricing",
+        "--environment",
+        "production",
+        "--at",
+        iso(at(5)),
+        "--before",
+        "HEAD~1",
+        "--out",
+        str(out),
+        cwd=case.repos[0].path,
+        socket_log=socket_log,
+    )
     assert done.returncode == 0, oh.said(done)
     assert oh.the_line(done).after == case.ids["c2"] and out.read_bytes() == done.stdout
     assert not socket_log.exists()
@@ -91,9 +124,13 @@ def fetched(tmp_path: Path) -> tuple[og.Repo, og.Repo, dict[str, Any], tuple[str
     already holds one movement of its own. Its log begins at that movement, so every poll of it
     starts there (`oh.FETCHED_SINCE`)."""
     origin = og.Repo(tmp_path / "origin")
-    c0, c1, c2 = origin.commits([
-        Spec({"prompts/system.md": "0\n"}), Spec({"prompts/system.md": "1\n"}, parent=0), Spec({"prompts/system.md": "2\n"}, parent=1),
-    ])
+    c0, c1, c2 = origin.commits(
+        [
+            Spec({"prompts/system.md": "0\n"}),
+            Spec({"prompts/system.md": "1\n"}, parent=0),
+            Spec({"prompts/system.md": "2\n"}, parent=1),
+        ]
+    )
     origin.branch(c0)
     clone = og.clone(origin, tmp_path / "pricing-service")
     origin.branch(c1)
@@ -105,17 +142,25 @@ SOURCES = {"branch": oh.branch, "setup": oh.setup}
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_cs2_06_a_repo_that_names_a_remote_is_fetched_at_every_poll(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_cs2_06_a_repo_that_names_a_remote_is_fetched_at_every_poll(
+    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     origin, clone, registered, (c0, c1, c2) = fetched(tmp_path)
     oh.no_sockets(monkeypatch)  # the remote is a folder on this disk
     loaded = SOURCES[which]([registered])
-    assert [(c.before is not None, c.effective_at) for c in oh.polled(loaded, oh.FETCHED_SINCE)] == [(True, at(1))]
+    assert [
+        (c.before is not None, c.effective_at) for c in oh.polled(loaded, oh.FETCHED_SINCE)
+    ] == [(True, at(1))]
     origin.branch(c2)  # pushed; nobody has fetched the clone
     started = datetime.now(UTC).replace(microsecond=0)
     changes = oh.polled(loaded, oh.FETCHED_SINCE, started + timedelta(hours=1))
     assert len(changes) == 2 and clone.entries()[-1][:2] == (c1, c2), "the poll itself fetched"
     (new,) = [c for c in changes if c.effective_at != at(1)]
-    assert started - timedelta(seconds=2) <= new.effective_at <= datetime.now(UTC) + timedelta(seconds=2)
+    assert (
+        started - timedelta(seconds=2)
+        <= new.effective_at
+        <= datetime.now(UTC) + timedelta(seconds=2)
+    )
     if which == "branch":
         assert (new.before, new.after) == (c1, c2)
 
@@ -135,7 +180,8 @@ def remote_not_named_in_the_clone(origin: og.Repo, clone: og.Repo) -> str:
 
 
 FETCH_FAILURES = {
-    "the-remote-was-removed": remote_removed, "the-remote-is-a-path-that-is-not-there": remote_points_nowhere,
+    "the-remote-was-removed": remote_removed,
+    "the-remote-is-a-path-that-is-not-there": remote_points_nowhere,
     "the-clone-has-no-such-remote": remote_not_named_in_the_clone,
 }
 
@@ -143,7 +189,10 @@ FETCH_FAILURES = {
 @pytest.mark.parametrize("which", sorted(SOURCES))
 @pytest.mark.parametrize("failure", sorted(FETCH_FAILURES))
 def test_cs2_06_a_fetch_that_fails_is_an_instrument_error_never_the_clone_s_old_state_as_a_good_poll(
-    failure: str, which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    failure: str,
+    which: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     origin, clone, registered, _ = fetched(tmp_path)
     oh.no_sockets(monkeypatch)
@@ -157,14 +206,21 @@ def test_cs2_06_a_fetch_that_fails_is_an_instrument_error_never_the_clone_s_old_
 
 
 @pytest.mark.parametrize("which", sorted(SOURCES))
-def test_cs2_06_one_repo_whose_fetch_fails_fails_the_poll_for_the_repos_that_need_none(which: str, tmp_path: Path) -> None:
+def test_cs2_06_one_repo_whose_fetch_fails_fails_the_poll_for_the_repos_that_need_none(
+    which: str, tmp_path: Path
+) -> None:
     origin, clone, registered, _ = fetched(tmp_path / "remote")
     # The other repo declares a node of its own name: one node declared in two repos is refused.
-    registered = {**registered, "declared": [decl("pricing-prompt", "prompt", ["prompts/system.md"])]}
+    registered = {
+        **registered,
+        "declared": [decl("pricing-prompt", "prompt", ["prompts/system.md"])],
+    }
     local = cases.declared(tmp_path / "local")
     assert len(oh.polled(SOURCES[which](local.registry))) > 0
     both = SOURCES[which]([*local.registry, registered])
-    assert len(oh.polled(both, oh.FETCHED_SINCE)) > 0, "with the remote there, the two repos are polled together"
+    assert len(oh.polled(both, oh.FETCHED_SINCE)) > 0, (
+        "with the remote there, the two repos are polled together"
+    )
     shutil.rmtree(origin.path)
     oh.assert_failed(oh.intake(both, oh.FETCHED_SINCE))
 
@@ -179,24 +235,42 @@ def probed(which: str, tmp_path: Path) -> dict[str, Any]:
     spec, settings, calls = {
         "branch": (oh.BRANCH, {}, [oh.poll_call()]),
         "setup": (oh.SETUP_SOURCE, {}, [oh.poll_call()]),
-        "pipeline": (oh.PIPELINE, {"secret_env": SECRET_ENV, "spool": str(spool_of(tmp_path / "spool", deploys=lines))},
-                     [oh.poll_call(), oh.receive_call(body, signed(body))]),
+        "pipeline": (
+            oh.PIPELINE,
+            {"secret_env": SECRET_ENV, "spool": str(spool_of(tmp_path / "spool", deploys=lines))},
+            [oh.poll_call(), oh.receive_call(body, signed(body))],
+        ),
     }[which]
-    seen = oh.probe(tmp_path, spec, {"repos": case.registry, **settings}, calls, env={SECRET_ENV: SECRET}, pins=True)
+    seen = oh.probe(
+        tmp_path,
+        spec,
+        {"repos": case.registry, **settings},
+        calls,
+        env={SECRET_ENV: SECRET},
+        pins=True,
+    )
     assert seen["import_error"] is None, seen["import_error"]
     assert seen["load_error"] is None, seen["load_error"]
-    assert all(result["error"] is None and result["changes"] for result in seen["results"]), seen["results"]
+    assert all(result["error"] is None and result["changes"] for result in seen["results"]), seen[
+        "results"
+    ]
     return seen
 
 
 @pytest.mark.parametrize("which", ["branch", "setup", "pipeline"])
-def test_cs2_07_after_an_import_and_a_call_only_the_standard_library_and_our_own_modules_are_loaded(which: str, tmp_path: Path) -> None:
+def test_cs2_07_after_an_import_and_a_call_only_the_standard_library_and_our_own_modules_are_loaded(
+    which: str, tmp_path: Path
+) -> None:
     seen = probed(which, tmp_path)
     stdlib = set(seen["stdlib"])
     for stage in ("after_import", "after_calls"):
-        strangers = [name for name in seen[stage] if top(name) not in stdlib and top(name) not in OURS]
+        strangers = [
+            name for name in seen[stage] if top(name) not in stdlib and top(name) not in OURS
+        ]
         assert strangers == [], stage
-    assert any(top(name) in ("poisson_graph.git", "poisson_graph.setup") for name in seen["after_import"])
+    assert any(
+        top(name) in ("poisson_graph.git", "poisson_graph.setup") for name in seen["after_import"]
+    )
     assert not any(top(name) == "tests" for name in seen["after_calls"])
 
 
@@ -215,9 +289,14 @@ def test_cs2_07_importing_a_module_loads_no_network_library(which: str, tmp_path
 
 
 @pytest.mark.parametrize("which", ["branch", "setup", "pipeline"])
-def test_cs2_07_importing_a_module_loads_neither_the_kit_nor_change_sets(which: str, tmp_path: Path) -> None:
+def test_cs2_07_importing_a_module_loads_neither_the_kit_nor_change_sets(
+    which: str, tmp_path: Path
+) -> None:
     seen = probed(which, tmp_path)
-    assert "poisson_graph.testing" not in seen["after_calls"] and "poisson_graph.sets" not in seen["after_calls"]
+    assert (
+        "poisson_graph.testing" not in seen["after_calls"]
+        and "poisson_graph.sets" not in seen["after_calls"]
+    )
 
 
 def files_of(module: str) -> list[Path]:
@@ -238,10 +317,18 @@ def imported_names(path: Path) -> list[str]:
 
 
 @pytest.mark.parametrize("module", ["poisson_graph.git", "poisson_graph.setup"])
-def test_cs2_07_no_file_of_a_module_imports_anything_but_the_standard_library_and_what_is_allowed(module: str) -> None:
-    allowed = {"poisson_graph.git": ("poisson_graph", "poisson_graph.git"),
-               "poisson_graph.setup": ("poisson_graph", "poisson_graph.git", "poisson_graph.setup")}[module]
+def test_cs2_07_no_file_of_a_module_imports_anything_but_the_standard_library_and_what_is_allowed(
+    module: str,
+) -> None:
+    allowed = {
+        "poisson_graph.git": ("poisson_graph", "poisson_graph.git"),
+        "poisson_graph.setup": ("poisson_graph", "poisson_graph.git", "poisson_graph.setup"),
+    }[module]
     for path in files_of(module):
         for name in imported_names(path):
-            assert top(name) in sys.stdlib_module_names or top(name) in allowed, f"{path.name} imports {name}"
-            assert name not in ("poisson_graph.testing", "poisson_graph.sets"), f"{path.name} imports {name}"
+            assert top(name) in sys.stdlib_module_names or top(name) in allowed, (
+                f"{path.name} imports {name}"
+            )
+            assert name not in ("poisson_graph.testing", "poisson_graph.sets"), (
+                f"{path.name} imports {name}"
+            )

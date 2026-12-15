@@ -330,9 +330,7 @@ def _refused(as_json: bool, kind: str, reason: str | None, words: str, hint: boo
             "reason", _lines.text(reason)
         )
         following = (_lines.DOWNSTREAM_HELP,) if hint else ()
-        _lines.put(
-            _lines.document("downstream", "refused", words, next=following, members=members)
-        )
+        _lines.put(_lines.document("downstream", "refused", words, next=following, members=members))
     return REFUSED
 
 

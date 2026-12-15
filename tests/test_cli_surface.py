@@ -23,8 +23,11 @@ SURFACE = json.loads((ROOT / "tests" / "fixtures" / "lf1" / "surface.json").read
 def public_names(module: object) -> list[str]:
     """A module's names that do not start with `_` and are not a module or a `__future__` feature."""
     return sorted(
-        n for n in dir(module)
-        if not n.startswith("_") and not isinstance(getattr(module, n), types.ModuleType) and type(getattr(module, n)).__name__ != "_Feature"
+        n
+        for n in dir(module)
+        if not n.startswith("_")
+        and not isinstance(getattr(module, n), types.ModuleType)
+        and type(getattr(module, n)).__name__ != "_Feature"
     )
 
 
@@ -32,7 +35,9 @@ def test_poisson_graph_cli_s_public_names_are_exactly_the_fixture_s_main_alone()
     assert SURFACE["0.1.1"] == {"poisson_graph.cli": ["main"]}
     cli = importlib.import_module("poisson_graph.cli")
     names = SURFACE["0.1.1"]["poisson_graph.cli"]
-    assert sorted(getattr(cli, "__all__", [])) == names, "poisson_graph.cli.__all__ is not exactly ['main']"
+    assert sorted(getattr(cli, "__all__", [])) == names, (
+        "poisson_graph.cli.__all__ is not exactly ['main']"
+    )
     assert public_names(cli) == names
     assert callable(cli.main)
     parameters = list(inspect.signature(cli.main).parameters.values())
@@ -43,12 +48,20 @@ def what_is_in_it() -> str:
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     start = text.index("\n## What is in it\n")
     end = text.find("\n## ", start + 1)
-    return text[start: end if end != -1 else len(text)]
+    return text[start : end if end != -1 else len(text)]
 
 
-def test_the_script_runs_poisson_graph_cli_main_and_the_readme_s_table_names_it_as_that_entry_point() -> None:
+def test_the_script_runs_poisson_graph_cli_main_and_the_readme_s_table_names_it_as_that_entry_point() -> (
+    None
+):
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert project["scripts"] == {"poisson-graph": "poisson_graph.cli:main"}
-    rows = [line for line in what_is_in_it().splitlines() if line.startswith("|") and "`poisson_graph.cli:main`" in line]
+    rows = [
+        line
+        for line in what_is_in_it().splitlines()
+        if line.startswith("|") and "`poisson_graph.cli:main`" in line
+    ]
     assert len(rows) == 1, "the What is in it table has no row for `poisson_graph.cli:main`"
-    assert re.search(r"`poisson-graph`", rows[0]), "the row does not name the `poisson-graph` script it runs"
+    assert re.search(r"`poisson-graph`", rows[0]), (
+        "the row does not name the `poisson-graph` script it runs"
+    )

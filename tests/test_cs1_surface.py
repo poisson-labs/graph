@@ -21,7 +21,19 @@ from tests import helpers as h
 from tests.test_cs1_record import one_of
 
 S = h.SURFACE
-VERDICT_WORDS = ("verdict", "rate", "p_value", "pvalue", "caused", "cause", "blame", "rank", "score", "culprit", "suspect")
+VERDICT_WORDS = (
+    "verdict",
+    "rate",
+    "p_value",
+    "pvalue",
+    "caused",
+    "cause",
+    "blame",
+    "rank",
+    "score",
+    "culprit",
+    "suspect",
+)
 
 
 def test_cs1_41_the_fixture_is_the_documented_list() -> None:
@@ -30,8 +42,21 @@ def test_cs1_41_the_fixture_is_the_documented_list() -> None:
     assert len(S["testing_names"]) == 4
     assert len(S["kinds"]) == 8
     assert sorted(S["fields"]) == sorted(
-        ["Scope", "Evidence", "Sighting", "Pin", "Change", "SourceInfo", "Intake", "Refused",
-         "Joined", "Conflict", "LoadedSource", "Report", "Failure"]
+        [
+            "Scope",
+            "Evidence",
+            "Sighting",
+            "Pin",
+            "Change",
+            "SourceInfo",
+            "Intake",
+            "Refused",
+            "Joined",
+            "Conflict",
+            "LoadedSource",
+            "Report",
+            "Failure",
+        ]
     )
 
 
@@ -104,7 +129,9 @@ def signature_of(thing: Any) -> dict[str, list[str]]:
     parameters = inspect.signature(thing).parameters.values()
     assert not [p for p in parameters if p.kind in (p.VAR_POSITIONAL, p.VAR_KEYWORD)]
     return {
-        "positional": [p.name for p in parameters if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)],
+        "positional": [
+            p.name for p in parameters if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)
+        ],
         "keyword_only": [p.name for p in parameters if p.kind == p.KEYWORD_ONLY],
     }
 
@@ -145,7 +172,13 @@ def test_cs1_41_every_error_is_the_documented_kind_of_error(name: str) -> None:
     assert isinstance(error, type)
     assert issubclass(error, Exception)
     for base in S["errors"][name]:
-        parent = Exception if base == "Exception" else ValueError if base == "ValueError" else getattr(pu, base)
+        parent = (
+            Exception
+            if base == "Exception"
+            else ValueError
+            if base == "ValueError"
+            else getattr(pu, base)
+        )
         assert issubclass(error, parent)
     if name not in ("InvalidChange", "ChangeError"):
         assert not issubclass(error, ValueError)
@@ -171,4 +204,8 @@ def test_cs1_an_instrument_error_survives_a_pickle_round_trip() -> None:
     assert type(copy) is pu.InstrumentError
     assert copy is not error
     assert copy == error
-    assert (str(copy), copy.source, copy.during) == ("the source raised while polling", "acme", "poll")
+    assert (str(copy), copy.source, copy.during) == (
+        "the source raised while polling",
+        "acme",
+        "poll",
+    )

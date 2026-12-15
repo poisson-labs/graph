@@ -54,14 +54,19 @@ def case(*invariants: str) -> Callable[[Callable[[], Case]], Callable[[], Case]]
 @case("CS4.17")
 def one_change_one_step() -> Case:
     c1 = ch("v0", "v1", 5)
-    return Case([c1], {"candidates": [dict(before="v0", after="v1", steps=steps((c1, 5)), versions=())]})
+    return Case(
+        [c1], {"candidates": [dict(before="v0", after="v1", steps=steps((c1, 5)), versions=())]}
+    )
 
 
 @case("CS4.17", "CS4.23")
 def one_change_seen_by_two_sources() -> Case:
     git = ch("v0", "v1", 5, source="git")
     hub = ch("v0", "v1", 6, source="hub", precision="minute")
-    return Case([git, hub], {"candidates": [dict(after="v1", steps=steps((git, 5)), sources=("git", "hub"))]})
+    return Case(
+        [git, hub],
+        {"candidates": [dict(after="v1", steps=steps((git, 5)), sources=("git", "hub"))]},
+    )
 
 
 @case("CS4.17")
@@ -86,7 +91,17 @@ def applied_rolled_back_applied_again() -> Case:
     b2 = ch("A", "B", 15, id="push-3")
     return Case(
         [b1, a, b2],
-        {"candidates": [dict(before="A", after="B", steps=steps((b1, 5), (a, 10), (b2, 15)), versions=("B", "A"), breaks=())]},
+        {
+            "candidates": [
+                dict(
+                    before="A",
+                    after="B",
+                    steps=steps((b1, 5), (a, 10), (b2, 15)),
+                    versions=("B", "A"),
+                    breaks=(),
+                )
+            ]
+        },
         before={PRICING: "A"},
     )
 
@@ -114,7 +129,11 @@ def late_steps_after_the_anchor_are_in() -> Case:
     late = ch("v1", "v2", -5)
     return Case(
         [older, anchor, late],
-        {"candidates": [dict(before="v1", after="v2", steps=steps((late, -5, "exact", True)), late=True)]},
+        {
+            "candidates": [
+                dict(before="v1", after="v2", steps=steps((late, -5, "exact", True)), late=True)
+            ]
+        },
         before={PRICING: "v1"},
     )
 
@@ -136,7 +155,17 @@ def a_late_step_and_a_step_inside_make_one_candidate() -> Case:
     inside = ch("v2", "v3", 5)
     return Case(
         [anchor, late, inside],
-        {"candidates": [dict(before="v1", after="v3", steps=steps((late, -5, "exact", True), (inside, 5)), versions=("v2",), late=True)]},
+        {
+            "candidates": [
+                dict(
+                    before="v1",
+                    after="v3",
+                    steps=steps((late, -5, "exact", True), (inside, 5)),
+                    versions=("v2",),
+                    late=True,
+                )
+            ]
+        },
         before={PRICING: "v1"},
     )
 
@@ -148,7 +177,14 @@ def a_late_step_and_a_step_inside_make_one_candidate() -> Case:
 def a_chain_across_sources() -> Case:
     git = ch("v0", "v1", 5, source="git")
     hub = ch("v1", "v2", 10, source="hub")
-    return Case([git, hub], {"candidates": [dict(before="v0", after="v2", versions=("v1",), sources=("git", "hub"), breaks=())]})
+    return Case(
+        [git, hub],
+        {
+            "candidates": [
+                dict(before="v0", after="v2", versions=("v1",), sources=("git", "hub"), breaks=())
+            ]
+        },
+    )
 
 
 @case("CS4.4")
@@ -173,13 +209,20 @@ def rolled_back_to_the_first_step_s_before() -> Case:
 def unknown_measured_version_is_a_candidate_from_none() -> Case:
     first = ch(None, "v1", 5)
     second = ch("v1", "v2", 10)
-    return Case([first, second], {"candidates": [dict(before=None, after="v2", versions=("v1",), breaks=())]})
+    return Case(
+        [first, second],
+        {"candidates": [dict(before=None, after="v2", versions=("v1",), breaks=())]},
+    )
 
 
 @case("CS4.22", "CS4.24")
 def the_before_point_knows_better_than_the_first_step() -> Case:
     first = ch("v7", "v1", 5)
-    return Case([first], {"candidates": [dict(before="v0", after="v1", breaks=(0,))]}, before={PRICING: "v0"})
+    return Case(
+        [first],
+        {"candidates": [dict(before="v0", after="v1", breaks=(0,))]},
+        before={PRICING: "v0"},
+    )
 
 
 @case("CS4.24")
@@ -199,7 +242,11 @@ def pinnable_from_the_ends_only() -> Case:
     first = ch("v0", "v1", 5, pinnable=("before", "after"))
     middle = ch("v1", "v2", 10, pinnable=("before",))
     last = ch("v2", "v3", 15, pinnable=("after",))
-    return Case([first, middle, last], {"candidates": [dict(pinnable=frozenset({"before", "after"}))]}, before={PRICING: "v0"})
+    return Case(
+        [first, middle, last],
+        {"candidates": [dict(pinnable=frozenset({"before", "after"}))]},
+        before={PRICING: "v0"},
+    )
 
 
 @case("CS4.25")
@@ -212,7 +259,11 @@ def pinnable_never_wider_than_its_steps() -> Case:
 @case("CS4.25")
 def no_before_pin_when_the_first_step_does_not_start_at_the_measured_version() -> Case:
     first = ch("v7", "v1", 5, pinnable=("before", "after"))
-    return Case([first], {"candidates": [dict(before="v0", pinnable=frozenset({"after"}), breaks=(0,))]}, before={PRICING: "v0"})
+    return Case(
+        [first],
+        {"candidates": [dict(before="v0", pinnable=frozenset({"after"}), breaks=(0,))]},
+        before={PRICING: "v0"},
+    )
 
 
 @case("CS4.25")
@@ -238,7 +289,10 @@ def a_node_can_be_a_candidate_and_have_a_held_change() -> Case:
     straddling = approx("v1", "v2", 29)
     return Case(
         [p, straddling],
-        {"candidates": [dict(after="v1", steps=steps((p, 5)))], "held": [(straddling.key, "straddles_close")]},
+        {
+            "candidates": [dict(after="v1", steps=steps((p, 5)))],
+            "held": [(straddling.key, "straddles_close")],
+        },
         before={PRICING: "v0"},
     )
 
@@ -253,7 +307,12 @@ def two_nodes_at_one_instant() -> Case:
     first, second = sorted([p, s], key=lambda c: c.key)
     return Case(
         [s, p],
-        {"candidates": [dict(service=first.service, key=first.key), dict(service=second.service, key=second.key)]},
+        {
+            "candidates": [
+                dict(service=first.service, key=first.key),
+                dict(service=second.service, key=second.key),
+            ]
+        },
     )
 
 
@@ -261,14 +320,22 @@ def two_nodes_at_one_instant() -> Case:
 def a_tie_the_links_settle() -> Case:
     one = ch("v0", "v1", 10)
     two = ch("v1", "v2", 10)
-    return Case([two, one], {"candidates": [dict(before="v0", after="v2", steps=steps((one, 10), (two, 10)))]}, before={PRICING: "v0"})
+    return Case(
+        [two, one],
+        {"candidates": [dict(before="v0", after="v2", steps=steps((one, 10), (two, 10)))]},
+        before={PRICING: "v0"},
+    )
 
 
 @case("CS4.30")
 def a_tie_only_the_other_order_settles() -> Case:
     later = ch("v1", "v2", 10, source="aaa")
     earlier = ch("v0", "v1", 10, source="zzz")
-    return Case([later, earlier], {"candidates": [dict(steps=steps((earlier, 10), (later, 10)))]}, before={PRICING: "v0"})
+    return Case(
+        [later, earlier],
+        {"candidates": [dict(steps=steps((earlier, 10), (later, 10)))]},
+        before={PRICING: "v0"},
+    )
 
 
 @case("CS4.30")
@@ -276,7 +343,9 @@ def a_tie_neither_order_settles() -> Case:
     one = ch("v0", "v1", 10)
     two = ch("v0", "v2", 10)
     held = sorted([one, two], key=lambda c: c.key)
-    return Case([one, two], {"held": [(c.key, "order_unknown") for c in held]}, before={PRICING: "v0"})
+    return Case(
+        [one, two], {"held": [(c.key, "order_unknown") for c in held]}, before={PRICING: "v0"}
+    )
 
 
 @case("CS4.30")
@@ -284,7 +353,9 @@ def a_tie_both_orders_settle() -> Case:
     one = ch("v1", "v2", 10)
     two = ch("v2", "v1", 10)
     held = sorted([one, two], key=lambda c: c.key)
-    return Case([one, two], {"held": [(c.key, "order_unknown") for c in held]}, before={PRICING: "v1"})
+    return Case(
+        [one, two], {"held": [(c.key, "order_unknown") for c in held]}, before={PRICING: "v1"}
+    )
 
 
 @case("CS4.30")
@@ -293,7 +364,11 @@ def a_tie_holds_the_node_s_other_changes_in_the_set() -> Case:
     one = ch("v1", "v2", 10)
     two = ch("v1", "v3", 10)
     held = sorted([before_tie, one, two], key=lambda c: (c.effective_at, c.key))
-    return Case([before_tie, one, two], {"held": [(c.key, "order_unknown") for c in held]}, before={PRICING: "v0"})
+    return Case(
+        [before_tie, one, two],
+        {"held": [(c.key, "order_unknown") for c in held]},
+        before={PRICING: "v0"},
+    )
 
 
 @case("CS4.30")
@@ -304,7 +379,13 @@ def one_change_s_sightings_at_one_instant_are_one_step() -> Case:
     x_otel = ch("v0", "v1", 10, source="otel")
     return Case(
         [x_git, y_hub, x_otel],
-        {"candidates": [dict(before="v0", after="v2", steps=steps((x_git, 10), (y_hub, 10)), versions=("v1",))]},
+        {
+            "candidates": [
+                dict(
+                    before="v0", after="v2", steps=steps((x_git, 10), (y_hub, 10)), versions=("v1",)
+                )
+            ]
+        },
         before={PRICING: "v0"},
     )
 
@@ -316,7 +397,15 @@ def a_three_way_tie_the_links_settle() -> Case:
     three = ch("v2", "v3", 10, source="aaa")
     return Case(
         [three, one, two],
-        {"candidates": [dict(after="v3", steps=steps((one, 10), (two, 10), (three, 10)), versions=("v1", "v2"))]},
+        {
+            "candidates": [
+                dict(
+                    after="v3",
+                    steps=steps((one, 10), (two, 10), (three, 10)),
+                    versions=("v1", "v2"),
+                )
+            ]
+        },
         before={PRICING: "v0"},
     )
 
@@ -327,7 +416,11 @@ def a_three_way_tie_the_links_settle() -> Case:
 @case("CS4.31", "CS4.33")
 def approximate_alone_inside_joins_when_a_measurement_closed_the_set() -> Case:
     a = approx("v0", "v1", 15)
-    return Case([a], {"candidates": [dict(steps=steps((a, 15, "approximate")), approximate=True, late=False)]}, before={PRICING: "v0"})
+    return Case(
+        [a],
+        {"candidates": [dict(steps=steps((a, 15, "approximate")), approximate=True, late=False)]},
+        before={PRICING: "v0"},
+    )
 
 
 @case("CS4.31")
@@ -335,13 +428,23 @@ def approximate_inside_joins_in_time_order() -> Case:
     p = ch("v0", "v1", 5)
     a = approx("v1", "v2", 15)
     q = ch("v2", "v3", 25)
-    return Case([q, a, p], {"candidates": [dict(steps=steps((p, 5), (a, 15, "approximate"), (q, 25)), approximate=True)]}, before={PRICING: "v0"})
+    return Case(
+        [q, a, p],
+        {
+            "candidates": [
+                dict(steps=steps((p, 5), (a, 15, "approximate"), (q, 25)), approximate=True)
+            ]
+        },
+        before={PRICING: "v0"},
+    )
 
 
 @case("CS4.31")
 def approximate_ending_at_the_close_is_inside() -> Case:
     a = approx("v0", "v1", 28)
-    return Case([a], {"candidates": [dict(steps=steps((a, 28, "approximate")))]}, before={PRICING: "v0"})
+    return Case(
+        [a], {"candidates": [dict(steps=steps((a, 28, "approximate")))]}, before={PRICING: "v0"}
+    )
 
 
 @case("CS4.31", "CS4.32")
@@ -362,7 +465,17 @@ def approximate_crossing_the_before_point_onto_the_measured_version_joins_late()
     p = ch("v1", "v2", 10)
     return Case(
         [a, p],
-        {"candidates": [dict(before="v0", after="v2", steps=steps((a, 1, "approximate", True), (p, 10)), late=True, approximate=True)]},
+        {
+            "candidates": [
+                dict(
+                    before="v0",
+                    after="v2",
+                    steps=steps((a, 1, "approximate", True), (p, 10)),
+                    late=True,
+                    approximate=True,
+                )
+            ]
+        },
         before={PRICING: "v0"},
     )
 
@@ -370,7 +483,11 @@ def approximate_crossing_the_before_point_onto_the_measured_version_joins_late()
 @case("CS4.31")
 def approximate_starting_at_the_before_point_crosses_it() -> Case:
     a = approx("v0", "v1", 2)
-    return Case([a], {"candidates": [dict(steps=steps((a, 2, "approximate", True)), late=True)]}, before={PRICING: "v0"})
+    return Case(
+        [a],
+        {"candidates": [dict(steps=steps((a, 2, "approximate", True)), late=True)]},
+        before={PRICING: "v0"},
+    )
 
 
 @case("CS4.31", "CS4.32")
@@ -388,7 +505,15 @@ def approximate_crossing_the_before_point_with_no_known_version_is_held() -> Cas
 @case("CS4.31")
 def approximate_wholly_before_onto_the_measured_version_joins_late() -> Case:
     a = approx("v0", "v1", -5)
-    return Case([a], {"candidates": [dict(steps=steps((a, -5, "approximate", True)), late=True, approximate=True)]}, before={PRICING: "v0"})
+    return Case(
+        [a],
+        {
+            "candidates": [
+                dict(steps=steps((a, -5, "approximate", True)), late=True, approximate=True)
+            ]
+        },
+        before={PRICING: "v0"},
+    )
 
 
 @case("CS4.31")
@@ -415,7 +540,17 @@ def approximate_near_a_precise_step_placed_by_its_one_link() -> Case:
     a = approx("v1", "v2", 14)  # uncertainty 12 to 16 holds the precise step at 15
     return Case(
         [a, p],
-        {"candidates": [dict(after="v2", steps=steps((p, 15), (a, 14, "approximate")), versions=("v1",), at=sh.at(14), breaks=())]},
+        {
+            "candidates": [
+                dict(
+                    after="v2",
+                    steps=steps((p, 15), (a, 14, "approximate")),
+                    versions=("v1",),
+                    at=sh.at(14),
+                    breaks=(),
+                )
+            ]
+        },
         before={PRICING: "v0"},
     )
 
@@ -424,21 +559,39 @@ def approximate_near_a_precise_step_placed_by_its_one_link() -> Case:
 def approximate_placed_before_the_precise_step_it_links_into() -> Case:
     a = approx("v0", "v1", 16)
     p = ch("v1", "v2", 15)
-    return Case([p, a], {"candidates": [dict(after="v2", steps=steps((a, 16, "approximate"), (p, 15)), breaks=())]}, before={PRICING: "v0"})
+    return Case(
+        [p, a],
+        {"candidates": [dict(after="v2", steps=steps((a, 16, "approximate"), (p, 15)), breaks=())]},
+        before={PRICING: "v0"},
+    )
 
 
 @case("CS4.53")
 def approximate_near_a_precise_step_held_when_no_place_links() -> Case:
     p = ch("v0", "v1", 15)
     a = approx("v5", "v6", 14)
-    return Case([a, p], {"candidates": [dict(after="v1", steps=steps((p, 15)))], "held": [(a.key, "order_unknown")]}, before={PRICING: "v0"})
+    return Case(
+        [a, p],
+        {
+            "candidates": [dict(after="v1", steps=steps((p, 15)))],
+            "held": [(a.key, "order_unknown")],
+        },
+        before={PRICING: "v0"},
+    )
 
 
 @case("CS4.53")
 def approximate_near_a_precise_step_held_when_both_places_link() -> Case:
     p = ch("v1", "v2", 15)
     a = approx("v2", "v1", 14)
-    return Case([a, p], {"candidates": [dict(after="v2", steps=steps((p, 15)))], "held": [(a.key, "order_unknown")]}, before={PRICING: "v1"})
+    return Case(
+        [a, p],
+        {
+            "candidates": [dict(after="v2", steps=steps((p, 15)))],
+            "held": [(a.key, "order_unknown")],
+        },
+        before={PRICING: "v1"},
+    )
 
 
 @case("CS4.53")
@@ -448,7 +601,11 @@ def approximate_between_two_precise_steps_placed_where_both_sides_link() -> Case
     a = approx("v1", "v5", 15)
     return Case(
         [q, a, p],
-        {"candidates": [dict(after="v2", steps=steps((p, 14), (a, 15, "approximate"), (q, 16)), breaks=())]},
+        {
+            "candidates": [
+                dict(after="v2", steps=steps((p, 14), (a, 15, "approximate"), (q, 16)), breaks=())
+            ]
+        },
         before={PRICING: "v0"},
     )
 
@@ -457,7 +614,11 @@ def approximate_between_two_precise_steps_placed_where_both_sides_link() -> Case
 def approximate_with_an_unknown_before_never_links_after_a_step() -> Case:
     p = ch("v0", "v1", 15)
     a = approx(None, "v2", 14)
-    return Case([a, p], {"candidates": [dict(after="v1")], "held": [(a.key, "order_unknown")]}, before={PRICING: "v0"})
+    return Case(
+        [a, p],
+        {"candidates": [dict(after="v1")], "held": [(a.key, "order_unknown")]},
+        before={PRICING: "v0"},
+    )
 
 
 # --- CS4.54: the anchor of an approximate change --------------------------------------------------
@@ -474,7 +635,15 @@ def an_approximate_change_overlapping_the_anchor_is_held() -> Case:
 def an_approximate_change_wholly_after_the_anchor_joins_late() -> Case:
     anchor = ch("v0", "v1", -10)
     a = approx("v1", "v2", -5)
-    return Case([anchor, a], {"candidates": [dict(before="v1", after="v2", steps=steps((a, -5, "approximate", True)), late=True)]}, before={PRICING: "v1"})
+    return Case(
+        [anchor, a],
+        {
+            "candidates": [
+                dict(before="v1", after="v2", steps=steps((a, -5, "approximate", True)), late=True)
+            ]
+        },
+        before={PRICING: "v1"},
+    )
 
 
 @case("CS4.54")
@@ -530,7 +699,12 @@ def an_approximate_change_overlapping_an_approximate_anchor_is_held() -> Case:
 def approximate_crossing_both_ends_is_held_as_straddling_the_close() -> Case:
     # A twenty-minute width, so the uncertainty 15 +- 20 crosses both 0 and 30.
     a = approx("v0", "v1", 15)
-    return Case([a], {"held": [(a.key, "straddles_close")]}, before={PRICING: "v0"}, width=timedelta(minutes=20))
+    return Case(
+        [a],
+        {"held": [(a.key, "straddles_close")]},
+        before={PRICING: "v0"},
+        width=timedelta(minutes=20),
+    )
 
 
 @case("CS4.53", "CS4.31")
@@ -541,8 +715,10 @@ def two_approximate_changes_placed_in_one_place_are_both_held() -> Case:
     a2 = approx("v1", "v3", 16)
     return Case(
         [a2, p, a1],
-        {"candidates": [dict(after="v1", steps=steps((p, 15)))],
-         "held": [(a1.key, "order_unknown"), (a2.key, "order_unknown")]},
+        {
+            "candidates": [dict(after="v1", steps=steps((p, 15)))],
+            "held": [(a1.key, "order_unknown"), (a2.key, "order_unknown")],
+        },
         before={PRICING: "v0"},
     )
 
@@ -552,22 +728,35 @@ def two_approximate_changes_at_one_time_in_one_place_are_both_held() -> Case:
     a1 = approx("v0", "v1", 15)
     a2 = approx("v0", "v2", 15)
     held = sorted([a1, a2], key=lambda c: c.key)
-    return Case([a1, a2], {"held": [(c.key, "order_unknown") for c in held]}, before={PRICING: "v0"})
+    return Case(
+        [a1, a2], {"held": [(c.key, "order_unknown") for c in held]}, before={PRICING: "v0"}
+    )
 
 
 @case("CS4.31")
 def two_approximate_changes_placed_by_time_at_different_times_go_in_time_order() -> Case:
     a1 = approx("v0", "v1", 10)
     a2 = approx("v1", "v2", 20)
-    return Case([a2, a1], {"candidates": [dict(after="v2", steps=steps((a1, 10, "approximate"), (a2, 20, "approximate")))]},
-                before={PRICING: "v0"})
+    return Case(
+        [a2, a1],
+        {
+            "candidates": [
+                dict(after="v2", steps=steps((a1, 10, "approximate"), (a2, 20, "approximate")))
+            ]
+        },
+        before={PRICING: "v0"},
+    )
 
 
 @case("CS4.31", "CS4.32")
 def two_approximate_changes_that_would_both_be_the_first_late_step_are_both_held() -> Case:
     a1 = approx("v0", "v1", -5)
     a2 = approx("v0", "v2", -10)
-    return Case([a1, a2], {"held": [(a2.key, "order_unknown"), (a1.key, "order_unknown")]}, before={PRICING: "v0"})
+    return Case(
+        [a1, a2],
+        {"held": [(a2.key, "order_unknown"), (a1.key, "order_unknown")]},
+        before={PRICING: "v0"},
+    )
 
 
 @case("CS4.30")

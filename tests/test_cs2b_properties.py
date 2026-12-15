@@ -44,7 +44,13 @@ def _hermetic(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 
 def examples(n: int) -> settings:
-    return settings(max_examples=n, deadline=None, derandomize=True, database=None, suppress_health_check=list(HealthCheck))
+    return settings(
+        max_examples=n,
+        deadline=None,
+        derandomize=True,
+        database=None,
+        suppress_health_check=list(HealthCheck),
+    )
 
 
 BUILT, PURE = examples(25), examples(200)
@@ -75,7 +81,9 @@ def github_of(world: gen2.GHWorld, root: Path) -> Iterator[tuple[gen2.GHBuilt, A
 # --- the GitHub source --------------------------------------------------------------------------------------
 
 
-def test_cs2_github_over_generated_deployments_gives_what_the_reference_gives(tmp_path: Path) -> None:
+def test_cs2_github_over_generated_deployments_gives_what_the_reference_gives(
+    tmp_path: Path,
+) -> None:
     needs_github()
 
     @BUILT
@@ -90,7 +98,9 @@ def test_cs2_github_over_generated_deployments_gives_what_the_reference_gives(tm
     holds()
 
 
-def test_cs2_41_every_github_sighting_id_names_one_event_and_never_the_version(tmp_path: Path) -> None:
+def test_cs2_41_every_github_sighting_id_names_one_event_and_never_the_version(
+    tmp_path: Path,
+) -> None:
     needs_github()
 
     @BUILT
@@ -104,12 +114,16 @@ def test_cs2_41_every_github_sighting_id_names_one_event_and_never_the_version(t
                     assert seen.setdefault((change.key, s.id), s.effective_at) == s.effective_at
                     assert s.id not in (change.after, change.before)
             joined = pu.join(changes)
-            assert sum(len(c.sightings) for c in joined.changes) == len(changes), "no two events were taken for one"
+            assert sum(len(c.sightings) for c in joined.changes) == len(changes), (
+                "no two events were taken for one"
+            )
 
     holds()
 
 
-def test_cs2_42_a_github_poll_twice_gives_equal_changes_and_two_adjoining_polls_give_what_one_gives(tmp_path: Path) -> None:
+def test_cs2_42_a_github_poll_twice_gives_equal_changes_and_two_adjoining_polls_give_what_one_gives(
+    tmp_path: Path,
+) -> None:
     needs_github()
 
     @BUILT
@@ -119,7 +133,9 @@ def test_cs2_42_a_github_poll_twice_gives_equal_changes_and_two_adjoining_polls_
         with folder(tmp_path) as root, github_of(world, root) as (_, loaded):
             whole = mv.polled(loaded, since, until)
             assert mv.polled(loaded, since, until) == whole
-            assert pu.join([*mv.polled(loaded, since, seam), *mv.polled(loaded, seam, until)]) == pu.join(whole)
+            assert pu.join(
+                [*mv.polled(loaded, since, seam), *mv.polled(loaded, seam, until)]
+            ) == pu.join(whole)
 
     holds()
 
@@ -139,7 +155,9 @@ def test_cs2_detect_over_generated_observations_gives_what_the_reference_gives()
     holds()
 
 
-def test_cs2_34_the_same_observations_in_any_order_of_arrival_give_the_same_result_ties_included() -> None:
+def test_cs2_34_the_same_observations_in_any_order_of_arrival_give_the_same_result_ties_included() -> (
+    None
+):
     needs_otel()
 
     @PURE
@@ -182,12 +200,16 @@ def test_cs2_41_every_detected_sighting_id_names_one_event_and_never_the_version
             s = change.sightings[0]
             assert o2.ID.match(s.id) and s.id not in (change.after, change.before)
             assert seen.setdefault((change.key, s.id), s.effective_at) == s.effective_at
-        assert len({c.sightings[0].id for c in changes}) == len(changes), "each event has an id of its own"
+        assert len({c.sightings[0].id for c in changes}) == len(changes), (
+            "each event has an id of its own"
+        )
 
     holds()
 
 
-def test_cs2_42_the_detector_polled_twice_gives_equal_changes_and_two_adjoining_polls_give_what_one_gives() -> None:
+def test_cs2_42_the_detector_polled_twice_gives_equal_changes_and_two_adjoining_polls_give_what_one_gives() -> (
+    None
+):
     needs_otel()
 
     @PURE
@@ -198,6 +220,8 @@ def test_cs2_42_the_detector_polled_twice_gives_equal_changes_and_two_adjoining_
         loaded = o2.detected_source(obs, **settings_)
         whole = oh.polled(loaded, since, until)
         assert oh.polled(loaded, since, until) == whole
-        assert pu.join([*oh.polled(loaded, since, seam), *oh.polled(loaded, seam, until)]) == pu.join(whole)
+        assert pu.join(
+            [*oh.polled(loaded, since, seam), *oh.polled(loaded, seam, until)]
+        ) == pu.join(whole)
 
     holds()

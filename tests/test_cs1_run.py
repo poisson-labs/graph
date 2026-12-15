@@ -27,14 +27,18 @@ def stable() -> Any:
 
 NOT_UTC = [
     pytest.param(datetime(2026, 11, 12, 13, 0, 0), id="naive"),
-    pytest.param(datetime(2026, 11, 12, 13, 0, 0, tzinfo=timezone(timedelta(hours=-5))), id="minus-five"),
+    pytest.param(
+        datetime(2026, 11, 12, 13, 0, 0, tzinfo=timezone(timedelta(hours=-5))), id="minus-five"
+    ),
     pytest.param("2026-11-12T13:00:00Z", id="text"),
     pytest.param(None, id="none"),
 ]
 
 
 @pytest.mark.parametrize("since", NOT_UTC)
-def test_cs1_21_a_since_that_is_not_aware_utc_is_refused_before_the_source_is_called(since: Any) -> None:
+def test_cs1_21_a_since_that_is_not_aware_utc_is_refused_before_the_source_is_called(
+    since: Any,
+) -> None:
     calls: list[Any] = []
     loaded = h.load("Fake", calls=calls)
     with pytest.raises(ValueError):
@@ -43,7 +47,9 @@ def test_cs1_21_a_since_that_is_not_aware_utc_is_refused_before_the_source_is_ca
 
 
 @pytest.mark.parametrize("until", NOT_UTC)
-def test_cs1_21_an_until_that_is_not_aware_utc_is_refused_before_the_source_is_called(until: Any) -> None:
+def test_cs1_21_an_until_that_is_not_aware_utc_is_refused_before_the_source_is_called(
+    until: Any,
+) -> None:
     calls: list[Any] = []
     loaded = h.load("Fake", calls=calls)
     with pytest.raises(ValueError):
@@ -51,8 +57,12 @@ def test_cs1_21_an_until_that_is_not_aware_utc_is_refused_before_the_source_is_c
     assert h.called(calls, "poll") == 0
 
 
-@pytest.mark.parametrize("until", [SINCE, SINCE - timedelta(microseconds=1), SINCE - timedelta(days=1)])
-def test_cs1_21_an_interval_that_does_not_run_forward_is_refused_before_the_source_is_called(until: datetime) -> None:
+@pytest.mark.parametrize(
+    "until", [SINCE, SINCE - timedelta(microseconds=1), SINCE - timedelta(days=1)]
+)
+def test_cs1_21_an_interval_that_does_not_run_forward_is_refused_before_the_source_is_called(
+    until: datetime,
+) -> None:
     calls: list[Any] = []
     loaded = h.load("Fake", calls=calls)
     with pytest.raises(ValueError):
@@ -88,7 +98,9 @@ def test_cs1_22_a_source_that_takes_no_push_is_never_handed_one() -> None:
 
 def test_cs1_22_a_source_that_does_not_pin_is_never_asked_to_pin() -> None:
     calls: list[Any] = []
-    loaded = h.load("Fake", calls=calls, pins=False, pin=pu.Pin(side="after", kind="image", ref="r1"))
+    loaded = h.load(
+        "Fake", calls=calls, pins=False, pin=pu.Pin(side="after", kind="image", ref="r1")
+    )
     assert h.run_pin(loaded, change=h.change(pinnable=h.BOTH), side="after") is None
     assert h.run_pin(loaded, change=h.change(pinnable=h.BOTH), side="before") is None
     assert h.called(calls, "pin") == 0
@@ -113,7 +125,9 @@ RAISED = [
 
 
 @pytest.mark.parametrize("raised", RAISED)
-def test_cs1_23_a_poll_that_raised_is_an_intake_with_the_error_and_nothing_else(raised: BaseException) -> None:
+def test_cs1_23_a_poll_that_raised_is_an_intake_with_the_error_and_nothing_else(
+    raised: BaseException,
+) -> None:
     loaded = h.load("Fake", poll=raised)
     intake = h.run_poll(loaded)
     assert isinstance(intake, pu.Intake)
@@ -126,7 +140,9 @@ def test_cs1_23_a_poll_that_raised_is_an_intake_with_the_error_and_nothing_else(
 
 
 @pytest.mark.parametrize("raised", RAISED)
-def test_cs1_23_a_receive_that_raised_is_an_intake_with_the_error_and_nothing_else(raised: BaseException) -> None:
+def test_cs1_23_a_receive_that_raised_is_an_intake_with_the_error_and_nothing_else(
+    raised: BaseException,
+) -> None:
     loaded = h.load("Fake", receive=raised)
     intake = h.run_receive(loaded)
     assert isinstance(intake.error, pu.InstrumentError)
@@ -135,7 +151,9 @@ def test_cs1_23_a_receive_that_raised_is_an_intake_with_the_error_and_nothing_el
     assert intake.covered is None
 
 
-def test_cs1_23_a_source_that_raises_one_of_the_package_s_own_errors_is_still_an_instrument_error() -> None:
+def test_cs1_23_a_source_that_raises_one_of_the_package_s_own_errors_is_still_an_instrument_error() -> (
+    None
+):
     def poll(*, since: Any, until: Any) -> Any:
         raise pu.InvalidChange("the adapter built a record wrong")
 
@@ -192,8 +210,17 @@ def wrong_shapes() -> dict[str, Any]:
 
 
 SHAPES = [
-    "none", "a-tuple-of-changes", "one-change-not-in-a-list", "a-dict", "a-generator", "a-set", "text",
-    "a-list-holding-a-dict", "a-list-holding-none", "a-list-holding-a-list", "a-list-holding-a-sighting",
+    "none",
+    "a-tuple-of-changes",
+    "one-change-not-in-a-list",
+    "a-dict",
+    "a-generator",
+    "a-set",
+    "text",
+    "a-list-holding-a-dict",
+    "a-list-holding-none",
+    "a-list-holding-a-list",
+    "a-list-holding-a-sighting",
 ]
 
 
@@ -260,9 +287,13 @@ def unwanted() -> dict[str, tuple[dict[str, Any], Any]]:
 
 UNWANTED = sorted(
     [
-        "a-kind-it-did-not-declare", "two-sightings", "a-sighting-naming-another-source",
-        "exact-from-a-source-that-declared-minute", "exact-from-a-source-that-declared-approximate",
-        "minute-from-a-source-that-declared-approximate", "evidence-from-a-source-that-does-not-judge",
+        "a-kind-it-did-not-declare",
+        "two-sightings",
+        "a-sighting-naming-another-source",
+        "exact-from-a-source-that-declared-minute",
+        "exact-from-a-source-that-declared-approximate",
+        "minute-from-a-source-that-declared-approximate",
+        "evidence-from-a-source-that-does-not-judge",
         "pinnable-from-a-source-that-does-not-pin",
     ]
 )
@@ -286,7 +317,9 @@ def assert_refused_once(intake: Any) -> None:
 
 
 @pytest.mark.parametrize("case", UNWANTED)
-def test_cs1_25_a_polled_change_the_source_had_no_right_to_report_is_refused_alone(case: str) -> None:
+def test_cs1_25_a_polled_change_the_source_had_no_right_to_report_is_refused_alone(
+    case: str,
+) -> None:
     declared, bad = unwanted()[case]
     first, second = good_pair(declared)
     intake = h.run_poll(h.load("Fake", **declared, poll=[second, bad, first]))
@@ -295,7 +328,9 @@ def test_cs1_25_a_polled_change_the_source_had_no_right_to_report_is_refused_alo
 
 
 @pytest.mark.parametrize("case", UNWANTED)
-def test_cs1_25_a_pushed_change_the_source_had_no_right_to_report_is_refused_alone(case: str) -> None:
+def test_cs1_25_a_pushed_change_the_source_had_no_right_to_report_is_refused_alone(
+    case: str,
+) -> None:
     declared, bad = unwanted()[case]
     first, second = good_pair(declared)
     intake = h.run_receive(h.load("Fake", **declared, receive=[second, bad, first]))
@@ -347,7 +382,11 @@ def test_cs1_25_every_bad_change_is_refused_and_every_good_one_kept() -> None:
         h.change(after="late", id="bad6", when=UNTIL, precision="minute"),
     ]
     loaded = h.load(
-        "Fake", kinds={"code_deploy"}, precision="minute", pins=False, judges=False,
+        "Fake",
+        kinds={"code_deploy"},
+        precision="minute",
+        pins=False,
+        judges=False,
         poll=[bad[0], second, bad[1], bad[2], first, bad[3], bad[4], bad[5]],
     )
     intake = h.run_poll(loaded, since=SINCE, until=UNTIL)
@@ -481,7 +520,9 @@ def received(headers: Mapping[str, str], body: bytes) -> tuple[Any, Any, Any]:
 
 
 def test_cs1_28_header_lookup_ignores_case() -> None:
-    headers, _, _ = received({"X-Hub-Signature": "sha256=abc", "content-type": "application/json"}, b"{}")
+    headers, _, _ = received(
+        {"X-Hub-Signature": "sha256=abc", "content-type": "application/json"}, b"{}"
+    )
     assert isinstance(headers, Mapping)
     for name in ("X-Hub-Signature", "x-hub-signature", "X-HUB-SIGNATURE", "x-HuB-sIgNaTuRe"):
         assert headers[name] == "sha256=abc"
@@ -535,7 +576,9 @@ def test_cs1_28_the_body_reaches_the_source_as_the_exact_bytes_given(body: bytes
 def test_cs1_29_a_pin_for_the_side_asked_is_returned(side: str) -> None:
     calls: list[Any] = []
     c = h.change(pinnable=h.BOTH)
-    loaded = h.load("Fake", calls=calls, pin=lambda *, change, side: pu.Pin(side=side, kind="image", ref="r1"))
+    loaded = h.load(
+        "Fake", calls=calls, pin=lambda *, change, side: pu.Pin(side=side, kind="image", ref="r1")
+    )
     assert h.run_pin(loaded, change=c, side=side) == pu.Pin(side=side, kind="image", ref="r1")
     assert calls[-1] == ("pin", {"change": c, "side": side})
 
@@ -548,7 +591,9 @@ def test_cs1_29_none_means_this_change_cannot_be_pinned() -> None:
 @pytest.mark.parametrize(
     "answer",
     [
-        pytest.param(lambda: pu.Pin(side="before", kind="image", ref="r1"), id="a-pin-for-the-other-side"),
+        pytest.param(
+            lambda: pu.Pin(side="before", kind="image", ref="r1"), id="a-pin-for-the-other-side"
+        ),
         pytest.param(lambda: {"side": "after", "kind": "image", "ref": "r1"}, id="a-dict"),
         pytest.param(lambda: "registry/pricing:9f3c", id="text"),
         pytest.param(lambda: ("after", "image", "r1"), id="a-tuple"),
@@ -568,7 +613,14 @@ def test_cs1_29_anything_else_from_pin_is_an_instrument_error_during_pin(answer:
 
 @pytest.mark.parametrize(
     ("pinnable", "side"),
-    [((), "after"), ((), "before"), (("after",), "before"), (("before",), "after"), (("before", "after"), "both"), (("after",), "")],
+    [
+        ((), "after"),
+        ((), "before"),
+        (("after",), "before"),
+        (("before",), "after"),
+        (("before", "after"), "both"),
+        (("after",), ""),
+    ],
 )
 def test_cs1_29_a_side_the_change_does_not_offer_is_refused_before_the_source_is_called(
     pinnable: tuple[str, ...], side: str
@@ -586,7 +638,9 @@ def test_cs1_29_a_side_the_change_does_not_offer_is_refused_before_the_source_is
 def test_cs1_30_evidence_is_returned_as_the_source_gave_it() -> None:
     calls: list[Any] = []
     c = h.change()
-    evidence = pu.Evidence(word="Failing", detail={"findings": [{"rule": "error-rate", "value": 0.31}]})
+    evidence = pu.Evidence(
+        word="Failing", detail={"findings": [{"rule": "error-rate", "value": 0.31}]}
+    )
     loaded = h.load("Fake", calls=calls, evidence=evidence)
     assert h.run_evidence(loaded, change=c) == evidence
     assert calls[-1] == ("evidence", {"change": c})
@@ -608,7 +662,9 @@ def test_cs1_30_none_means_no_judgement_yet() -> None:
         pytest.param(lambda: RuntimeError("upstream returned 500"), id="an-exception"),
     ],
 )
-def test_cs1_30_anything_else_from_evidence_is_an_instrument_error_during_evidence(answer: Any) -> None:
+def test_cs1_30_anything_else_from_evidence_is_an_instrument_error_during_evidence(
+    answer: Any,
+) -> None:
     loaded = h.load("Fake", evidence=answer())
     with pytest.raises(pu.InstrumentError) as failed:
         h.run_evidence(loaded, change=h.change())

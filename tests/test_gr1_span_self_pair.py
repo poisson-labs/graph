@@ -91,7 +91,9 @@ CASES = [
 
 
 def built() -> Any:
-    return M().from_setup(**mh.args_of({"system": {"name": SYSTEM}, "depends": copy.deepcopy(DEPENDS)}))
+    return M().from_setup(
+        **mh.args_of({"system": {"name": SYSTEM}, "depends": copy.deepcopy(DEPENDS)})
+    )
 
 
 def traced(document: dict[str, Any]) -> list[list[str]]:
@@ -107,8 +109,14 @@ def test_a_pair_on_one_node_gives_no_edge_and_is_counted_as_refused(
     spans: list[dict[str, Any]], edges: list[list[str]], counts: dict[str, int]
 ) -> None:
     m = built()
-    got = mh.doc(M().edges_from_spans(m, spans=[mh.span_obj(s) for s in spans], origin="trace", source="trace"))
-    want = ref.edges_from_spans(mh.doc(m), spans=[mh.span_ref(s) for s in spans], origin="trace", source="trace")
+    got = mh.doc(
+        M().edges_from_spans(
+            m, spans=[mh.span_obj(s) for s in spans], origin="trace", source="trace"
+        )
+    )
+    want = ref.edges_from_spans(
+        mh.doc(m), spans=[mh.span_ref(s) for s in spans], origin="trace", source="trace"
+    )
     for document in (got, want):
         assert traced(document) == edges
         assert {name: document["counts"][name] for name in counts} == counts

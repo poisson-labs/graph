@@ -45,12 +45,19 @@ class GHCase:
             if "github" not in registered:
                 continue
             known = tuple(clone.trees)
-            made.append(ref2.GitHubRepo(
-                name=registered["name"], slug=registered["github"],
-                services=tuple((s["service"], s.get("github_environments", {})) for s in registered["services"]),
-                deployments=tuple(self.repos.get(registered["github"], ())),
-                readable=frozenset(c for c in known if clone.readable(c)), known=known,
-            ))
+            made.append(
+                ref2.GitHubRepo(
+                    name=registered["name"],
+                    slug=registered["github"],
+                    services=tuple(
+                        (s["service"], s.get("github_environments", {}))
+                        for s in registered["services"]
+                    ),
+                    deployments=tuple(self.repos.get(registered["github"], ())),
+                    readable=frozenset(c for c in known if clone.readable(c)),
+                    known=known,
+                )
+            )
         return made
 
 
@@ -63,8 +70,14 @@ def clone_with(root: Path, n: int, name: str = NAME) -> tuple[og.Repo, list[str]
     return r, ids
 
 
-def registered(r: og.Repo, environments: dict[str, dict[str, str]], *, name: str = NAME, slug: str = SLUG,
-               services: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def registered(
+    r: og.Repo,
+    environments: dict[str, dict[str, str]],
+    *,
+    name: str = NAME,
+    slug: str = SLUG,
+    services: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     base = entry(r, name, services=services or [svc("pricing", deploys="recorded")])
     return gh.github_entry(base, slug, environments)
 
@@ -80,9 +93,16 @@ def basic(root: Path) -> GHCase:
     d1 = succeeded(ids, c1, 2, superseded=4)
     d4 = succeeded(ids, c2, 3, environment="staging")
     d2 = succeeded(ids, c2, 4)
-    d3 = deployed(ids, c3, created=at(5), states=[("pending", at(5)), ("in_progress", at(5.2)), ("failure", at(5.5))])
+    d3 = deployed(
+        ids,
+        c3,
+        created=at(5),
+        states=[("pending", at(5)), ("in_progress", at(5.2)), ("failure", at(5.5))],
+    )
     return GHCase(
-        registry=[registered(r, PROD)], repos={SLUG: [d1, d4, d2, d3]}, ids={"c0": c0, "c1": c1, "c2": c2, "c3": c3},
+        registry=[registered(r, PROD)],
+        repos={SLUG: [d1, d4, d2, d3]},
+        ids={"c0": c0, "c1": c1, "c2": c2, "c3": c3},
         clones=[r],
         rows=[
             gh_row("pricing", None, c1, 2, success_id(d1), pinnable=AFTER),
@@ -97,9 +117,17 @@ def rollback(root: Path) -> GHCase:
     again: four successes, B's twice (CS2.25)."""
     r, (a, b) = clone_with(root, 2)
     ids = Ids()
-    d0, d1, d2, d3 = succeeded(ids, a, 0.5), succeeded(ids, b, 1), succeeded(ids, a, 2), succeeded(ids, b, 3)
+    d0, d1, d2, d3 = (
+        succeeded(ids, a, 0.5),
+        succeeded(ids, b, 1),
+        succeeded(ids, a, 2),
+        succeeded(ids, b, 3),
+    )
     return GHCase(
-        registry=[registered(r, PROD)], repos={SLUG: [d0, d1, d2, d3]}, ids={"a": a, "b": b}, clones=[r],
+        registry=[registered(r, PROD)],
+        repos={SLUG: [d0, d1, d2, d3]},
+        ids={"a": a, "b": b},
+        clones=[r],
         rows=[
             gh_row("pricing", None, a, 0.5, success_id(d0), pinnable=AFTER),
             gh_row("pricing", a, b, 1, success_id(d1)),
@@ -121,14 +149,22 @@ def two_repos(root: Path) -> GHCase:
     return GHCase(
         registry=[
             registered(r1, PROD),
-            registered(r2, {"search": {"production": "production"}}, name="search-service", slug="acme/search-service",
-                       services=[svc("search", deploys="recorded")]),
+            registered(
+                r2,
+                {"search": {"production": "production"}},
+                name="search-service",
+                slug="acme/search-service",
+                services=[svc("search", deploys="recorded")],
+            ),
             entry(r3, "docs-site", services=[svc("docs")]),
         ],
         repos={"acme/pricing-service": [dp], "acme/search-service": [ds]},
-        ids={"p1": p1, "s1": s1}, clones=[r1, r2, r3],
-        rows=[gh_row("pricing", None, p1, 2, success_id(dp), pinnable=AFTER),
-              gh_row("search", None, s1, 2, success_id(ds), pinnable=AFTER)],
+        ids={"p1": p1, "s1": s1},
+        clones=[r1, r2, r3],
+        rows=[
+            gh_row("pricing", None, p1, 2, success_id(dp), pinnable=AFTER),
+            gh_row("search", None, s1, 2, success_id(ds), pinnable=AFTER),
+        ],
     )
 
 
@@ -141,15 +177,21 @@ def mapping(root: Path) -> GHCase:
         "pricing": {"production": "production", "prod-eu": "production"},
         "pricing-worker": {"production": "production"},
     }
-    services = [svc("pricing", deploys="recorded"), svc("pricing-worker", ["worker"], deploys="branch"), svc("docs")]
+    services = [
+        svc("pricing", deploys="recorded"),
+        svc("pricing-worker", ["worker"], deploys="branch"),
+        svc("docs"),
+    ]
     ids = Ids()
     preview = succeeded(ids, c3, 1, environment="preview")
     us1 = succeeded(ids, c1, 2)
     eu1 = succeeded(ids, c2, 3, environment="prod-eu")
     us2 = succeeded(ids, c3, 4)
     return GHCase(
-        registry=[registered(r, environments, services=services)], repos={SLUG: [preview, us1, eu1, us2]},
-        ids={"c1": c1, "c2": c2, "c3": c3}, clones=[r],
+        registry=[registered(r, environments, services=services)],
+        repos={SLUG: [preview, us1, eu1, us2]},
+        ids={"c1": c1, "c2": c2, "c3": c3},
+        clones=[r],
         rows=[
             gh_row("pricing", None, c1, 2, success_id(us1), pinnable=AFTER),
             gh_row("pricing-worker", None, c1, 2, success_id(us1), pinnable=AFTER),
@@ -167,10 +209,18 @@ def same_commit(root: Path) -> GHCase:
     ids = Ids()
     d1 = succeeded(ids, c1, 1)
     d2 = succeeded(ids, c1, 2)
-    d3 = deployed(ids, c2, created=at(2.5), states=[("success", at(3)), ("inactive", at(3.5)), ("success", at(4))])
+    d3 = deployed(
+        ids,
+        c2,
+        created=at(2.5),
+        states=[("success", at(3)), ("inactive", at(3.5)), ("success", at(4))],
+    )
     d4 = succeeded(ids, c1, 5)
     return GHCase(
-        registry=[registered(r, PROD)], repos={SLUG: [d1, d2, d3, d4]}, ids={"c1": c1, "c2": c2}, clones=[r],
+        registry=[registered(r, PROD)],
+        repos={SLUG: [d1, d2, d3, d4]},
+        ids={"c1": c1, "c2": c2},
+        clones=[r],
         rows=[
             gh_row("pricing", None, c1, 1, success_id(d1), pinnable=AFTER),
             gh_row("pricing", c1, c2, 3, success_id(d3, 0)),
@@ -191,7 +241,9 @@ def off_branch(root: Path) -> GHCase:
     d2 = succeeded(ids, elsewhere, 2)
     d3 = succeeded(ids, c1, 3)
     return GHCase(
-        registry=[registered(r, PROD)], repos={SLUG: [d1, d2, d3]}, ids={"side": side, "elsewhere": elsewhere, "c1": c1},
+        registry=[registered(r, PROD)],
+        repos={SLUG: [d1, d2, d3]},
+        ids={"side": side, "elsewhere": elsewhere, "c1": c1},
         clones=[r],
         rows=[
             gh_row("pricing", None, side, 1, success_id(d1), pinnable=AFTER),
@@ -211,7 +263,9 @@ def slow(root: Path) -> GHCase:
     first_made = deployed(ids, c2, created=at(2), states=[("pending", at(2)), ("success", at(6))])
     second_made = deployed(ids, c3, created=at(3), states=[("pending", at(3)), ("success", at(4))])
     return GHCase(
-        registry=[registered(r, PROD)], repos={SLUG: [long, first_made, second_made]}, ids={"c1": c1, "c2": c2, "c3": c3},
+        registry=[registered(r, PROD)],
+        repos={SLUG: [long, first_made, second_made]},
+        ids={"c1": c1, "c2": c2, "c3": c3},
         clones=[r],
         rows=[
             gh_row("pricing", None, c1, 1, success_id(long), pinnable=AFTER),
@@ -231,9 +285,14 @@ def tie(root: Path) -> GHCase:
     d1.statuses.append(gh.Status(id=ids.status(), state="success", created_at=at(2)))
     d2.statuses.append(gh.Status(id=ids.status(), state="success", created_at=at(2)))
     return GHCase(
-        registry=[registered(r, PROD)], repos={SLUG: [d1, d2]}, ids={"c1": c1, "c2": c2}, clones=[r],
-        rows=[gh_row("pricing", None, c1, 2, success_id(d1), pinnable=AFTER),
-              gh_row("pricing", c1, c2, 2, success_id(d2))],
+        registry=[registered(r, PROD)],
+        repos={SLUG: [d1, d2]},
+        ids={"c1": c1, "c2": c2},
+        clones=[r],
+        rows=[
+            gh_row("pricing", None, c1, 2, success_id(d1), pinnable=AFTER),
+            gh_row("pricing", c1, c2, 2, success_id(d2)),
+        ],
     )
 
 
@@ -250,19 +309,45 @@ def many(root: Path) -> GHCase:
         minute = -150 + n
         d = succeeded(ids, sha, minute, took=0.25)
         made.append(d)
-        rows.append(gh_row("pricing", previous, sha, minute, success_id(d), pinnable=BOTH if previous else AFTER))
+        rows.append(
+            gh_row(
+                "pricing",
+                previous,
+                sha,
+                minute,
+                success_id(d),
+                pinnable=BOTH if previous else AFTER,
+            )
+        )
         previous = sha
-    last = deployed(ids, pool[1], created=at(-15), states=[("pending", at(-15)), ("success", at(-14))])
-    last.statuses += [gh.Status(id=ids.status(), state="in_progress", created_at=at(-13, n)) for n in range(118)]
+    last = deployed(
+        ids, pool[1], created=at(-15), states=[("pending", at(-15)), ("success", at(-14))]
+    )
+    last.statuses += [
+        gh.Status(id=ids.status(), state="in_progress", created_at=at(-13, n)) for n in range(118)
+    ]
     made.append(last)
     rows.append(gh_row("pricing", previous, pool[1], -14, success_id(last)))
-    return GHCase(registry=[registered(r, PROD)], repos={SLUG: made}, ids={str(n): c for n, c in enumerate(pool)},
-                  clones=[r], rows=rows, notes={"since": at(-160)})
+    return GHCase(
+        registry=[registered(r, PROD)],
+        repos={SLUG: made},
+        ids={str(n): c for n, c in enumerate(pool)},
+        clones=[r],
+        rows=rows,
+        notes={"since": at(-160)},
+    )
 
 
 GH_CASES: dict[str, Callable[[Path], GHCase]] = {
-    "basic": basic, "rollback": rollback, "two_repos": two_repos, "mapping": mapping, "same_commit": same_commit,
-    "off_branch": off_branch, "slow": slow, "tie": tie, "many": many,
+    "basic": basic,
+    "rollback": rollback,
+    "two_repos": two_repos,
+    "mapping": mapping,
+    "same_commit": same_commit,
+    "off_branch": off_branch,
+    "slow": slow,
+    "tie": tie,
+    "many": many,
 }
 
 
@@ -283,13 +368,32 @@ def sha(text: str) -> str:
     return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def t_row(service: str, before: str, after: str, minutes: float, *, kind: str = "code_deploy",
-          environment: str = "production") -> ref.Row:
-    return ref.row(service, before, after, at(minutes), None, kind=kind, environment=environment,  # type: ignore[arg-type]
-                   pinnable=BOTH if kind == "model" else (), source="otel", precision="approximate")
+def t_row(
+    service: str,
+    before: str,
+    after: str,
+    minutes: float,
+    *,
+    kind: str = "code_deploy",
+    environment: str = "production",
+) -> ref.Row:
+    return ref.row(
+        service,
+        before,
+        after,
+        at(minutes),
+        None,
+        kind=kind,
+        environment=environment,  # type: ignore[arg-type]
+        pinnable=BOTH if kind == "model" else (),
+        source="otel",
+        precision="approximate",
+    )
 
 
-def versions(name: str, start: float, *labels: str, environment: str | None = "production") -> list[ref2.Obs]:
+def versions(
+    name: str, start: float, *labels: str, environment: str | None = "production"
+) -> list[ref2.Obs]:
     """One observation a minute, from `start`, each with the next version."""
     return [svc_obs(start + n, name, v, environment) for n, v in enumerate(labels)]
 
@@ -298,7 +402,9 @@ def canary() -> TraceCase:
     """A rolling deploy with both versions live for a while, under `settle` 3: interleaved spans of
     the new version are not a change until three in a row carry it (CS2.32's canary)."""
     obs = versions("pricing", 0, "v1", "v1", "v2", "v1", "v2", "v1", "v2", "v2", "v2", "v2")
-    return TraceCase(observations=obs, settings={"settle": 3}, rows=[t_row("pricing", "v1", "v2", 6)])
+    return TraceCase(
+        observations=obs, settings={"settle": 3}, rows=[t_row("pricing", "v1", "v2", 6)]
+    )
 
 
 def alias() -> TraceCase:
@@ -306,33 +412,48 @@ def alias() -> TraceCase:
     X, then Y, then X, then Y. Three changes; the first and the third have one key (CS2.32)."""
     flips = ["snap-x", "snap-x", "snap-y", "snap-y", "snap-x", "snap-x", "snap-y", "snap-y"]
     obs = [model_obs(n, "gpt-alias", r) for n, r in enumerate(flips)]
-    return TraceCase(observations=obs, settings={"settle": 2}, rows=[
-        t_row("gpt-alias", "snap-x", "snap-y", 2, kind="model"),
-        t_row("gpt-alias", "snap-y", "snap-x", 4, kind="model"),
-        t_row("gpt-alias", "snap-x", "snap-y", 6, kind="model"),
-    ], unversioned=0)
+    return TraceCase(
+        observations=obs,
+        settings={"settle": 2},
+        rows=[
+            t_row("gpt-alias", "snap-x", "snap-y", 2, kind="model"),
+            t_row("gpt-alias", "snap-y", "snap-x", 4, kind="model"),
+            t_row("gpt-alias", "snap-x", "snap-y", 6, kind="model"),
+        ],
+        unversioned=0,
+    )
 
 
 def short_flips() -> TraceCase:
     """Flips shorter than `settle` 3: Y twice, Z once, X: nothing is reported."""
     flips = ["snap-x", "snap-y", "snap-y", "snap-x", "snap-z", "snap-x", "snap-y", "snap-y"]
-    return TraceCase(observations=[model_obs(n, "gpt-alias", r) for n, r in enumerate(flips)], settings={"settle": 3}, rows=[])
+    return TraceCase(
+        observations=[model_obs(n, "gpt-alias", r) for n, r in enumerate(flips)],
+        settings={"settle": 3},
+        rows=[],
+    )
 
 
 def every_flip() -> TraceCase:
     """With `settle` 1 every flip is a change."""
     flips = ["snap-x", "snap-y", "snap-x", "snap-x", "snap-y"]
-    return TraceCase(observations=[model_obs(n, "gpt-alias", r) for n, r in enumerate(flips)], settings={"settle": 1}, rows=[
-        t_row("gpt-alias", "snap-x", "snap-y", 1, kind="model"),
-        t_row("gpt-alias", "snap-y", "snap-x", 2, kind="model"),
-        t_row("gpt-alias", "snap-x", "snap-y", 4, kind="model"),
-    ])
+    return TraceCase(
+        observations=[model_obs(n, "gpt-alias", r) for n, r in enumerate(flips)],
+        settings={"settle": 1},
+        rows=[
+            t_row("gpt-alias", "snap-x", "snap-y", 1, kind="model"),
+            t_row("gpt-alias", "snap-y", "snap-x", 2, kind="model"),
+            t_row("gpt-alias", "snap-x", "snap-y", 4, kind="model"),
+        ],
+    )
 
 
 def request_model() -> TraceCase:
     """A change of request model is a different node, not a change (CS2.4): model-a always answered
     by snap-a, then model-b always answered by snap-b. Nothing is reported."""
-    obs = [model_obs(n, "model-a", "snap-a") for n in range(3)] + [model_obs(3 + n, "model-b", "snap-b") for n in range(3)]
+    obs = [model_obs(n, "model-a", "snap-a") for n in range(3)] + [
+        model_obs(3 + n, "model-b", "snap-b") for n in range(3)
+    ]
     return TraceCase(observations=obs, settings={"settle": 1}, rows=[])
 
 
@@ -341,13 +462,21 @@ def response_model() -> TraceCase:
     request model and `before` and `after` the two response models (CS2.4). Spans with a request
     model and no response model, or the other way round, are no pair."""
     obs = [
-        model_obs(0, "gpt-4o", "gpt-4o-2024-08-06"), model_obs(1, "gpt-4o", "gpt-4o-2024-08-06"),
-        model_obs(2, "gpt-4o", None), model_obs(3, None, "gpt-4o-2024-11-20"),
-        model_obs(4, "gpt-4o", "gpt-4o-2024-11-20"), model_obs(5, "gpt-4o", "gpt-4o-2024-11-20"),
+        model_obs(0, "gpt-4o", "gpt-4o-2024-08-06"),
+        model_obs(1, "gpt-4o", "gpt-4o-2024-08-06"),
+        model_obs(2, "gpt-4o", None),
+        model_obs(3, None, "gpt-4o-2024-11-20"),
+        model_obs(4, "gpt-4o", "gpt-4o-2024-11-20"),
+        model_obs(5, "gpt-4o", "gpt-4o-2024-11-20"),
     ]
-    return TraceCase(observations=obs, settings={"settle": 2}, rows=[
-        t_row("gpt-4o", "gpt-4o-2024-08-06", "gpt-4o-2024-11-20", 4, kind="model"),
-    ], unversioned=2)
+    return TraceCase(
+        observations=obs,
+        settings={"settle": 2},
+        rows=[
+            t_row("gpt-4o", "gpt-4o-2024-08-06", "gpt-4o-2024-11-20", 4, kind="model"),
+        ],
+        unversioned=2,
+    )
 
 
 def nameless() -> TraceCase:
@@ -355,42 +484,72 @@ def nameless() -> TraceCase:
     one, interleaved with a named service's: counted, and given to no node (CS2.33)."""
     obs = versions("pricing", 0, "v1", "v1", "v2", "v2")
     obs += [
-        svc_obs(0.5, None, "v9"), svc_obs(1.5, "", "v9"), svc_obs(2.5, "unknown_service", "v9"),
-        svc_obs(3.5, "unknown_service:python3.12", "v9"), model_obs(4.5, "gpt-4o", "snap-q", name=None),
-        model_obs(5, "gpt-4o", "snap-r", name="unknown_service:node"), model_obs(5.5, "gpt-4o", "snap-r", name=""),
+        svc_obs(0.5, None, "v9"),
+        svc_obs(1.5, "", "v9"),
+        svc_obs(2.5, "unknown_service", "v9"),
+        svc_obs(3.5, "unknown_service:python3.12", "v9"),
+        model_obs(4.5, "gpt-4o", "snap-q", name=None),
+        model_obs(5, "gpt-4o", "snap-r", name="unknown_service:node"),
+        model_obs(5.5, "gpt-4o", "snap-r", name=""),
     ]
     # Were the nameless spans' model pairs read, gpt-4o would change from snap-q to snap-r at 5.
-    return TraceCase(observations=obs, settings={"settle": 2}, rows=[t_row("pricing", "v1", "v2", 2)], unnamed=7)
+    return TraceCase(
+        observations=obs, settings={"settle": 2}, rows=[t_row("pricing", "v1", "v2", 2)], unnamed=7
+    )
 
 
 def environments() -> TraceCase:
     """No environment: `environment_when_missing` when it is a name; each environment is its own
     node; an environment that is not an identifier is hashed."""
-    obs = versions("pricing", 0, "v1", "v2", environment=None) + versions("pricing", 2, "v1", "v3", environment="staging")
+    obs = versions("pricing", 0, "v1", "v2", environment=None) + versions(
+        "pricing", 2, "v1", "v3", environment="staging"
+    )
     obs += versions("pricing", 4, "v1", "v4", environment="eu west")
-    return TraceCase(observations=obs, settings={"settle": 1, "environment_when_missing": "production"}, rows=[
-        t_row("pricing", "v1", "v2", 1), t_row("pricing", "v1", "v3", 3, environment="staging"),
-        t_row("pricing", "v1", "v4", 5, environment=sha("eu west")),
-    ])
+    return TraceCase(
+        observations=obs,
+        settings={"settle": 1, "environment_when_missing": "production"},
+        rows=[
+            t_row("pricing", "v1", "v2", 1),
+            t_row("pricing", "v1", "v3", 3, environment="staging"),
+            t_row("pricing", "v1", "v4", 5, environment=sha("eu west")),
+        ],
+    )
 
 
 def dropped_for_environment() -> TraceCase:
     """With `environment_when_missing` None, an observation with no environment, or an empty one,
     is dropped and counted; the rest are read as usual."""
-    obs = versions("pricing", 0, "v1", "v2") + [svc_obs(2, "pricing", "v3", None), svc_obs(3, "pricing", "v4", "")]
-    return TraceCase(observations=obs, settings={"settle": 1}, rows=[t_row("pricing", "v1", "v2", 1)], no_environment=2)
+    obs = versions("pricing", 0, "v1", "v2") + [
+        svc_obs(2, "pricing", "v3", None),
+        svc_obs(3, "pricing", "v4", ""),
+    ]
+    return TraceCase(
+        observations=obs,
+        settings={"settle": 1},
+        rows=[t_row("pricing", "v1", "v2", 1)],
+        no_environment=2,
+    )
 
 
 def unversioned() -> TraceCase:
     """Named with no version and no model pair: counted. Named with no version and a pair: a
     model observation only, not counted. An empty version is no version."""
     obs = versions("pricing", 0, "v1", "v2") + [
-        svc_obs(2, "pricing", None), svc_obs(3, "pricing", ""), svc_obs(4, "search", None, request_model="gpt-4o"),
-        model_obs(5, "gpt-4o", "snap-a", name="pricing"), model_obs(6, "gpt-4o", "snap-b", name="pricing"),
+        svc_obs(2, "pricing", None),
+        svc_obs(3, "pricing", ""),
+        svc_obs(4, "search", None, request_model="gpt-4o"),
+        model_obs(5, "gpt-4o", "snap-a", name="pricing"),
+        model_obs(6, "gpt-4o", "snap-b", name="pricing"),
     ]
-    return TraceCase(observations=obs, settings={"settle": 1}, rows=[
-        t_row("pricing", "v1", "v2", 1), t_row("gpt-4o", "snap-a", "snap-b", 6, kind="model"),
-    ], unversioned=3)
+    return TraceCase(
+        observations=obs,
+        settings={"settle": 1},
+        rows=[
+            t_row("pricing", "v1", "v2", 1),
+            t_row("gpt-4o", "snap-a", "snap-b", 6, kind="model"),
+        ],
+        unversioned=3,
+    )
 
 
 def labels() -> TraceCase:
@@ -399,14 +558,22 @@ def labels() -> TraceCase:
     the nodes it names, by the name the change carries."""
     long = "build-" + "9" * 220
     obs = [
-        svc_obs(0, "pricing-svc", "release 1"), svc_obs(1, "pricing-svc", "release 2"),
-        svc_obs(2, "search api", "1.0"), svc_obs(3, "search api", long),
-        svc_obs(4, "billing", "b1"), svc_obs(5, "billing", "b2"),
-        model_obs(6, "my model", "snap a"), model_obs(7, "my model", "snap b"),
+        svc_obs(0, "pricing-svc", "release 1"),
+        svc_obs(1, "pricing-svc", "release 2"),
+        svc_obs(2, "search api", "1.0"),
+        svc_obs(3, "search api", long),
+        svc_obs(4, "billing", "b1"),
+        svc_obs(5, "billing", "b2"),
+        model_obs(6, "my model", "snap a"),
+        model_obs(7, "my model", "snap b"),
     ]
     return TraceCase(
         observations=obs,
-        settings={"settle": 1, "names": {"pricing-svc": "pricing"}, "only": ["pricing", sha("search api"), sha("my model")]},
+        settings={
+            "settle": 1,
+            "names": {"pricing-svc": "pricing"},
+            "only": ["pricing", sha("search api"), sha("my model")],
+        },
         rows=[
             t_row("pricing", sha("release 1"), sha("release 2"), 1),
             t_row(sha("search api"), "1.0", sha(long), 3),
@@ -416,8 +583,15 @@ def labels() -> TraceCase:
 
 
 TRACE_CASES: dict[str, Callable[[], TraceCase]] = {
-    "canary": canary, "alias": alias, "short_flips": short_flips, "every_flip": every_flip,
-    "request_model": request_model, "response_model": response_model, "nameless": nameless,
-    "environments": environments, "dropped_for_environment": dropped_for_environment, "unversioned": unversioned,
+    "canary": canary,
+    "alias": alias,
+    "short_flips": short_flips,
+    "every_flip": every_flip,
+    "request_model": request_model,
+    "response_model": response_model,
+    "nameless": nameless,
+    "environments": environments,
+    "dropped_for_environment": dropped_for_environment,
+    "unversioned": unversioned,
     "labels": labels,
 }

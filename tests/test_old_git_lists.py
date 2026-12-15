@@ -41,8 +41,12 @@ def test_the_file_list_names_existing_test_files_by_their_path_from_the_root() -
     for line in lines:
         assert " " not in line and "::" not in line, f"{line!r} is not a bare path"
         path = Path(line)
-        assert not path.is_absolute() and ".." not in path.parts, f"{line!r} is not a path from the root"
-        assert path.parts[0] == "tests" and path.name.startswith("test_") and path.suffix == ".py", f"{line!r} is not a test file"
+        assert not path.is_absolute() and ".." not in path.parts, (
+            f"{line!r} is not a path from the root"
+        )
+        assert (
+            path.parts[0] == "tests" and path.name.startswith("test_") and path.suffix == ".py"
+        ), f"{line!r} is not a test file"
         assert (ROOT / path).is_file(), f"{line!r} does not exist"
 
 
@@ -51,4 +55,6 @@ def test_the_skip_list_names_tests_in_files_the_job_runs() -> None:
     for line in lines_of(SKIPS):
         file, sep, name = line.partition("::")
         assert sep and name, f"{line!r} is not a pytest id"
-        assert file in files, f"{line!r} is in no file of old_git_files.txt, so it can never run in the job"
+        assert file in files, (
+            f"{line!r} is in no file of old_git_files.txt, so it can never run in the job"
+        )

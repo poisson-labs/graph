@@ -37,7 +37,9 @@ GRID = list(range(-20, 95, 5))  # minutes from 14:00; the first before point is 
 WIDTH = timedelta(minutes=4)  # under half the quiet period, so no uncertainty crosses a whole set
 
 
-def _sightings_of(draw: Any, index: int, minute: int, approximate: bool) -> list[tuple[str, str, datetime, str]]:
+def _sightings_of(
+    draw: Any, index: int, minute: int, approximate: bool
+) -> list[tuple[str, str, datetime, str]]:
     """One or two sources reporting one event: (source, id, time, precision)."""
     first = draw(st.sampled_from(SOURCES))
     out = []
@@ -45,14 +47,21 @@ def _sightings_of(draw: Any, index: int, minute: int, approximate: bool) -> list
         offset = draw(st.integers(min_value=-270, max_value=270))
         out.append((first, f"{first}-e{index}", sh.at(minute, offset), "approximate"))
     else:
-        out.append((first, f"{first}-e{index}", sh.at(minute), draw(st.sampled_from(["exact", "minute"]))))
+        out.append(
+            (first, f"{first}-e{index}", sh.at(minute), draw(st.sampled_from(["exact", "minute"])))
+        )
     if draw(st.integers(min_value=0, max_value=3)) == 0:
         second = draw(st.sampled_from([s for s in SOURCES if s != first]))
         if approximate:
             when, precision = out[0][2], "approximate"
         else:
-            skew = draw(st.sampled_from([0, 0, 0, 5]))  # mostly the same instant; sometimes a source's skew
-            when, precision = sh.at(minute + skew), draw(st.sampled_from(["exact", "minute", "approximate"]))
+            skew = draw(
+                st.sampled_from([0, 0, 0, 5])
+            )  # mostly the same instant; sometimes a source's skew
+            when, precision = (
+                sh.at(minute + skew),
+                draw(st.sampled_from(["exact", "minute", "approximate"])),
+            )
         out.append((second, f"{second}-e{index}", when, precision))
     return out
 
@@ -73,8 +82,16 @@ def event(draw: Any, index: int) -> list[Any]:
     for source, event_id, when, precision in _sightings_of(draw, index, minute, approximate):
         reports.append(
             sh.h.change(
-                service=node[0], kind=node[1], environment=env, before=before, after=after,
-                pinnable=sides, source=source, id=event_id, when=when, precision=precision,
+                service=node[0],
+                kind=node[1],
+                environment=env,
+                before=before,
+                after=after,
+                pinnable=sides,
+                source=source,
+                id=event_id,
+                when=when,
+                precision=precision,
             )
         )
     return reports
@@ -96,9 +113,16 @@ def chained(draw: Any, start: int) -> list[Any]:
         minute += draw(st.sampled_from([0, 5, 5, 10]))
         reports.append(
             sh.h.change(
-                service=node[0], kind=node[1], environment=sh.ENV, before=b, after=a,
-                pinnable=frozenset({"after"}), source=source, id=f"{source}-c{start + i}",
-                when=sh.at(minute), precision="exact",
+                service=node[0],
+                kind=node[1],
+                environment=sh.ENV,
+                before=b,
+                after=a,
+                pinnable=frozenset({"after"}),
+                source=source,
+                id=f"{source}-c{start + i}",
+                when=sh.at(minute),
+                precision="exact",
             )
         )
     return reports
@@ -144,13 +168,24 @@ def every_case_listed(reports: list[Any]) -> dict[str, bool]:
     for r in reports:
         for s in r.sightings:
             if s.precision != "approximate":
-                precise_times.setdefault((r.environment, r.service, r.kind), []).append(s.effective_at)
+                precise_times.setdefault((r.environment, r.service, r.kind), []).append(
+                    s.effective_at
+                )
     ties = any(len(t) != len(set(t)) for t in precise_times.values())
-    reapplied = any(len({s.effective_at for r in group for s in r.sightings}) > 1 for group in by_key.values())
+    reapplied = any(
+        len({s.effective_at for r in group for s in r.sightings}) > 1 for group in by_key.values()
+    )
     across_sources = any(
-        a.after == b.before and a.sightings[0].source != b.sightings[0].source
+        a.after == b.before
+        and a.sightings[0].source != b.sightings[0].source
         and (a.service, a.kind) == (b.service, b.kind)
-        for a in reports for b in reports
+        for a in reports
+        for b in reports
     )
     approximate = any(all(s.precision == "approximate" for s in r.sightings) for r in reports)
-    return {"ties": ties, "reapplied": reapplied, "across_sources": across_sources, "approximate": approximate}
+    return {
+        "ties": ties,
+        "reapplied": reapplied,
+        "across_sources": across_sources,
+        "approximate": approximate,
+    }

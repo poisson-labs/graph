@@ -26,12 +26,23 @@ from tests.test_cs1_imports import NETWORK_MODULES
 from tests.test_cs1_imports import top as unit_of
 
 ROOT = Path(__file__).resolve().parent.parent
-FOUR = ("poisson_graph.git", "poisson_graph.setup", "poisson_graph.otel", "poisson_graph.downstream")
+FOUR = (
+    "poisson_graph.git",
+    "poisson_graph.setup",
+    "poisson_graph.otel",
+    "poisson_graph.downstream",
+)
 
 
 def run_child(code: str) -> dict[str, Any]:
-    done = subprocess.run([sys.executable, "-I", "-c", f"ROOT = {str(ROOT)!r}\n" + code], capture_output=True, text=True,
-                          timeout=300, check=False, cwd=str(ROOT))
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", f"ROOT = {str(ROOT)!r}\n" + code],
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+        cwd=str(ROOT),
+    )
     assert done.returncode == 0, done.stderr[-3000:]
     result: dict[str, Any] = json.loads(done.stdout)
     return result
@@ -61,13 +72,19 @@ def top_probe() -> dict[str, Any]:
     return run_child(TOP_PROBE)
 
 
-def test_lf1_03_importing_the_package_loads_none_of_the_four_subpackages_nor_the_map_nor_the_command() -> None:
+def test_lf1_03_importing_the_package_loads_none_of_the_four_subpackages_nor_the_map_nor_the_command() -> (
+    None
+):
     seen = top_probe()
-    assert [n for n in seen["new"] if under(n, (*FOUR, "poisson_graph.map", "poisson_graph.cli"))] == []
+    assert [
+        n for n in seen["new"] if under(n, (*FOUR, "poisson_graph.map", "poisson_graph.cli"))
+    ] == []
     assert [n for n in seen["new"] if n.startswith("poisson_graph._map")] == []
 
 
-def test_lf1_03_is_identifier_is_there_after_importing_the_package_and_reading_it_loads_nothing() -> None:
+def test_lf1_03_is_identifier_is_there_after_importing_the_package_and_reading_it_loads_nothing() -> (
+    None
+):
     seen = top_probe()
     assert seen["more"] == []
     assert seen["same"] is True
@@ -112,23 +129,50 @@ def map_probe() -> dict[str, Any]:
 def test_lf1_04_the_map_and_both_calls_load_none_of_the_four_subpackages() -> None:
     seen = map_probe()
     assert seen["answers"][0] == "()" and seen["answers"][3] != "loaded"
-    assert len(seen["answers"]) == 12 and "loaded" not in seen["answers"][4:] and "()" not in seen["answers"][4:]
+    assert (
+        len(seen["answers"]) == 12
+        and "loaded" not in seen["answers"][4:]
+        and "()" not in seen["answers"][4:]
+    )
     assert [n for n in seen["new"] if under(n, FOUR)] == []
 
 
-def test_lf1_04_the_map_and_both_calls_load_no_network_module_and_nothing_outside_the_standard_library_and_the_package() -> None:
+def test_lf1_04_the_map_and_both_calls_load_no_network_module_and_nothing_outside_the_standard_library_and_the_package() -> (
+    None
+):
     seen = map_probe()
     assert [n for n in seen["new"] if n in NETWORK_MODULES] == []
     stdlib = set(seen["stdlib"])
-    assert [n for n in seen["new"] if unit_of(n) not in stdlib and unit_of(n) != "poisson_graph"] == []
+    assert [
+        n for n in seen["new"] if unit_of(n) not in stdlib and unit_of(n) != "poisson_graph"
+    ] == []
 
 
-def test_lf1_04_the_map_and_both_calls_load_from_the_package_only_the_core_the_change_sets_and_the_map_s_files() -> None:
+def test_lf1_04_the_map_and_both_calls_load_from_the_package_only_the_core_the_change_sets_and_the_map_s_files() -> (
+    None
+):
     seen = map_probe()
-    cs1 = {"poisson_graph", "poisson_graph._join", "poisson_graph._json", "poisson_graph._record", "poisson_graph._source"}
-    cs4 = {"poisson_graph.sets", "poisson_graph._sets_json", "poisson_graph._sets_objects", "poisson_graph._sets_rules"}
+    cs1 = {
+        "poisson_graph",
+        "poisson_graph._join",
+        "poisson_graph._json",
+        "poisson_graph._record",
+        "poisson_graph._source",
+    }
+    cs4 = {
+        "poisson_graph.sets",
+        "poisson_graph._sets_json",
+        "poisson_graph._sets_objects",
+        "poisson_graph._sets_rules",
+    }
     ours = [n for n in seen["new"] if unit_of(n) == "poisson_graph"]
-    others = [n for n in ours if n not in cs1 | cs4 and n != "poisson_graph.map" and not n.startswith(("poisson_graph._map_", "poisson_graph.map."))]
+    others = [
+        n
+        for n in ours
+        if n not in cs1 | cs4
+        and n != "poisson_graph.map"
+        and not n.startswith(("poisson_graph._map_", "poisson_graph.map."))
+    ]
     assert others == []
 
 
@@ -224,7 +268,9 @@ def pure_probe() -> dict[str, Any]:
     return run_child(PURE_PROBE)
 
 
-def test_lf1_05_no_new_function_reads_a_clock_a_file_a_socket_or_the_environment_and_each_answers_the_same_twice() -> None:
+def test_lf1_05_no_new_function_reads_a_clock_a_file_a_socket_or_the_environment_and_each_answers_the_same_twice() -> (
+    None
+):
     seen = pure_probe()
     assert seen["touched"] == [], seen
     assert seen["error"] is None, seen
@@ -233,13 +279,25 @@ def test_lf1_05_no_new_function_reads_a_clock_a_file_a_socket_or_the_environment
 
 def new_sources() -> list[Path]:
     """The files that hold the new names, and the modules that make them public."""
-    files = {Path(importlib.import_module(m).__file__ or "") for m in ("poisson_graph", "poisson_graph.map", "poisson_graph.setup")}
-    for function in (h.MAP().check_setup, h.MAP().core_paths, h.MAP().SetupProblem, h.MAP().CorePaths, h.SETUP().hash_files, h.TOP().is_identifier):
+    files = {
+        Path(importlib.import_module(m).__file__ or "")
+        for m in ("poisson_graph", "poisson_graph.map", "poisson_graph.setup")
+    }
+    for function in (
+        h.MAP().check_setup,
+        h.MAP().core_paths,
+        h.MAP().SetupProblem,
+        h.MAP().CorePaths,
+        h.SETUP().hash_files,
+        h.TOP().is_identifier,
+    ):
         files.add(Path(inspect.getsourcefile(function) or ""))
     return sorted(files)
 
 
-def test_lf1_05_every_file_that_holds_a_new_name_imports_only_the_standard_library_and_the_package() -> None:
+def test_lf1_05_every_file_that_holds_a_new_name_imports_only_the_standard_library_and_the_package() -> (
+    None
+):
     files = new_sources()
     assert len(files) >= 4
     for path in files:
@@ -248,15 +306,24 @@ def test_lf1_05_every_file_that_holds_a_new_name_imports_only_the_standard_libra
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     top = alias.name.split(".")[0]
-                    assert top in sys.stdlib_module_names or top == "poisson_graph", f"{path.name} imports {alias.name}"
+                    assert top in sys.stdlib_module_names or top == "poisson_graph", (
+                        f"{path.name} imports {alias.name}"
+                    )
                     assert alias.name not in NETWORK_MODULES, f"{path.name} imports {alias.name}"
             if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                 top = node.module.split(".")[0]
-                assert top in sys.stdlib_module_names or top == "poisson_graph", f"{path.name} imports {node.module}"
+                assert top in sys.stdlib_module_names or top == "poisson_graph", (
+                    f"{path.name} imports {node.module}"
+                )
                 assert node.module not in NETWORK_MODULES, f"{path.name} imports {node.module}"
 
 
 def test_lf1_05_the_map_s_new_functions_are_written_in_the_map_s_own_files() -> None:
-    for function in (h.MAP().check_setup, h.MAP().core_paths, h.MAP().SetupProblem, h.MAP().CorePaths):
+    for function in (
+        h.MAP().check_setup,
+        h.MAP().core_paths,
+        h.MAP().SetupProblem,
+        h.MAP().CorePaths,
+    ):
         name = Path(inspect.getsourcefile(function) or "").name
         assert name == "map.py" or name.startswith("_map_"), name

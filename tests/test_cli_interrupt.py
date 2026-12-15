@@ -62,7 +62,10 @@ def script() -> Path:
     return found
 
 
-LAUNCHERS = {"script": lambda: [str(script())], "python -m": lambda: [sys.executable, "-m", "poisson_graph"]}
+LAUNCHERS = {
+    "script": lambda: [str(script())],
+    "python -m": lambda: [sys.executable, "-m", "poisson_graph"],
+}
 
 
 def base_environment(ready: Path) -> dict[str, str]:
@@ -96,7 +99,9 @@ def _end_own_sleeper(ready: Path) -> None:
         return
     if pid == 0:
         return
-    seen = subprocess.run(["ps", "-p", str(pid), "-o", "comm="], capture_output=True, text=True, check=False)
+    seen = subprocess.run(
+        ["ps", "-p", str(pid), "-o", "comm="], capture_output=True, text=True, check=False
+    )
     if seen.stdout.strip().endswith("sleep"):
         try:
             os.kill(pid, signal.SIGKILL)
@@ -104,9 +109,18 @@ def _end_own_sleeper(ready: Path) -> None:
             pass
 
 
-def interrupt(command: list[str], cwd: Path, env: dict[str, str], ready: Path) -> tuple[int, bytes, bytes]:
+def interrupt(
+    command: list[str], cwd: Path, env: dict[str, str], ready: Path
+) -> tuple[int, bytes, bytes]:
     """Start the command, wait until it is inside its wait, send it SIGINT, and collect it."""
-    process = subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    process = subprocess.Popen(
+        command,
+        cwd=cwd,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
     try:
         deadline = time.monotonic() + 60
         while not ready.exists():
@@ -131,14 +145,20 @@ def interrupt(command: list[str], cwd: Path, env: dict[str, str], ready: Path) -
 
 def check_stopped(code: int, out: bytes, err: bytes) -> None:
     text = err.decode("utf-8", "replace")
-    assert "Traceback" not in text and "KeyboardInterrupt" not in text, f"a traceback on standard error: {text[-600:]!r}"
-    assert code == 130, f"exit {code}, not 130 (a negative status is death by the signal); standard error: {text[-300:]!r}"
+    assert "Traceback" not in text and "KeyboardInterrupt" not in text, (
+        f"a traceback on standard error: {text[-600:]!r}"
+    )
+    assert code == 130, (
+        f"exit {code}, not 130 (a negative status is death by the signal); standard error: {text[-300:]!r}"
+    )
     assert out == b"", f"standard output got {out[:200]!r}"
     assert STYLE.match(text), f"not one plain line in the command's style: {text!r}"
 
 
 @pytest.mark.parametrize("launcher", list(LAUNCHERS))
-def test_ctrl_c_in_the_dispatcher_exits_130_with_one_plain_line_and_no_traceback(launcher: str, tmp_path: Path) -> None:
+def test_ctrl_c_in_the_dispatcher_exits_130_with_one_plain_line_and_no_traceback(
+    launcher: str, tmp_path: Path
+) -> None:
     ready = tmp_path / "ready"
     env = base_environment(ready)
     slow_import(tmp_path, env)
@@ -146,18 +166,29 @@ def test_ctrl_c_in_the_dispatcher_exits_130_with_one_plain_line_and_no_traceback
 
 
 @pytest.mark.parametrize("launcher", list(LAUNCHERS))
-def test_ctrl_c_in_deploy_exits_130_with_one_plain_line_and_no_traceback(launcher: str, tmp_path: Path) -> None:
+def test_ctrl_c_in_deploy_exits_130_with_one_plain_line_and_no_traceback(
+    launcher: str, tmp_path: Path
+) -> None:
     ready = tmp_path / "ready"
     env = base_environment(ready)
     slow_git(tmp_path, env)
     work = tmp_path / "work"
     work.mkdir()
-    command = [*LAUNCHERS[launcher](), "deploy", "--service", "pricing", "--environment", "production"]
+    command = [
+        *LAUNCHERS[launcher](),
+        "deploy",
+        "--service",
+        "pricing",
+        "--environment",
+        "production",
+    ]
     check_stopped(*interrupt(command, work, env, ready))
 
 
 @pytest.mark.parametrize("launcher", list(LAUNCHERS))
-def test_ctrl_c_in_downstream_exits_130_with_one_plain_line_and_no_traceback(launcher: str, tmp_path: Path) -> None:
+def test_ctrl_c_in_downstream_exits_130_with_one_plain_line_and_no_traceback(
+    launcher: str, tmp_path: Path
+) -> None:
     ready = tmp_path / "ready"
     env = base_environment(ready)
     slow_git(tmp_path, env)

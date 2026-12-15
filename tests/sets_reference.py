@@ -99,7 +99,8 @@ def precise_steps(changes: list[Any]) -> Precise:
             entries.append((members[0][0], members[0][1], None))
             continue
         orders = [
-            order for order in itertools.permutations(members)
+            order
+            for order in itertools.permutations(members)
             if all(links(a[0], b[0]) for a, b in zip(order, order[1:]))
         ]
         if len(orders) == 1:
@@ -120,7 +121,9 @@ def precise_steps(changes: list[Any]) -> Precise:
     steps = []
     for change, sightings, tie in runs:
         first = min(sightings, key=sighting_order)
-        steps.append(RStep(change=change, at=first.effective_at, precision=first.precision, tied=tie))
+        steps.append(
+            RStep(change=change, at=first.effective_at, precision=first.precision, tied=tie)
+        )
     return Precise(steps=steps)
 
 
@@ -135,7 +138,11 @@ class Anchor:
 
 
 def find_anchor(
-    precise: list[RStep], approximates: list[Any], *, before_at: datetime, measured: str,
+    precise: list[RStep],
+    approximates: list[Any],
+    *,
+    before_at: datetime,
+    measured: str,
     width: timedelta,
 ) -> Anchor | None:
     """The last earlier step that set the node to the measured version. Given approximate
@@ -174,11 +181,17 @@ class NodeResult:
 
 
 def work_out_node(
-    changes: list[Any], *, before_at: datetime, close_at: datetime, measured: str | None,
+    changes: list[Any],
+    *,
+    before_at: datetime,
+    close_at: datetime,
+    measured: str | None,
     width: timedelta,
 ) -> NodeResult:
     precise_changes = [c for c in changes if not is_approximate(c)]
-    approximates = sorted((c for c in changes if is_approximate(c)), key=lambda c: (c.effective_at, c.key))
+    approximates = sorted(
+        (c for c in changes if is_approximate(c)), key=lambda c: (c.effective_at, c.key)
+    )
     steps = precise_steps(precise_changes).steps
 
     # Which precise steps are in the set: late ones (whose anchor is precise only) and
@@ -187,7 +200,9 @@ def work_out_node(
     anchor = None  # for approximate changes: approximate ones count too
     if measured is not None:
         precise_anchor = find_anchor(steps, [], before_at=before_at, measured=measured, width=width)
-        anchor = find_anchor(steps, approximates, before_at=before_at, measured=measured, width=width)
+        anchor = find_anchor(
+            steps, approximates, before_at=before_at, measured=measured, width=width
+        )
     late: list[int] = []
     if precise_anchor is not None and precise_anchor.index is not None:
         late = [i for i, s in enumerate(steps) if s.at <= before_at and i > precise_anchor.index]
@@ -215,7 +230,9 @@ def work_out_node(
             crosses_before = hi > before_at  # otherwise wholly at or before it
             if links_on:
                 if anchor is None or lo > anchor.hi:
-                    late_approximate.append(RStep(change=change, at=t, precision="approximate", late=True))
+                    late_approximate.append(
+                        RStep(change=change, at=t, precision="approximate", late=True)
+                    )
                 elif hi >= anchor.lo:
                     held.append((change, "order_unknown"))
                 elif crosses_before:
@@ -290,7 +307,9 @@ def step_tuple(step: Any) -> tuple[str, datetime, str, bool]:
     return (step.change.key, step.at, step.precision, step.late)
 
 
-def candidate_entry(service: str, kind: str, before: str | None, steps: list[Any]) -> dict[str, Any]:
+def candidate_entry(
+    service: str, kind: str, before: str | None, steps: list[Any]
+) -> dict[str, Any]:
     first, last = steps[0], steps[-1]
     breaks = []
     for i, step in enumerate(steps):
@@ -331,8 +350,13 @@ def rolled_back_entry(service: str, kind: str, version: str, steps: list[Any]) -
 
 
 def build(
-    changes: Iterable[Any], *, environment: str, before_at: datetime,
-    measured: Mapping[Node, str], close_at: datetime, width: timedelta,
+    changes: Iterable[Any],
+    *,
+    environment: str,
+    before_at: datetime,
+    measured: Mapping[Node, str],
+    close_at: datetime,
+    width: timedelta,
 ) -> dict[str, Any]:
     """What `build` lists, in the plain form: candidates, rolled back, held, the conflicts it
     carries, and where every change given for the environment went."""
@@ -346,7 +370,10 @@ def build(
     place: dict[str, str] = {}
     for node in sorted(nodes):
         result = work_out_node(
-            nodes[node], before_at=before_at, close_at=close_at, measured=measured.get(node),
+            nodes[node],
+            before_at=before_at,
+            close_at=close_at,
+            measured=measured.get(node),
             width=width,
         )
         for change, reason in result.held:
@@ -385,7 +412,9 @@ def build(
     }
 
 
-def next_measured(result: Mapping[str, Any], measured: Mapping[Node, str], changes: Iterable[Any]) -> dict[Node, str]:
+def next_measured(
+    result: Mapping[str, Any], measured: Mapping[Node, str], changes: Iterable[Any]
+) -> dict[Node, str]:
     """CS4.38: candidates' nodes take their after, rolled-back nodes
     their version, and a node with a change held for any reason but `straddles_close` is
     forgotten."""
@@ -402,8 +431,13 @@ def next_measured(result: Mapping[str, Any], measured: Mapping[Node, str], chang
 
 
 def close_time(
-    changes: Iterable[Any], *, environment: str, before_at: datetime,
-    measured: Mapping[Node, str], quiet: timedelta, longest_wait: timedelta,
+    changes: Iterable[Any],
+    *,
+    environment: str,
+    before_at: datetime,
+    measured: Mapping[Node, str],
+    quiet: timedelta,
+    longest_wait: timedelta,
 ) -> tuple[datetime, str] | None:
     """When a set closes. Approximate changes take no part: they neither open nor close a set, and they never
     move the anchor of a precise step."""

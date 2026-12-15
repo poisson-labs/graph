@@ -27,12 +27,44 @@ SECRET = "test-secret-for-the-acme-fake"
 SINCE, UNTIL = h.at(-30), h.at(60)
 
 DEPLOYS = [
-    {"id": "d1", "service": "pricing", "env": "production", "from": "aaa1", "to": "bbb2", "at": h.at(3)},
-    {"id": "d2", "service": "search", "env": "production", "from": "ccc3", "to": "ddd4", "at": h.at(10)},
-    {"id": "d3", "service": "pricing", "env": "staging", "from": "aaa1", "to": "bbb2", "at": h.at(-20)},
-    {"id": "d4", "service": "pricing", "env": "production", "from": "bbb2", "to": "eee5", "at": h.at(120)},
+    {
+        "id": "d1",
+        "service": "pricing",
+        "env": "production",
+        "from": "aaa1",
+        "to": "bbb2",
+        "at": h.at(3),
+    },
+    {
+        "id": "d2",
+        "service": "search",
+        "env": "production",
+        "from": "ccc3",
+        "to": "ddd4",
+        "at": h.at(10),
+    },
+    {
+        "id": "d3",
+        "service": "pricing",
+        "env": "staging",
+        "from": "aaa1",
+        "to": "bbb2",
+        "at": h.at(-20),
+    },
+    {
+        "id": "d4",
+        "service": "pricing",
+        "env": "production",
+        "from": "bbb2",
+        "to": "eee5",
+        "at": h.at(120),
+    },
 ]
-IMAGES = {"aaa1": "registry/pricing:aaa1", "bbb2": "registry/pricing:bbb2", "ddd4": "registry/search:ddd4"}
+IMAGES = {
+    "aaa1": "registry/pricing:aaa1",
+    "bbb2": "registry/pricing:bbb2",
+    "ddd4": "registry/search:ddd4",
+}
 VERDICTS = {"bbb2": "Stable"}
 
 PARTNERS = ("ddtrace", "datadog", "sentry_sdk", "ldclient", "launchdarkly")
@@ -63,9 +95,18 @@ def loaded() -> Any:
 def scripted(deploy_id: str, *, pinnable: frozenset[str]) -> Any:
     d = next(d for d in DEPLOYS if d["id"] == deploy_id)
     return pu.Change(
-        service=d["service"], kind="code_deploy", environment=d["env"], before=d["from"], after=d["to"],
-        scope=pu.Scope(fraction=1.0, random=None), pinnable=pinnable,
-        sightings=(pu.Sighting(source="acme", id=d["id"], effective_at=d["at"], precision="minute", evidence=None),),
+        service=d["service"],
+        kind="code_deploy",
+        environment=d["env"],
+        before=d["from"],
+        after=d["to"],
+        scope=pu.Scope(fraction=1.0, random=None),
+        pinnable=pinnable,
+        sightings=(
+            pu.Sighting(
+                source="acme", id=d["id"], effective_at=d["at"], precision="minute", evidence=None
+            ),
+        ),
     )
 
 
@@ -93,8 +134,12 @@ def test_cs1_40_the_source_lives_outside_the_package_and_is_found_by_its_import_
     source = loaded()
     assert isinstance(source.source, acme.AcmeDeploys)
     assert source.info == pu.SourceInfo(
-        name="acme", kinds=frozenset({"code_deploy"}), modes=frozenset({"poll", "push"}),
-        precision="minute", pins=True, judges=True,
+        name="acme",
+        kinds=frozenset({"code_deploy"}),
+        modes=frozenset({"poll", "push"}),
+        precision="minute",
+        pins=True,
+        judges=True,
     )
 
 
@@ -120,17 +165,27 @@ def test_cs1_40_a_push_signed_with_the_wrong_secret_is_refused() -> None:
 
 def test_cs1_40_pins_are_what_the_test_scripted() -> None:
     source = h.handle(loaded())
-    assert pu.run_pin(source, change=d1(), side="before") == pu.Pin(side="before", kind="image", ref="registry/pricing:aaa1")
-    assert pu.run_pin(source, change=d1(), side="after") == pu.Pin(side="after", kind="image", ref="registry/pricing:bbb2")
-    assert pu.run_pin(source, change=d2(), side="after") == pu.Pin(side="after", kind="image", ref="registry/search:ddd4")
-    assert pu.run_pin(source, change=h.change(after="zzz9", pinnable={"after"}), side="after") is None
+    assert pu.run_pin(source, change=d1(), side="before") == pu.Pin(
+        side="before", kind="image", ref="registry/pricing:aaa1"
+    )
+    assert pu.run_pin(source, change=d1(), side="after") == pu.Pin(
+        side="after", kind="image", ref="registry/pricing:bbb2"
+    )
+    assert pu.run_pin(source, change=d2(), side="after") == pu.Pin(
+        side="after", kind="image", ref="registry/search:ddd4"
+    )
+    assert (
+        pu.run_pin(source, change=h.change(after="zzz9", pinnable={"after"}), side="after") is None
+    )
     with pytest.raises(ValueError):
         pu.run_pin(source, change=d2(), side="before")
 
 
 def test_cs1_40_evidence_is_what_the_test_scripted() -> None:
     source = h.handle(loaded())
-    assert pu.run_evidence(source, change=d1()) == pu.Evidence(word="Stable", detail={"checks": 3, "failed": []})
+    assert pu.run_evidence(source, change=d1()) == pu.Evidence(
+        word="Stable", detail={"checks": 3, "failed": []}
+    )
     assert pu.run_evidence(source, change=d2()) is None
 
 
@@ -140,19 +195,45 @@ def test_cs1_40_the_whole_path_ends_in_the_join_the_test_scripted() -> None:
     headers, body = push("d1")
     pushed = pu.run_receive(source, headers=headers, body=body)
     from_git = pu.Change(
-        service="pricing", kind="code_deploy", environment="production", before="aaa1", after="bbb2",
-        scope=pu.Scope(fraction=1.0, random=None), pinnable=frozenset(),
-        sightings=(pu.Sighting(source="git", id="push-88", effective_at=h.at(2, 30), precision="exact", evidence=None),),
+        service="pricing",
+        kind="code_deploy",
+        environment="production",
+        before="aaa1",
+        after="bbb2",
+        scope=pu.Scope(fraction=1.0, random=None),
+        pinnable=frozenset(),
+        sightings=(
+            pu.Sighting(
+                source="git",
+                id="push-88",
+                effective_at=h.at(2, 30),
+                precision="exact",
+                evidence=None,
+            ),
+        ),
     )
 
     joined = pu.join([*polled.changes, *pushed.changes, from_git])
 
     seen_by_both = pu.Change(
-        service="pricing", kind="code_deploy", environment="production", before="aaa1", after="bbb2",
-        scope=pu.Scope(fraction=1.0, random=None), pinnable=h.BOTH,
+        service="pricing",
+        kind="code_deploy",
+        environment="production",
+        before="aaa1",
+        after="bbb2",
+        scope=pu.Scope(fraction=1.0, random=None),
+        pinnable=h.BOTH,
         sightings=(
-            pu.Sighting(source="git", id="push-88", effective_at=h.at(2, 30), precision="exact", evidence=None),
-            pu.Sighting(source="acme", id="d1", effective_at=h.at(3), precision="minute", evidence=None),
+            pu.Sighting(
+                source="git",
+                id="push-88",
+                effective_at=h.at(2, 30),
+                precision="exact",
+                evidence=None,
+            ),
+            pu.Sighting(
+                source="acme", id="d1", effective_at=h.at(3), precision="minute", evidence=None
+            ),
         ),
     )
     assert joined.changes == (d3(), seen_by_both, d2())
@@ -167,7 +248,9 @@ def test_cs1_40_the_whole_path_ends_in_the_join_the_test_scripted() -> None:
 
 def test_cs1_40_the_adapter_passes_the_kit_an_adapter_author_runs() -> None:
     headers, body = push("d1")
-    report = h.kit().check_source(loaded(), sample_push=(headers, body), window=(SINCE, UNTIL), markers=[SECRET])
+    report = h.kit().check_source(
+        loaded(), sample_push=(headers, body), window=(SINCE, UNTIL), markers=[SECRET]
+    )
     assert report.failed == ()
     assert set(report.passed) == {str(n) for n in range(1, 11)}
     assert len(report.passed) == 10
@@ -191,7 +274,13 @@ def test_cs1_40_the_acceptance_needs_no_partner_s_module() -> None:
     # pull one in, nor any adapter. What an earlier test of this run loaded cannot reach it.
     done = subprocess.run(
         [sys.executable, "-I", "-c", FRESH.format(root=str(ROOT), partners=PARTNERS)],
-        cwd=ROOT, capture_output=True, text=True, timeout=300, check=False,
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
     )
     assert done.returncode == 0, done.stderr
-    assert json.loads(done.stdout.splitlines()[-1]) == [], "the acceptance loaded a partner's module or an adapter"
+    assert json.loads(done.stdout.splitlines()[-1]) == [], (
+        "the acceptance loaded a partner's module or an adapter"
+    )

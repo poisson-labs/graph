@@ -40,7 +40,9 @@ class Fake(gh.FakeGitHub):
     def _deployment(self, slug: str, d: gh.Deployment) -> dict[str, Any]:
         made = super()._deployment(slug, d)
         made["created_at"] = gh.stamp(d.created_at + MOVE)
-        made["updated_at"] = gh.stamp(max([d.created_at, *[s.created_at for s in d.statuses]]) + MOVE)
+        made["updated_at"] = gh.stamp(
+            max([d.created_at, *[s.created_at for s in d.statuses]]) + MOVE
+        )
         return made
 
     def _status(self, slug: str, d: gh.Deployment, s: gh.Status) -> dict[str, Any]:
@@ -55,7 +57,9 @@ class Fake(gh.FakeGitHub):
 
 def back(change: Any) -> Any:
     """A change the source returned, each sighting's time moved back by `MOVE`."""
-    sightings = tuple(dataclasses.replace(s, effective_at=s.effective_at - MOVE) for s in change.sightings)
+    sightings = tuple(
+        dataclasses.replace(s, effective_at=s.effective_at - MOVE) for s in change.sightings
+    )
     return dataclasses.replace(change, sightings=sightings)
 
 

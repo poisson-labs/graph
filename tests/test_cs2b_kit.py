@@ -57,36 +57,55 @@ def passes(loaded: Any, **given: Any) -> Any:
     return report
 
 
-def test_cs2_01_the_github_source_passes_the_kit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_cs2_01_the_github_source_passes_the_kit(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     monkeypatch.setenv(gh.TOKEN_ENV, M["token"])
     registered, repos, (c0, c1, c2) = marked_github(tmp_path)
     slug = registered["github"]
-    ids = Ids(deployment=5000, status=95000)  # beyond the ids the marked repo's own deployments took
+    ids = Ids(
+        deployment=5000, status=95000
+    )  # beyond the ids the marked repo's own deployments took
     # With the two the marked repo holds (c1 at 1, c2 at 2, on the seam): a rollback to c1 and a
     # redeploy of c2, so one version is deployed twice inside the window.
     for sha, minutes in ((c1, 3), (c2, 3.5)):
-        made = deployed(ids, sha, environment=M["environment"], created=at(minutes - 0.25),
-                        states=[("pending", at(minutes - 0.25)), ("success", at(minutes))], description=M["description"])
+        made = deployed(
+            ids,
+            sha,
+            environment=M["environment"],
+            created=at(minutes - 0.25),
+            states=[("pending", at(minutes - 0.25)), ("success", at(minutes))],
+            description=M["description"],
+        )
         repos[slug].append(made)
     local = gh.only_this_machine(monkeypatch)
     with marked_fake(repos) as fake:
-        report = passes(o2.github([registered], fake), window=mv.window(*WINDOW), markers=list(M.values()))
+        report = passes(
+            o2.github([registered], fake), window=mv.window(*WINDOW), markers=list(M.values())
+        )
     assert local == []
     assert report.passed == POLLS and numbers(report.skipped) == ["6", "8"]
 
 
-def test_cs2_01_the_github_source_passes_the_kit_s_tenth_check_on_every_hand_written_case(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_cs2_01_the_github_source_passes_the_kit_s_tenth_check_on_every_hand_written_case(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     from tests import own2_cases as cases2
 
     monkeypatch.setenv(gh.TOKEN_ENV, gh.TOKEN)
     for name, make in cases2.GH_CASES.items():
         case = make(tmp_path / name)
         with mv.Fake(case.repos) as fake:
-            report = passes(o2.github(case.registry, fake), window=mv.window(case.notes.get("since", oh.SINCE), oh.UNTIL))
+            report = passes(
+                o2.github(case.registry, fake),
+                window=mv.window(case.notes.get("since", oh.SINCE), oh.UNTIL),
+            )
         assert {"3", "4", "5", "10"} <= set(report.passed), name
 
 
-def test_cs2_01_the_trace_source_passes_the_checks_that_do_not_poll_and_its_polls_fail_as_cs2_35_says() -> None:
+def test_cs2_01_the_trace_source_passes_the_checks_that_do_not_poll_and_its_polls_fail_as_cs2_35_says() -> (
+    None
+):
     loaded = o2.trace_source(marked_observations(), settle=1)
     report = run_kit(loaded, window=WINDOW, markers=TRACE_MARKERS)
     # Check 4 compares two polls' intakes; two polls that fail alike may compare equal, which is
@@ -96,20 +115,34 @@ def test_cs2_01_the_trace_source_passes_the_checks_that_do_not_poll_and_its_poll
     assert "6" in numbers(report.skipped) and "8" in numbers(report.skipped)
 
 
-def test_cs2_01_the_trace_source_s_rules_pass_the_kit_through_the_stand_in_in_the_test_tree() -> None:
-    obs = [*marked_observations(), o2.model_obs(0.5, "gpt-4o", "snap-1"), o2.model_obs(1.5, "gpt-4o", "snap-2"),
-           o2.model_obs(2.5, "gpt-4o", "snap-1"), o2.model_obs(3.5, "gpt-4o", "snap-2")]
+def test_cs2_01_the_trace_source_s_rules_pass_the_kit_through_the_stand_in_in_the_test_tree() -> (
+    None
+):
+    obs = [
+        *marked_observations(),
+        o2.model_obs(0.5, "gpt-4o", "snap-1"),
+        o2.model_obs(1.5, "gpt-4o", "snap-2"),
+        o2.model_obs(2.5, "gpt-4o", "snap-1"),
+        o2.model_obs(3.5, "gpt-4o", "snap-2"),
+    ]
     report = passes(o2.detected_source(obs, settle=1), window=WINDOW, markers=TRACE_MARKERS)
     assert report.passed == POLLS and numbers(report.skipped) == ["6", "8"]
 
 
 @pytest.mark.parametrize("settle", [1, 2, 3])
-@pytest.mark.parametrize("name", ["alias", "canary", "every_flip", "labels", "nameless", "unversioned"])
-def test_cs2_01_the_stand_in_passes_the_kit_s_tenth_check_on_every_hand_written_trace_case(name: str, settle: int) -> None:
+@pytest.mark.parametrize(
+    "name", ["alias", "canary", "every_flip", "labels", "nameless", "unversioned"]
+)
+def test_cs2_01_the_stand_in_passes_the_kit_s_tenth_check_on_every_hand_written_trace_case(
+    name: str, settle: int
+) -> None:
     from tests import own2_cases as cases2
 
     case = cases2.TRACE_CASES[name]()
-    report = passes(o2.detected_source(case.observations, **{**case.settings, "settle": settle}), window=(at(-1), at(12)))
+    report = passes(
+        o2.detected_source(case.observations, **{**case.settings, "settle": settle}),
+        window=(at(-1), at(12)),
+    )
     assert {"1", "2", "3", "4", "5", "10"} <= set(report.passed)
 
 
@@ -117,7 +150,9 @@ def test_cs2_01_the_stand_in_passes_the_kit_s_tenth_check_on_every_hand_written_
 
 
 @pytest.mark.parametrize("which", ["branch", "setup"])
-def test_reftable_the_git_sources_pass_the_kit_over_a_reftable_clone(which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_reftable_the_git_sources_pass_the_kit_over_a_reftable_clone(
+    which: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     with rt.reftable_git(monkeypatch):
         case = cases.marked(tmp_path)
     assert all(rt.is_reftable(r.path) for r in case.repos)

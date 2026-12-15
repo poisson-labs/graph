@@ -47,8 +47,13 @@ class Crossed:
 
 
 def _planned(repo: int, environment: str, commit: int, created: int, took: int) -> gen2.Planned:
-    return gen2.Planned(repo=repo, environment=environment, commit=commit, created=created,
-                        statuses=(("pending", 0), ("success", took)))
+    return gen2.Planned(
+        repo=repo,
+        environment=environment,
+        commit=commit,
+        created=created,
+        statuses=(("pending", 0), ("success", took)),
+    )
 
 
 @st.composite
@@ -75,8 +80,13 @@ def crossed_worlds(draw: st.DrawFn) -> Crossed:
         _planned(repo, environment, b, b_made, b_took),
         _planned(repo, environment, x, x_made, x_took),
     )
-    return Crossed(world=gen2.GHWorld(deployments=(*base.deployments, *four)), repo=repo, environment=environment,
-                   commits=(p, a, b, x), after_since=x_made)
+    return Crossed(
+        world=gen2.GHWorld(deployments=(*base.deployments, *four)),
+        repo=repo,
+        environment=environment,
+        commits=(p, a, b, x),
+        after_since=x_made,
+    )
 
 
 def chain(world: gen2.GHWorld, *, by: str) -> set[tuple[int, str, int | None, int, int]]:
@@ -88,7 +98,8 @@ def chain(world: gen2.GHWorld, *, by: str) -> set[tuple[int, str, int | None, in
     events = [
         (p.repo, p.environment, p.created + took, p.created, number, nth, p.commit)
         for number, p in enumerate(world.deployments)
-        for nth, (state, took) in enumerate(p.statuses) if state == "success" and p.environment in MAPPED[p.repo]
+        for nth, (state, took) in enumerate(p.statuses)
+        if state == "success" and p.environment in MAPPED[p.repo]
     ]
     if by == "success":
         events.sort(key=lambda e: (e[2], e[4], e[5]))

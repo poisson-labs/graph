@@ -42,7 +42,13 @@ JOB = json.loads(open(sys.argv[1]).read())
 NOW_NS: int = JOB["now_ns"]
 NOW = NOW_NS / 1_000_000_000
 
-_gmtime, _localtime, _ctime, _asctime, _strftime = time.gmtime, time.localtime, time.ctime, time.asctime, time.strftime
+_gmtime, _localtime, _ctime, _asctime, _strftime = (
+    time.gmtime,
+    time.localtime,
+    time.ctime,
+    time.asctime,
+    time.strftime,
+)
 _clock_gettime, _clock_gettime_ns = time.clock_gettime, time.clock_gettime_ns
 
 
@@ -95,7 +101,11 @@ time.strftime = _strf
 import datetime as dt  # noqa: E402
 
 CONNECTIONS: list[str] = []
-_connect, _connect_ex, _getaddrinfo = socket.socket.connect, socket.socket.connect_ex, socket.getaddrinfo
+_connect, _connect_ex, _getaddrinfo = (
+    socket.socket.connect,
+    socket.socket.connect_ex,
+    socket.getaddrinfo,
+)
 
 
 def _local_host(host: Any) -> bool:
@@ -134,11 +144,17 @@ def reads() -> dict[str, Any]:
     sooner = time.monotonic()
     time.sleep(0.01)
     return {
-        "time": time.time(), "time_ns": time.time_ns(), "bare": bare_time(),
-        "realtime": time.clock_gettime(time.CLOCK_REALTIME), "realtime_ns": time.clock_gettime_ns(time.CLOCK_REALTIME),
-        "now": dt.datetime.now(dt.UTC).isoformat(), "now_naive": dt.datetime.now().timestamp(),
+        "time": time.time(),
+        "time_ns": time.time_ns(),
+        "bare": bare_time(),
+        "realtime": time.clock_gettime(time.CLOCK_REALTIME),
+        "realtime_ns": time.clock_gettime_ns(time.CLOCK_REALTIME),
+        "now": dt.datetime.now(dt.UTC).isoformat(),
+        "now_naive": dt.datetime.now().timestamp(),
         "utcnow": dt.datetime.utcnow().replace(tzinfo=dt.UTC).isoformat(),
-        "today": dt.date.today().isoformat(), "gmtime": list(time.gmtime())[:6], "localtime": time.mktime(time.localtime()),
+        "today": dt.date.today().isoformat(),
+        "gmtime": list(time.gmtime())[:6],
+        "localtime": time.mktime(time.localtime()),
         "monotonic_moves": time.monotonic() > sooner,
     }
 
@@ -160,14 +176,20 @@ def main() -> None:
     loaded = pu.load_source(JOB["spec"], settings=JOB["settings"])
     for since, until in JOB["polls"]:
         before = len(CONNECTIONS)
-        got = pu.run_poll(loaded, since=dt.datetime.fromisoformat(since), until=dt.datetime.fromisoformat(until))
-        out["results"].append({
-            "error": got.error is not None,
-            "covered": None if got.covered is None else [got.covered[0].isoformat(), got.covered[1].isoformat()],
-            "refused": len(got.refused),
-            "changes": [pu.to_json(c) for c in got.changes],
-            "connections": CONNECTIONS[before:],
-        })
+        got = pu.run_poll(
+            loaded, since=dt.datetime.fromisoformat(since), until=dt.datetime.fromisoformat(until)
+        )
+        out["results"].append(
+            {
+                "error": got.error is not None,
+                "covered": None
+                if got.covered is None
+                else [got.covered[0].isoformat(), got.covered[1].isoformat()],
+                "refused": len(got.refused),
+                "changes": [pu.to_json(c) for c in got.changes],
+                "connections": CONNECTIONS[before:],
+            }
+        )
     print(json.dumps(out))
 
 

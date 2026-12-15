@@ -65,18 +65,34 @@ class Leaked(RuntimeError):
 # --- what the adapter raises ---------------------------------------------------------------
 
 
-@pytest.mark.parametrize("raised", [Leaked(LEAKY_WORDS), OSError(2, "No such file or directory", PATH), KeyError(KEY), ValueError(PROMPT)])
-def test_marker_a_poll_that_raised_leaves_none_of_the_adapter_s_words(raised: BaseException) -> None:
+@pytest.mark.parametrize(
+    "raised",
+    [
+        Leaked(LEAKY_WORDS),
+        OSError(2, "No such file or directory", PATH),
+        KeyError(KEY),
+        ValueError(PROMPT),
+    ],
+)
+def test_marker_a_poll_that_raised_leaves_none_of_the_adapter_s_words(
+    raised: BaseException,
+) -> None:
     intake = h.run_poll(careless(poll=raised))
     assert isinstance(intake.error, pu.InstrumentError)
-    h.assert_absent(MARKERS, intake, intake.error, intake.error.args, repr(intake), str(intake.error))
+    h.assert_absent(
+        MARKERS, intake, intake.error, intake.error.args, repr(intake), str(intake.error)
+    )
 
 
-@pytest.mark.parametrize("raised", [Leaked(LEAKY_WORDS), UnicodeDecodeError("utf-8", BODY, 0, 1, PAYLOAD)])
+@pytest.mark.parametrize(
+    "raised", [Leaked(LEAKY_WORDS), UnicodeDecodeError("utf-8", BODY, 0, 1, PAYLOAD)]
+)
 def test_marker_a_receive_that_raised_leaves_nothing_of_the_request(raised: BaseException) -> None:
     intake = h.run_receive(careless(receive=raised), headers=HEADERS, body=BODY)
     assert isinstance(intake.error, pu.InstrumentError)
-    h.assert_absent(MARKERS, intake, intake.error, intake.error.args, repr(intake), str(intake.error))
+    h.assert_absent(
+        MARKERS, intake, intake.error, intake.error.args, repr(intake), str(intake.error)
+    )
 
 
 def test_marker_a_rejected_request_leaves_nothing_of_itself() -> None:
@@ -124,13 +140,17 @@ def test_marker_a_record_the_adapter_built_wrong_does_not_put_its_value_in_the_i
         pytest.param({"prompt": PROMPT, "path": PATH, "key": KEY, "body": PAYLOAD}, id="a-dict"),
         pytest.param(LEAKY_WORDS, id="text"),
         pytest.param([PROMPT, PAYLOAD], id="a-list-of-text"),
-        pytest.param([{"content": PROMPT, "path": PATH, "token": KEY, "body": PAYLOAD}], id="a-list-of-dicts"),
+        pytest.param(
+            [{"content": PROMPT, "path": PATH, "token": KEY, "body": PAYLOAD}], id="a-list-of-dicts"
+        ),
         pytest.param(BODY, id="the-body-itself"),
     ],
 )
 def test_marker_an_answer_of_the_wrong_shape_is_not_shown(answer: Any) -> None:
     polled = h.run_poll(careless(poll=lambda *, since, until: answer))
-    pushed = h.run_receive(careless(receive=lambda *, headers, body: answer), headers=HEADERS, body=BODY)
+    pushed = h.run_receive(
+        careless(receive=lambda *, headers, body: answer), headers=HEADERS, body=BODY
+    )
     for intake in (polled, pushed):
         assert isinstance(intake.error, pu.InstrumentError)
         h.assert_absent(MARKERS, intake, intake.error.args, repr(intake), str(intake.error))
@@ -166,7 +186,15 @@ def test_marker_a_refused_record_and_its_findings_are_not_kept_anywhere() -> Non
 
 def judged_reports() -> list[Any]:
     return [
-        h.change(source="acme", id="d1", before="aaa", pinnable=h.BOTH, evidence=findings(), precision="minute", when=h.at(1)),
+        h.change(
+            source="acme",
+            id="d1",
+            before="aaa",
+            pinnable=h.BOTH,
+            evidence=findings(),
+            precision="minute",
+            when=h.at(1),
+        ),
         h.change(source="git", id="p1", before="bbb", pinnable=h.BOTH),
     ]
 
@@ -210,7 +238,10 @@ def test_marker_the_adapter_s_key_is_in_nothing_the_core_holds_about_it() -> Non
 
 
 def test_marker_the_module_writes_no_file_prints_nothing_and_logs_nothing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], caplog: pytest.LogCaptureFixture
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     opened: list[str] = []
     real_open = builtins.open

@@ -67,7 +67,9 @@ def node(name: str, kind: str | None = None) -> Any:
 
 
 def files(*paths: Any, pairs: Any = ()) -> Any:
-    return D().AskFiles(paths=tuple(str(p) for p in paths), repo_paths=tuple(tuple(p) for p in pairs))
+    return D().AskFiles(
+        paths=tuple(str(p) for p in paths), repo_paths=tuple(tuple(p) for p in pairs)
+    )
 
 
 def tree(since: str | None = None) -> Any:
@@ -78,19 +80,35 @@ def pull(repo: str | None = None, base: str | None = None, head: str | None = No
     return D().AskPullRequest(repo=repo, base=base, head=head)
 
 
-def ask(what: Any, *, setup: Any = None, map_file: Any = None, repos: Mapping[str, Any] | None = None,
-        home: str | None = None, layer: Any = None, core_changed_at: datetime | None = None,
-        environment: Any = ENV, min_runs: int = MIN_RUNS, as_of: Any = AS_OF) -> Any:
+def ask(
+    what: Any,
+    *,
+    setup: Any = None,
+    map_file: Any = None,
+    repos: Mapping[str, Any] | None = None,
+    home: str | None = None,
+    layer: Any = None,
+    core_changed_at: datetime | None = None,
+    environment: Any = ENV,
+    min_runs: int = MIN_RUNS,
+    as_of: Any = AS_OF,
+) -> Any:
     """`downstream`, with the suite's usual values for what a test does not vary. With a map file
     the environment and the confirmation time are `None`, as `downstream` requires."""
     if map_file is not None and setup is None:
         environment = None if environment == ENV else environment
         as_of = None if as_of == AS_OF else as_of
     return D().downstream(
-        setup=None if setup is None else str(setup), map_file=None if map_file is None else str(map_file),
-        ask=what, environment=environment, repos={k: str(v) for k, v in (repos or {}).items()},
-        home=home, layer=None if layer is None else str(layer), core_changed_at=core_changed_at,
-        min_runs=min_runs, as_of=as_of,
+        setup=None if setup is None else str(setup),
+        map_file=None if map_file is None else str(map_file),
+        ask=what,
+        environment=environment,
+        repos={k: str(v) for k, v in (repos or {}).items()},
+        home=home,
+        layer=None if layer is None else str(layer),
+        core_changed_at=core_changed_at,
+        min_runs=min_runs,
+        as_of=as_of,
     )
 
 
@@ -107,11 +125,7 @@ def place_setup(folder: Path, example: str = "demo", *, name: str = SETUP_NAME) 
     return target
 
 
-RUNNER = (
-    "import sys\n{guard}"
-    "from poisson_graph.cli import main\n"
-    "sys.exit(main())\n"
-)
+RUNNER = "import sys\n{guard}from poisson_graph.cli import main\nsys.exit(main())\n"
 GUARD = (
     "import socket\n"
     "def _no(*a, **k):\n"
@@ -121,7 +135,9 @@ GUARD = (
 )
 
 
-def command(*args: Any, cwd: Path, env: Mapping[str, str] | None = None, socket_log: Path | None = None) -> Any:
+def command(
+    *args: Any, cwd: Path, env: Mapping[str, str] | None = None, socket_log: Path | None = None
+) -> Any:
     """Run `poisson-graph downstream` as its console script would: the dispatcher's `main`, in a
     fresh interpreter, with the environment the test set."""
     guard = "" if socket_log is None else GUARD.format(log=str(socket_log))
@@ -129,14 +145,20 @@ def command(*args: Any, cwd: Path, env: Mapping[str, str] | None = None, socket_
     full.update(env or {})
     return subprocess.run(
         [sys.executable, "-c", RUNNER.format(guard=guard), "downstream", *[str(a) for a in args]],
-        cwd=cwd, env=full, capture_output=True, timeout=180, check=False,
+        cwd=cwd,
+        env=full,
+        capture_output=True,
+        timeout=180,
+        check=False,
     )
 
 
 def the_line(done: Any) -> dict[str, Any]:
     """The one envelope on the command's standard output: exactly one line and a newline."""
     out = done.stdout.decode("utf-8")
-    assert out.endswith("\n") and out.count("\n") == 1, f"standard output is not exactly one line: {out[:200]!r}"
+    assert out.endswith("\n") and out.count("\n") == 1, (
+        f"standard output is not exactly one line: {out[:200]!r}"
+    )
     return json.loads(out[:-1])
 
 
@@ -152,13 +174,16 @@ def checkout(folder: Path, example: str | None = None) -> Path:
 def demo_checkouts(base: Path) -> tuple[Path, dict[str, Path]]:
     """The demo laid out on disk: its setup file in a checkout of cs-agents, and all three repos
     mapped. Gives the setup file and the mapping."""
-    repos = {name: checkout(base / name) for name in ("cs-agents", "pricing-service", "booking-service")}
+    repos = {
+        name: checkout(base / name) for name in ("cs-agents", "pricing-service", "booking-service")
+    }
     return place_setup(repos["cs-agents"], "demo"), repos
 
 
 def toml(value: Mapping[str, Any]) -> str:
     """A setup file's text from plain values: `system`, `depends` and `scenarios`. Enough TOML
     for a generated declaration: text, whole numbers, true and false, lists, and tables."""
+
     def one(v: Any) -> str:
         if isinstance(v, bool):
             return "true" if v else "false"
@@ -197,11 +222,28 @@ def stored_map(*, public: bool = False) -> str:
 
     g = G()
     m = mh.mod_map("platform")
-    m = g.merge(m, edges=[
-        mh.edge_obj(mh.seen_edge("service:tools-svc", "service:orders", "calls", count=4)),
-        mh.edge_obj(mh.seen_edge("service:orders", "service:rates", "calls", origin="partner", source="hub", count=2)),
-    ], nodes=[])
-    m = g.mark_stale(m, touched={"platform": [("services/tools/rates_client.py", at("2026-11-12T10:30:00Z"))]}, changed_at={})
+    m = g.merge(
+        m,
+        edges=[
+            mh.edge_obj(mh.seen_edge("service:tools-svc", "service:orders", "calls", count=4)),
+            mh.edge_obj(
+                mh.seen_edge(
+                    "service:orders",
+                    "service:rates",
+                    "calls",
+                    origin="partner",
+                    source="hub",
+                    count=2,
+                )
+            ),
+        ],
+        nodes=[],
+    )
+    m = g.mark_stale(
+        m,
+        touched={"platform": [("services/tools/rates_client.py", at("2026-11-12T10:30:00Z"))]},
+        changed_at={},
+    )
     return g.to_json(g.public_map(m) if public else m)
 
 
@@ -218,10 +260,18 @@ BLOCK = (
 )
 
 
-def offline_command(*args: Any, cwd: Path, names: tuple[str, ...], env: Mapping[str, str] | None = None) -> Any:
+def offline_command(
+    *args: Any, cwd: Path, names: tuple[str, ...], env: Mapping[str, str] | None = None
+) -> Any:
     """`command`, in an interpreter where every network module named cannot be imported."""
     full = dict(os.environ)
     full.update(env or {})
     code = BLOCK.format(names=tuple(names)) + RUNNER.format(guard="")
-    return subprocess.run([sys.executable, "-c", code, "downstream", *[str(a) for a in args]], cwd=cwd, env=full,
-                          capture_output=True, timeout=180, check=False)
+    return subprocess.run(
+        [sys.executable, "-c", code, "downstream", *[str(a) for a in args]],
+        cwd=cwd,
+        env=full,
+        capture_output=True,
+        timeout=180,
+        check=False,
+    )

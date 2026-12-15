@@ -27,22 +27,34 @@ from tests import sets_strategies as gen
 from tests.sets_helpers import S
 
 
-def one(inputs: dict[str, Any], changes: list[Any] | None = None, *, environment: str = sh.ENV) -> Any:
+def one(
+    inputs: dict[str, Any], changes: list[Any] | None = None, *, environment: str = sh.ENV
+) -> Any:
     return sh.build(
-        inputs["changes"] if changes is None else changes, before=sh.before_point(inputs["measured"]),
-        close=sh.by_measurement(inputs["close_at"]), width=gen.WIDTH, environment=environment,
+        inputs["changes"] if changes is None else changes,
+        before=sh.before_point(inputs["measured"]),
+        close=sh.by_measurement(inputs["close_at"]),
+        width=gen.WIDTH,
+        environment=environment,
     )
 
 
-def reference_of(inputs: dict[str, Any], changes: list[Any] | None = None, *, environment: str = sh.ENV) -> dict[str, Any]:
+def reference_of(
+    inputs: dict[str, Any], changes: list[Any] | None = None, *, environment: str = sh.ENV
+) -> dict[str, Any]:
     return sh.reference(
-        inputs["changes"] if changes is None else changes, before=inputs["measured"], close_at=inputs["close_at"],
-        width=gen.WIDTH, environment=environment,
+        inputs["changes"] if changes is None else changes,
+        before=inputs["measured"],
+        close_at=inputs["close_at"],
+        width=gen.WIDTH,
+        environment=environment,
     )
 
 
 def chain_keys(change_set: Any) -> set[str]:
-    return {s.change.key for e in [*change_set.candidates, *change_set.rolled_back] for s in e.steps}
+    return {
+        s.change.key for e in [*change_set.candidates, *change_set.rolled_back] for s in e.steps
+    }
 
 
 # --- the generated histories hold every kind of case ---------------------------------------------------
@@ -75,7 +87,9 @@ def test_the_generated_histories_hold_every_case() -> None:
 
 
 @given(gen.one_set(), st.randoms(use_true_random=False))
-def test_cs4_01_the_same_changes_give_the_same_set_whatever_order_they_arrive_in(inputs: dict[str, Any], rnd: Any) -> None:
+def test_cs4_01_the_same_changes_give_the_same_set_whatever_order_they_arrive_in(
+    inputs: dict[str, Any], rnd: Any
+) -> None:
     x = inputs["changes"]
     shuffled = list(x)
     rnd.shuffle(shuffled)
@@ -92,7 +106,9 @@ def test_cs4_01_the_same_changes_give_the_same_set_whatever_order_they_arrive_in
 
 
 @given(gen.history(), gen.measured_at_start(), st.randoms(use_true_random=False))
-def test_cs4_01_the_same_changes_give_the_same_close_whatever_order_they_arrive_in(changes: list[Any], measured: dict[Any, str], rnd: Any) -> None:
+def test_cs4_01_the_same_changes_give_the_same_close_whatever_order_they_arrive_in(
+    changes: list[Any], measured: dict[Any, str], rnd: Any
+) -> None:
     before = sh.before_point(measured)
     shuffled = list(changes)
     rnd.shuffle(shuffled)
@@ -143,7 +159,9 @@ def test_cs4_02_no_set_has_two_candidates_for_one_node(inputs: dict[str, Any]) -
 @given(gen.one_set())
 def test_cs4_28_entries_are_in_the_documented_orders(inputs: dict[str, Any]) -> None:
     made = one(inputs, environment=sh.ENV)
-    assert [(c.at, c.key) for c in made.candidates] == sorted((c.at, c.key) for c in made.candidates)
+    assert [(c.at, c.key) for c in made.candidates] == sorted(
+        (c.at, c.key) for c in made.candidates
+    )
     rolled = [(r.at, r.steps[-1].change.key) for r in made.rolled_back]
     assert rolled == sorted(rolled)
     held = [(h.change.effective_at, h.change.key) for h in made.held]
@@ -167,7 +185,9 @@ def test_cs4_05_a_set_never_mixes_environments(inputs: dict[str, Any]) -> None:
         alone = one(inputs, [c for c in x if c.environment == env], environment=env)
         assert mixed == alone
         assert mixed.environment == env
-        every = [s.change for e in [*mixed.candidates, *mixed.rolled_back] for s in e.steps] + [h.change for h in mixed.held]
+        every = [s.change for e in [*mixed.candidates, *mixed.rolled_back] for s in e.steps] + [
+            h.change for h in mixed.held
+        ]
         assert all(c.environment == env for c in every)
 
 
@@ -188,7 +208,9 @@ def anchors(changes: list[Any], measured: dict[Any, str]) -> dict[Any, Any]:
     for node, version in measured.items():
         precise = [c for c in by_node.get(node, []) if not ref.is_approximate(c)]
         found = ref.precise_steps(precise)
-        anchor = ref.find_anchor(found.steps, [], before_at=sh.B0, measured=version, width=timedelta(0))
+        anchor = ref.find_anchor(
+            found.steps, [], before_at=sh.B0, measured=version, width=timedelta(0)
+        )
         if anchor is not None:
             out[node] = anchor.lo
     return out
@@ -206,11 +228,20 @@ def test_cs4_21_passing_more_history_changes_nothing(inputs: dict[str, Any], dat
             approximate = data.draw(st.booleans())
             if approximate:
                 when -= gen.WIDTH  # its whole uncertainty before the anchor
-            extra.append(sh.h.change(
-                service=node[0], kind=node[1], before=data.draw(st.sampled_from([None, *gen.VERSIONS, f"h{i}{j}x"])),
-                after=f"h{i}{j}", source=data.draw(st.sampled_from(gen.SOURCES)), id=f"history-{i}-{j}", when=when,
-                precision="approximate" if approximate else data.draw(st.sampled_from(["exact", "minute"])),
-            ))
+            extra.append(
+                sh.h.change(
+                    service=node[0],
+                    kind=node[1],
+                    before=data.draw(st.sampled_from([None, *gen.VERSIONS, f"h{i}{j}x"])),
+                    after=f"h{i}{j}",
+                    source=data.draw(st.sampled_from(gen.SOURCES)),
+                    id=f"history-{i}-{j}",
+                    when=when,
+                    precision="approximate"
+                    if approximate
+                    else data.draw(st.sampled_from(["exact", "minute"])),
+                )
+            )
     more = inputs["changes"] + extra
     assert one(inputs, more) == one(inputs)
     before = sh.before_point(inputs["measured"])
@@ -227,7 +258,9 @@ def runs(changes: list[Any], measured: dict[Any, str]) -> tuple[list[Any], list[
 
 
 @given(gen.history(), gen.measured_at_start())
-def test_cs4_39_one_set_after_another_is_the_reference_s(changes: list[Any], measured: dict[Any, str]) -> None:
+def test_cs4_39_one_set_after_another_is_the_reference_s(
+    changes: list[Any], measured: dict[Any, str]
+) -> None:
     made, expected = runs(changes, measured)
     assert len(made) == len(expected)
     for s, (before_at, versions, (close_at, by), result) in zip(made, expected):
@@ -237,7 +270,9 @@ def test_cs4_39_one_set_after_another_is_the_reference_s(changes: list[Any], mea
 
 
 @given(gen.history(), gen.measured_at_start())
-def test_cs4_39_every_precise_step_is_in_exactly_one_set_and_candidates_link(changes: list[Any], measured: dict[Any, str]) -> None:
+def test_cs4_39_every_precise_step_is_in_exactly_one_set_and_candidates_link(
+    changes: list[Any], measured: dict[Any, str]
+) -> None:
     made, _ = runs(changes, measured)
     assume(made)
     last_close = made[-1].close.at
@@ -270,19 +305,29 @@ def test_cs4_39_every_precise_step_is_in_exactly_one_set_and_candidates_link(cha
 
 
 @given(gen.history(), gen.measured_at_start())
-def test_cs4_54_no_set_lists_the_previous_set_s_steps_again(changes: list[Any], measured: dict[Any, str]) -> None:
+def test_cs4_54_no_set_lists_the_previous_set_s_steps_again(
+    changes: list[Any], measured: dict[Any, str]
+) -> None:
     made, _ = runs(changes, measured)
     for first, second in zip(made, made[1:]):
-        before = {(s.change.key, s.at) for e in [*first.candidates, *first.rolled_back] for s in e.steps}
-        after = {(s.change.key, s.at) for e in [*second.candidates, *second.rolled_back] for s in e.steps}
+        before = {
+            (s.change.key, s.at) for e in [*first.candidates, *first.rolled_back] for s in e.steps
+        }
+        after = {
+            (s.change.key, s.at) for e in [*second.candidates, *second.rolled_back] for s in e.steps
+        }
         assert not before & after
         listed_before = chain_keys(first)
         for e in [*second.candidates, *second.rolled_back]:
             for s in e.steps:
                 if s.change.key in listed_before:
-                    assert s.at > first.close.at, "a change of one set's chain is in the next only by a step of its own"
+                    assert s.at > first.close.at, (
+                        "a change of one set's chain is in the next only by a step of its own"
+                    )
         hard = {h.change.key for h in first.held if h.reason != "straddles_close"}
-        assert not hard & {s.change.key for c in second.candidates for s in c.steps if s.at <= first.close.at}
+        assert not hard & {
+            s.change.key for c in second.candidates for s in c.steps if s.at <= first.close.at
+        }
 
 
 # --- CS4.40 and CS4.41 over generated histories ----------------------------------------------------------
@@ -299,7 +344,9 @@ def frozen_with_candidate(made: list[Any], index: int) -> Any:
 
 
 @given(gen.history(), gen.measured_at_start(), st.integers(min_value=0, max_value=5), st.data())
-def a_later_sighting_of_a_frozen_set_s_change(changes: list[Any], measured: dict[Any, str], index: int, data: Any) -> None:
+def a_later_sighting_of_a_frozen_set_s_change(
+    changes: list[Any], measured: dict[Any, str], index: int, data: Any
+) -> None:
     sets = S()
     made, _ = runs(changes, measured)
     s = frozen_with_candidate(made, index)
@@ -308,18 +355,48 @@ def a_later_sighting_of_a_frozen_set_s_change(changes: list[Any], measured: dict
     c = candidate.steps[-1].change
     minute = data.draw(st.sampled_from(gen.GRID + [g + 2 for g in gen.GRID]))
     precision = data.draw(st.sampled_from(["exact", "minute", "approximate"]))
-    late = pu.Change(service=c.service, kind=c.kind, environment=c.environment, before=None, after=c.after,
-                     scope=pu.Scope(fraction=1.0, random=None), pinnable=frozenset(),
-                     sightings=(pu.Sighting(source="late", id="late-1", effective_at=sh.at(minute), precision=precision, evidence=None),))
+    late = pu.Change(
+        service=c.service,
+        kind=c.kind,
+        environment=c.environment,
+        before=None,
+        after=c.after,
+        scope=pu.Scope(fraction=1.0, random=None),
+        pinnable=frozenset(),
+        sightings=(
+            pu.Sighting(
+                source="late",
+                id="late-1",
+                effective_at=sh.at(minute),
+                precision=precision,
+                evidence=None,
+            ),
+        ),
+    )
     more = changes + [late]
     point = sets.next_before(s)
     versions = sh.versions_of(point)
-    expected = ref.build(more, environment=sh.ENV, before_at=point.at, measured=versions,
-                         close_at=point.at + timedelta(minutes=30), width=gen.WIDTH)
-    nxt = sh.build(more, before=point, close=sh.by_measurement(point.at + timedelta(minutes=30)), width=gen.WIDTH)
+    expected = ref.build(
+        more,
+        environment=sh.ENV,
+        before_at=point.at,
+        measured=versions,
+        close_at=point.at + timedelta(minutes=30),
+        width=gen.WIDTH,
+    )
+    nxt = sh.build(
+        more,
+        before=point,
+        close=sh.by_measurement(point.at + timedelta(minutes=30)),
+        width=gen.WIDTH,
+    )
     assert sh.summary(nxt) == sh.listed(expected)
     assert sets.to_json(s) == text
-    node_changes = [x for x in pu.join(more).changes if (x.service, x.kind, x.environment) == (c.service, c.kind, c.environment)]
+    node_changes = [
+        x
+        for x in pu.join(more).changes
+        if (x.service, x.kind, x.environment) == (c.service, c.kind, c.environment)
+    ]
     # "Unless a different version followed": at or after the change's earliest precise sighting,
     # which the late sighting itself may have moved earlier, or at or after the change's own place
     # in `s`, which the late sighting may have moved later.
@@ -327,16 +404,32 @@ def a_later_sighting_of_a_frozen_set_s_change(changes: list[Any], measured: dict
     precise_times = [si.effective_at for si in joined_c.sightings if si.precision != "approximate"]
     earliest = min(precise_times) if precise_times else joined_c.effective_at - gen.WIDTH
     placed = candidate.steps[-1].at
-    others_after = any(x.key != c.key and any(si.effective_at >= earliest or si.effective_at >= placed for si in x.sightings)
-                       for x in node_changes)
+    others_after = any(
+        x.key != c.key
+        and any(si.effective_at >= earliest or si.effective_at >= placed for si in x.sightings)
+        for x in node_changes
+    )
     if not others_after and (c.service, c.kind) in versions:  # CS4.40: where the node is known
         REACHED["no candidate again"] += 1
         assert (c.service, c.kind) not in [(x.service, x.kind) for x in nxt.candidates]
-    rebuilt_expected = ref.build(more, environment=sh.ENV, before_at=s.before.at, measured=sh.versions_of(s.before),
-                                 close_at=s.close.at, width=gen.WIDTH)
-    original = sh.reference(changes, before=sh.versions_of(s.before), before_at=s.before.at,
-                            close_at=s.close.at, width=gen.WIDTH)
-    steps_of = lambda r: [e["steps"] for e in r["candidates"]] + [e["steps"] for e in r["rolled_back"]] + [r["held"]]  # noqa: E731
+    rebuilt_expected = ref.build(
+        more,
+        environment=sh.ENV,
+        before_at=s.before.at,
+        measured=sh.versions_of(s.before),
+        close_at=s.close.at,
+        width=gen.WIDTH,
+    )
+    original = sh.reference(
+        changes,
+        before=sh.versions_of(s.before),
+        before_at=s.before.at,
+        close_at=s.close.at,
+        width=gen.WIDTH,
+    )
+    steps_of = lambda r: (
+        [e["steps"] for e in r["candidates"]] + [e["steps"] for e in r["rolled_back"]] + [r["held"]]
+    )  # noqa: E731
     if steps_of(rebuilt_expected) == steps_of(original):
         REACHED["same id"] += 1
         rebuilt = sh.build(more, before=s.before, close=s.close, width=gen.WIDTH)
@@ -346,12 +439,16 @@ def a_later_sighting_of_a_frozen_set_s_change(changes: list[Any], measured: dict
 def test_cs4_40_a_later_sighting_of_a_frozen_set_s_change() -> None:
     REACHED.clear()
     a_later_sighting_of_a_frozen_set_s_change()
-    assert REACHED["no candidate again"], "no example had a known node with no different version after the change"
+    assert REACHED["no candidate again"], (
+        "no example had a known node with no different version after the change"
+    )
     assert REACHED["same id"], "no example rebuilt the frozen set with the same steps"
 
 
 @given(gen.history(), gen.measured_at_start(), st.integers(min_value=0, max_value=5), st.data())
-def a_change_reported_after_a_frozen_set(changes: list[Any], measured: dict[Any, str], index: int, data: Any) -> None:
+def a_change_reported_after_a_frozen_set(
+    changes: list[Any], measured: dict[Any, str], index: int, data: Any
+) -> None:
     sets = S()
     made, _ = runs(changes, measured)
     assume(made)
@@ -362,17 +459,41 @@ def a_change_reported_after_a_frozen_set(changes: list[Any], measured: dict[Any,
     node = data.draw(st.sampled_from(gen.NODES))
     span = int((s.close.at - s.before.at).total_seconds())
     when = s.before.at + timedelta(seconds=data.draw(st.integers(min_value=1, max_value=span)))
-    arrived = sh.h.change(service=node[0], kind=node[1], before=known.get(node, data.draw(st.sampled_from(gen.VERSIONS))),
-                          after="arrived", source="late", id="late-1", when=when, precision=data.draw(st.sampled_from(["exact", "minute"])))
+    arrived = sh.h.change(
+        service=node[0],
+        kind=node[1],
+        before=known.get(node, data.draw(st.sampled_from(gen.VERSIONS))),
+        after="arrived",
+        source="late",
+        id="late-1",
+        when=when,
+        precision=data.draw(st.sampled_from(["exact", "minute"])),
+    )
     more = changes + [arrived]
-    expected = ref.build(more, environment=sh.ENV, before_at=point.at, measured=known,
-                         close_at=point.at + timedelta(minutes=30), width=gen.WIDTH)
-    nxt = sh.build(more, before=point, close=sh.by_measurement(point.at + timedelta(minutes=30)), width=gen.WIDTH)
+    expected = ref.build(
+        more,
+        environment=sh.ENV,
+        before_at=point.at,
+        measured=known,
+        close_at=point.at + timedelta(minutes=30),
+        width=gen.WIDTH,
+    )
+    nxt = sh.build(
+        more,
+        before=point,
+        close=sh.by_measurement(point.at + timedelta(minutes=30)),
+        width=gen.WIDTH,
+    )
     assert sh.summary(nxt) == sh.listed(expected)
     assert sets.to_json(s) == text
     if expected["place"].get(arrived.key) == "chain":
         REACHED["late step"] += 1
-        steps = [st_ for e in [*nxt.candidates, *nxt.rolled_back] for st_ in e.steps if st_.change.key == arrived.key]
+        steps = [
+            st_
+            for e in [*nxt.candidates, *nxt.rolled_back]
+            for st_ in e.steps
+            if st_.change.key == arrived.key
+        ]
         assert steps and all(st_.late for st_ in steps)
 
 

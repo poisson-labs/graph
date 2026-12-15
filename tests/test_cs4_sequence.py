@@ -30,12 +30,18 @@ QUEUE = ("queue", "flag")
 CACHE = ("cache", "index")
 
 
-def first_set(changes: list[Any], versions: dict[Any, str] | None = None, *, close_minute: float = 30) -> Any:
-    return sh.build(changes, before=sh.before_point(versions), close=sh.by_measurement(at(close_minute)))
+def first_set(
+    changes: list[Any], versions: dict[Any, str] | None = None, *, close_minute: float = 30
+) -> Any:
+    return sh.build(
+        changes, before=sh.before_point(versions), close=sh.by_measurement(at(close_minute))
+    )
 
 
 def then(change_set: Any, changes: list[Any], *, close_minute: float = 60) -> Any:
-    return sh.build(changes, before=S().next_before(change_set), close=sh.by_measurement(at(close_minute)))
+    return sh.build(
+        changes, before=S().next_before(change_set), close=sh.by_measurement(at(close_minute))
+    )
 
 
 def nodes(entries: Any) -> list[tuple[str, str]]:
@@ -48,11 +54,15 @@ def nodes(entries: Any) -> list[tuple[str, str]]:
 def mixed() -> tuple[list[Any], dict[Any, str]]:
     versions = {PRICING: "v0", SEARCH: "s0", CONFIG: "c0", RANKER: "r0", QUEUE: "q0"}
     changes = [
-        ch("v0", "v1", 5), ch("v1", "v2", 10),  # a candidate: pricing to v2
-        ch("s0", "s1", 5, node=SEARCH), ch("s1", "s0", 10, node=SEARCH),  # rolled back to s0
-        ch("c0", "c1", 10, node=CONFIG), ch("c0", "c2", 10, node=CONFIG),  # a tie: held
+        ch("v0", "v1", 5),
+        ch("v1", "v2", 10),  # a candidate: pricing to v2
+        ch("s0", "s1", 5, node=SEARCH),
+        ch("s1", "s0", 10, node=SEARCH),  # rolled back to s0
+        ch("c0", "c1", 10, node=CONFIG),
+        ch("c0", "c2", 10, node=CONFIG),  # a tie: held
         approx("r0", "r1", 29, node=RANKER),  # straddles the close only
-        ch("q0", "q1", 5, node=QUEUE), approx("q1", "q2", 29, node=QUEUE),  # a candidate and a straddler
+        ch("q0", "q1", 5, node=QUEUE),
+        approx("q1", "q2", 29, node=QUEUE),  # a candidate and a straddler
         ch("x0", "x1", 5, node=CACHE),  # a node the before point did not know
     ]
     return changes, versions
@@ -64,8 +74,16 @@ def test_cs4_38_the_next_before_point_is_the_close_the_id_and_the_versions_now()
     point = S().next_before(s)
     assert point.at == s.close.at
     assert point.ref == s.id
-    assert sh.versions_of(point) == {PRICING: "v2", SEARCH: "s0", RANKER: "r0", QUEUE: "q1", CACHE: "x1"}
-    assert [(m.service, m.kind) for m in point.measured] == sorted((m.service, m.kind) for m in point.measured)
+    assert sh.versions_of(point) == {
+        PRICING: "v2",
+        SEARCH: "s0",
+        RANKER: "r0",
+        QUEUE: "q1",
+        CACHE: "x1",
+    }
+    assert [(m.service, m.kind) for m in point.measured] == sorted(
+        (m.service, m.kind) for m in point.measured
+    )
 
 
 def test_cs4_38_a_node_with_no_step_keeps_what_the_before_point_knew() -> None:
@@ -123,7 +141,12 @@ def test_cs4_32_an_approximate_change_across_the_boundary_is_held_then_a_late_ca
     assert s1.candidates == ()
     s2 = then(s1, changes)
     (candidate,) = s2.candidates
-    assert (candidate.before, candidate.after, candidate.late, candidate.approximate) == ("v0", "v1", True, True)
+    assert (candidate.before, candidate.after, candidate.late, candidate.approximate) == (
+        "v0",
+        "v1",
+        True,
+        True,
+    )
     assert sh.step_tuple(candidate.steps[0]) == (straddler.key, at(31), "approximate", True)
     assert s2.held == ()
 
@@ -137,7 +160,9 @@ def test_cs4_32_an_approximate_change_across_the_boundary_from_elsewhere_is_held
     assert s1.candidates == () and s2.candidates == ()
 
 
-def test_cs4_32_an_approximate_change_across_the_boundary_with_no_known_version_is_held_by_both() -> None:
+def test_cs4_32_an_approximate_change_across_the_boundary_with_no_known_version_is_held_by_both() -> (
+    None
+):
     straddler = approx("v0", "v1", 29)
     s1 = first_set([straddler])
     s2 = then(s1, [straddler])
@@ -207,9 +232,20 @@ def a_frozen_set() -> tuple[Any, list[Any], Any]:
 
 @pytest.mark.parametrize(
     "minutes, precision",
-    [(40, "minute"), (40, "exact"), (35, "approximate"), (10, "minute"), (5, "exact"), (-5, "exact"), (-5, "minute"), (90, "exact")],
+    [
+        (40, "minute"),
+        (40, "exact"),
+        (35, "approximate"),
+        (10, "minute"),
+        (5, "exact"),
+        (-5, "exact"),
+        (-5, "minute"),
+        (90, "exact"),
+    ],
 )
-def test_cs4_40_a_later_sighting_of_a_listed_change_makes_no_new_candidate(minutes: int, precision: str) -> None:
+def test_cs4_40_a_later_sighting_of_a_listed_change_makes_no_new_candidate(
+    minutes: int, precision: str
+) -> None:
     s, held, c1 = a_frozen_set()
     text = S().to_json(s)
     again = ch("v0", "v1", minutes, source="hub", precision=precision)
@@ -223,17 +259,26 @@ def test_cs4_40_a_later_sighting_of_a_listed_change_makes_no_new_candidate(minut
     assert S().to_json(s) == text
 
 
-@pytest.mark.parametrize("minutes, precision", [(40, "minute"), (35, "approximate"), (10, "minute"), (90, "exact"), (40, "exact")])
-def test_cs4_40_a_sighting_that_moves_no_step_leaves_the_set_s_id_as_it_was(minutes: int, precision: str) -> None:
+@pytest.mark.parametrize(
+    "minutes, precision",
+    [(40, "minute"), (35, "approximate"), (10, "minute"), (90, "exact"), (40, "exact")],
+)
+def test_cs4_40_a_sighting_that_moves_no_step_leaves_the_set_s_id_as_it_was(
+    minutes: int, precision: str
+) -> None:
     s, held, _ = a_frozen_set()
     again = ch("v0", "v1", minutes, source="hub", precision=precision)
     rebuilt = first_set([*held, again], {PRICING: "v0"})
-    assert [sh.step_tuple(st) for c in rebuilt.candidates for st in c.steps] == [sh.step_tuple(st) for c in s.candidates for st in c.steps]
+    assert [sh.step_tuple(st) for c in rebuilt.candidates for st in c.steps] == [
+        sh.step_tuple(st) for c in s.candidates for st in c.steps
+    ]
     assert rebuilt.id == s.id
     assert rebuilt.candidates[0].sources == ("git", "hub")
 
 
-def test_cs4_40_a_sighting_that_moves_the_step_after_the_before_point_lists_the_node_as_rolled_back() -> None:
+def test_cs4_40_a_sighting_that_moves_the_step_after_the_before_point_lists_the_node_as_rolled_back() -> (
+    None
+):
     c1 = ch("v0", "v1", 5, source="git", precision="minute")
     s = first_set([c1], {PRICING: "v0"})
     better = ch("v0", "v1", 40, source="hub", precision="exact")
@@ -276,11 +321,15 @@ def test_cs4_41_a_change_reported_after_the_check_started_is_listed_late_by_the_
     nxt = sh.build([c1, reported_late], before=sets.next_before(s), close=opened)
     (candidate,) = nxt.candidates
     assert (candidate.before, candidate.after, candidate.late) == ("v1", "v2", True)
-    assert [sh.step_tuple(st) for st in candidate.steps] == [(reported_late.key, at(20), "exact", True)]
+    assert [sh.step_tuple(st) for st in candidate.steps] == [
+        (reported_late.key, at(20), "exact", True)
+    ]
     assert sets.to_json(s) == text
 
 
-def test_cs4_41_a_change_on_a_node_the_set_did_not_touch_is_listed_where_it_is_after_the_anchor() -> None:
+def test_cs4_41_a_change_on_a_node_the_set_did_not_touch_is_listed_where_it_is_after_the_anchor() -> (
+    None
+):
     history = [ch("v0", "v1", 5), ch("s9", "s0", -10, node=SEARCH)]
     s = first_set(history, {PRICING: "v0", SEARCH: "s0"})
     assert nodes(s.candidates) == [PRICING]

@@ -49,8 +49,13 @@ class Slow:
 
 
 def _planned(repo: int, environment: str, commit: int, made: int, took: int) -> gen2.Planned:
-    return gen2.Planned(repo=repo, environment=environment, commit=commit, created=made,
-                        statuses=(("pending", 0), ("in_progress", min(1, took)), ("success", took)))
+    return gen2.Planned(
+        repo=repo,
+        environment=environment,
+        commit=commit,
+        created=made,
+        statuses=(("pending", 0), ("in_progress", min(1, took)), ("success", took)),
+    )
 
 
 ELSEWHERE = [(repo, environment) for repo in MAPPED for environment in gen2.GH_ENVIRONMENTS]
@@ -66,26 +71,73 @@ def slow_worlds(draw: st.DrawFn) -> Slow:
     s_commit = draw(st.sampled_from([c for c in pool if c != q_commit]))
     q_made = draw(st.integers(0, 10))
     q = _planned(repo, environment, q_commit, q_made, draw(st.integers(0, WITHIN)))
-    s = _planned(repo, environment, s_commit, draw(st.integers(q_made + 1, 20)), draw(st.integers(WITHIN + 1, 20)))
+    s = _planned(
+        repo,
+        environment,
+        s_commit,
+        draw(st.integers(q_made + 1, 20)),
+        draw(st.integers(WITHIN + 1, 20)),
+    )
     quick = [
-        gen2.Planned(repo=r, environment=e, commit=draw(st.sampled_from(pool)), created=draw(st.integers(0, 20)),
-                     statuses=tuple(sorted(draw(st.lists(st.tuples(st.sampled_from(gen2.STATE_POOL), st.integers(0, WITHIN)),
-                                                         max_size=3)), key=lambda t: t[1])))
+        gen2.Planned(
+            repo=r,
+            environment=e,
+            commit=draw(st.sampled_from(pool)),
+            created=draw(st.integers(0, 20)),
+            statuses=tuple(
+                sorted(
+                    draw(
+                        st.lists(
+                            st.tuples(st.sampled_from(gen2.STATE_POOL), st.integers(0, WITHIN)),
+                            max_size=3,
+                        )
+                    ),
+                    key=lambda t: t[1],
+                )
+            ),
+        )
         for r, e in draw(st.lists(st.sampled_from(others), max_size=5))
     ]
     slow_others = [
-        _planned(r, e, draw(st.sampled_from(pool)), draw(st.integers(0, 20)), draw(st.integers(WITHIN + 1, 20)))
+        _planned(
+            r,
+            e,
+            draw(st.sampled_from(pool)),
+            draw(st.integers(0, 20)),
+            draw(st.integers(WITHIN + 1, 20)),
+        )
         for r, e in draw(st.lists(st.sampled_from(others), max_size=3))
     ]
     slow_success = [p.created + p.statuses[-1][1] for p in (s, *slow_others)]
     since = max(slow_success) + 1 + draw(st.integers(0, 3))
-    x = _planned(repo, environment, draw(st.sampled_from(pool)), since + draw(st.integers(0, 2)), draw(st.integers(0, WITHIN)))
+    x = _planned(
+        repo,
+        environment,
+        draw(st.sampled_from(pool)),
+        since + draw(st.integers(0, 2)),
+        draw(st.integers(0, WITHIN)),
+    )
     later = [
-        gen2.Planned(repo=p.repo, environment=p.environment, commit=p.commit, created=p.created + since, statuses=p.statuses)
+        gen2.Planned(
+            repo=p.repo,
+            environment=p.environment,
+            commit=p.commit,
+            created=p.created + since,
+            statuses=p.statuses,
+        )
         for p in draw(gen2.gh_worlds()).deployments
     ]
     made = [q, *quick, s, *slow_others, x, *later]
     at_s = 1 + len(quick)
     at_x = at_s + 1 + len(slow_others)
-    return Slow(world=gen2.GHWorld(deployments=tuple(made)), repo=repo, environment=environment,
-                slow=frozenset(range(at_s, at_x)), q=0, s=at_s, x=at_x, since=since, until=since + SPAN)
+    return Slow(
+        world=gen2.GHWorld(deployments=tuple(made)),
+        repo=repo,
+        environment=environment,
+        slow=frozenset(range(at_s, at_x)),
+        q=0,
+        s=at_s,
+        x=at_x,
+        since=since,
+        until=since + SPAN,
+    )

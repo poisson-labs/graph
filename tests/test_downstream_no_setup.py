@@ -55,16 +55,32 @@ def places(tmp_path: Path) -> dict[str, Path]:
     (top / "servicesxq" / "deepxq").mkdir(parents=True)
     above = b.checkout(tmp_path / "outerxq" / "platformxq")
     b.place_setup(tmp_path / "outerxq", "demo")
-    return {"outside-a-checkout": outside, "checkout-root": top, "deep-in-a-checkout": top / "servicesxq" / "deepxq", "setup-above-the-root": above}
+    return {
+        "outside-a-checkout": outside,
+        "checkout-root": top,
+        "deep-in-a-checkout": top / "servicesxq" / "deepxq",
+        "setup-above-the-root": above,
+    }
 
 
-ASKS = (["pricing"], ["--working-tree", "--here", "cs-agents"], ["--file", "app.py", "--here", "cs-agents"])
+ASKS = (
+    ["pricing"],
+    ["--working-tree", "--here", "cs-agents"],
+    ["--file", "app.py", "--here", "cs-agents"],
+)
 
 
 @pytest.mark.parametrize("ask", ASKS, ids=lambda a: a[0])
-@pytest.mark.parametrize("where", ["outside-a-checkout", "checkout-root", "deep-in-a-checkout", "setup-above-the-root"])
+@pytest.mark.parametrize(
+    "where", ["outside-a-checkout", "checkout-root", "deep-in-a-checkout", "setup-above-the-root"]
+)
 def test_with_no_setup_given_and_none_found_the_line_says_none_was_found_where_graph_looks_and_names_no_path(
-    where: str, ask: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], made: list[tuple[str, str, str]]
+    where: str,
+    ask: list[str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    made: list[tuple[str, str, str]],
 ) -> None:
     folder = places(tmp_path)[where]
     monkeypatch.chdir(folder)
@@ -72,18 +88,25 @@ def test_with_no_setup_given_and_none_found_the_line_says_none_was_found_where_g
     assert (code, out) == (1, ""), "still exit 1 with nothing on standard output"
     assert err.endswith("\n") and err.count("\n") == 1, f"not one line on standard error: {err!r}"
     assert err.startswith(PREFIX), err
-    line = err[len(PREFIX):-1]
+    line = err[len(PREFIX) : -1]
     assert "path given" not in line, f"the line names a path nobody gave: {line!r}"
     lowered = line.lower()
-    assert "no setup file" in lowered and "found" in lowered, f"the line does not say no setup file was found: {line!r}"
+    assert "no setup file" in lowered and "found" in lowered, (
+        f"the line does not say no setup file was found: {line!r}"
+    )
     assert "/" not in line and "\\" not in line, f"the line names a path: {line!r}"
     assert "xq" not in line, f"the line names a folder looked in: {line!r}"
     setup_refusals = [(reason, said) for kind, reason, said in made if kind == "SetupError"]
-    assert ("not_found", line) in setup_refusals, f"no SetupError not_found carries the printed line; made: {made!r}"
+    assert ("not_found", line) in setup_refusals, (
+        f"no SetupError not_found carries the printed line; made: {made!r}"
+    )
 
 
 def test_with_setup_naming_a_missing_file_the_line_stays_at_the_path_given(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], made: list[tuple[str, str, str]]
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    made: list[tuple[str, str, str]],
 ) -> None:
     monkeypatch.chdir(b.checkout(tmp_path / "agent"))
     code, out, err = run(capsys, "pricing", "--setup", tmp_path / "missing.toml")

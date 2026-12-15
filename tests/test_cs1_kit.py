@@ -42,16 +42,26 @@ ALL_TEN = {str(n) for n in range(1, 11)}
 
 def info(**changed: Any) -> Any:
     fields: dict[str, Any] = {
-        "name": "scripted", "kinds": frozenset({"code_deploy"}), "modes": frozenset({"poll", "push"}),
-        "precision": "minute", "pins": True, "judges": True,
+        "name": "scripted",
+        "kinds": frozenset({"code_deploy"}),
+        "modes": frozenset({"poll", "push"}),
+        "precision": "minute",
+        "pins": True,
+        "judges": True,
     }
     return pu.SourceInfo(**{**fields, **changed})
 
 
 def reported(n: int, *, minutes: float, pinnable: Any = ("after",), **more: Any) -> Any:
     return h.change(
-        source=more.pop("source", "scripted"), id=f"d{n}", before=f"v{n - 1}", after=f"v{n}",
-        when=h.at(minutes), precision=more.pop("precision", "minute"), pinnable=pinnable, **more,
+        source=more.pop("source", "scripted"),
+        id=f"d{n}",
+        before=f"v{n - 1}",
+        after=f"v{n}",
+        when=h.at(minutes),
+        precision=more.pop("precision", "minute"),
+        pinnable=pinnable,
+        **more,
     )
 
 
@@ -139,10 +149,16 @@ def test_cs1_46_poll_returns_only_what_took_effect_in_the_interval() -> None:  #
     assert source.poll(since=h.at(-20), until=h.at(5)) == [c1()]
     assert source.poll(since=h.at(-19), until=h.at(41)) == [c3(), c2()]
     assert source.poll(since=h.at(41), until=h.at(60)) == []
-    assert source.poll(since=WINDOW[0], until=WINDOW[1]) == [c3(), c1(), c2()]  # asking twice changes nothing
+    assert source.poll(since=WINDOW[0], until=WINDOW[1]) == [
+        c3(),
+        c1(),
+        c2(),
+    ]  # asking twice changes nothing
 
 
-def test_cs1_46_receive_returns_what_was_scripted_for_those_bytes_and_rejects_any_other() -> None:  # K1
+def test_cs1_46_receive_returns_what_was_scripted_for_those_bytes_and_rejects_any_other() -> (
+    None
+):  # K1
     source = scripted()
     assert source.receive(headers=HEADERS, body=BODY) == [c2()]
     assert source.receive(headers={}, body=BODY) == [c2()]
@@ -194,7 +210,9 @@ def test_cs1_46_driven_through_the_core_a_poll_keeps_the_source_rules() -> None:
     assert isinstance(loaded.source, h.kit().ScriptedSource)
     assert loaded.info == info()
     intake = h.run_poll(loaded, since=WINDOW[0], until=WINDOW[1])
-    assert intake == pu.Intake(source="scripted", changes=(c1(), c2(), c3()), refused=(), error=None, covered=WINDOW)
+    assert intake == pu.Intake(
+        source="scripted", changes=(c1(), c2(), c3()), refused=(), error=None, covered=WINDOW
+    )
     half = h.run_poll(loaded, since=h.at(0), until=h.at(60))
     assert (half.changes, half.covered) == ((c2(), c3()), (h.at(0), h.at(60)))
 
@@ -202,7 +220,9 @@ def test_cs1_46_driven_through_the_core_a_poll_keeps_the_source_rules() -> None:
 def test_cs1_46_driven_through_the_core_a_push_keeps_the_source_rules() -> None:
     loaded = load_scripted()
     intake = h.run_receive(loaded, headers=HEADERS, body=BODY)
-    assert intake == pu.Intake(source="scripted", changes=(c2(),), refused=(), error=None, covered=None)
+    assert intake == pu.Intake(
+        source="scripted", changes=(c2(),), refused=(), error=None, covered=None
+    )
     rejected = h.run_receive(loaded, headers=HEADERS, body=BODY + b"x")
     assert (rejected.changes, rejected.error, rejected.covered) == ((), None, None)
     assert len(rejected.refused) == 1
@@ -232,7 +252,12 @@ def test_cs1_46_driven_through_the_core_what_it_raises_is_an_instrument_error() 
 
 
 def test_cs1_46_a_scripted_source_that_declares_less_is_asked_for_less() -> None:
-    loaded = load_scripted(info=info(modes=frozenset({"poll"}), pins=False, judges=False), polls=(c3(),), pins=(), evidences=())
+    loaded = load_scripted(
+        info=info(modes=frozenset({"poll"}), pins=False, judges=False),
+        polls=(c3(),),
+        pins=(),
+        evidences=(),
+    )
     assert h.run_poll(loaded).changes == (c3(),)
     with pytest.raises(pu.ChangeError):
         h.run_receive(loaded, headers=HEADERS, body=BODY)
@@ -252,7 +277,13 @@ def test_cs1_47_a_correct_scripted_source_passes_all_ten() -> None:  # K1, K3
 
 
 def test_cs1_47_what_does_not_apply_is_skipped_with_a_reason() -> None:  # K2, K3
-    lean = load_scripted(info=info(modes=frozenset({"poll"}), pins=False, judges=False), polls=(c3(),), pushes=(), pins=(), evidences=())
+    lean = load_scripted(
+        info=info(modes=frozenset({"poll"}), pins=False, judges=False),
+        polls=(c3(),),
+        pushes=(),
+        pins=(),
+        evidences=(),
+    )
     report = check(lean)
     assert report.failed == ()
     assert set(report.passed) == {"1", "2", "3", "4", "5", "10"}
@@ -260,7 +291,7 @@ def test_cs1_47_what_does_not_apply_is_skipped_with_a_reason() -> None:  # K2, K
     for entry in report.skipped:
         number = "".join(itertools.takewhile(str.isdigit, entry))
         assert h.one_line(entry)
-        assert len(entry[len(number):].strip(" :.-(),")) >= 3, f"no reason given: {entry!r}"
+        assert len(entry[len(number) :].strip(" :.-(),")) >= 3, f"no reason given: {entry!r}"
 
 
 def test_cs1_47_every_check_is_passed_failed_or_skipped_and_only_one_of_them() -> None:
@@ -289,14 +320,22 @@ def test_cs1_47_a_push_only_source_skips_the_poll_checks() -> None:
 def honest(n: int = 3) -> list[Any]:
     """Changes any `Fake` with its default declaration may report, inside WINDOW."""
     return [
-        h.change(id=f"e{i}", before=f"v{i}", after=f"v{i + 1}", when=h.at(-30 + 20 * i), pinnable=("after",))
+        h.change(
+            id=f"e{i}",
+            before=f"v{i}",
+            after=f"v{i + 1}",
+            when=h.at(-30 + 20 * i),
+            pinnable=("after",),
+        )
         for i in range(n)
     ]
 
 
 def assert_fails(report: Any, number: str) -> None:
     assert report.failed != ()
-    assert number in failed(report), f"check {number} did not fail; failed: {sorted(failed(report))}"
+    assert number in failed(report), (
+        f"check {number} did not fail; failed: {sorted(failed(report))}"
+    )
     assert number not in report.passed
     assert number not in numbers(report.skipped)
     for failure in report.failed:
@@ -310,8 +349,12 @@ def test_cs1_47_check_1_fails_a_source_whose_describe_changes() -> None:  # K4
 
     def describe() -> Any:
         return pu.SourceInfo(
-            name="acme", kinds=frozenset({"code_deploy"}), modes=frozenset({"poll"}),
-            precision="exact" if next(turn) == 0 else "minute", pins=False, judges=False,
+            name="acme",
+            kinds=frozenset({"code_deploy"}),
+            modes=frozenset({"poll"}),
+            precision="exact" if next(turn) == 0 else "minute",
+            pins=False,
+            judges=False,
         )
 
     assert_fails(check(h.load("Fake", info=describe, poll=windowed(honest()))), "1")
@@ -325,7 +368,13 @@ def test_cs1_47_check_2_fails_a_source_missing_a_method_it_declares() -> None:
 
 @pytest.mark.parametrize(
     "wrong",
-    ["outside-the-window", "a-kind-it-did-not-declare", "another-source-s-name", "two-sightings", "not-a-change"],
+    [
+        "outside-the-window",
+        "a-kind-it-did-not-declare",
+        "another-source-s-name",
+        "two-sightings",
+        "not-a-change",
+    ],
 )
 def test_cs1_47_check_3_fails_a_poll_that_returns_what_it_should_not(wrong: str) -> None:
     def poll(*, since: Any, until: Any) -> list[Any]:
@@ -333,7 +382,9 @@ def test_cs1_47_check_3_fails_a_poll_that_returns_what_it_should_not(wrong: str)
             "outside-the-window": lambda: h.change(id="bad", after="late", when=until),
             "a-kind-it-did-not-declare": lambda: h.change(id="bad", kind="prompt", when=since),
             "another-source-s-name": lambda: h.change(source="hub", id="bad", when=since),
-            "two-sightings": lambda: h.change(sightings=(h.sighting(id="bad", when=since), h.sighting(id="bad2", when=since))),
+            "two-sightings": lambda: h.change(
+                sightings=(h.sighting(id="bad", when=since), h.sighting(id="bad2", when=since))
+            ),
             "not-a-change": lambda: {"service": "pricing"},
         }[wrong]()
         return [*windowed(honest())(since=since, until=until), bad]
@@ -353,7 +404,9 @@ def test_cs1_47_check_4_fails_a_poll_that_answers_differently_each_time() -> Non
 
 def test_cs1_47_check_5_fails_a_poll_that_loses_changes_at_the_start_of_each_interval() -> None:
     every_minute = [
-        h.change(id=f"e{i}", before=f"v{i}", after=f"v{i + 1}", when=WINDOW[0] + timedelta(minutes=i))
+        h.change(
+            id=f"e{i}", before=f"v{i}", after=f"v{i + 1}", when=WINDOW[0] + timedelta(minutes=i)
+        )
         for i in range(120)
     ]
 
@@ -367,7 +420,9 @@ def test_cs1_47_check_5_fails_a_poll_that_loses_changes_at_the_start_of_each_int
 
 
 def test_cs1_47_check_6_fails_a_receive_that_takes_a_request_with_a_byte_changed() -> None:
-    accepts_anything = h.load("Fake", receive=lambda *, headers, body: [honest()[0]], poll=windowed(honest()))
+    accepts_anything = h.load(
+        "Fake", receive=lambda *, headers, body: [honest()[0]], poll=windowed(honest())
+    )
     assert_fails(check(accepts_anything, sample_push=(HEADERS, BODY)), "6")
 
 
@@ -379,7 +434,12 @@ def test_cs1_47_check_6_fails_a_receive_whose_repeat_is_a_second_change() -> Non
             raise pu.Rejected("the signature does not match")
         return [h.change(id="e1", after=f"n{next(turn)}")]
 
-    assert_fails(check(h.load("Fake", receive=receive, poll=windowed(honest())), sample_push=(HEADERS, BODY)), "6")
+    assert_fails(
+        check(
+            h.load("Fake", receive=receive, poll=windowed(honest())), sample_push=(HEADERS, BODY)
+        ),
+        "6",
+    )
 
 
 def test_cs1_47_check_6_fails_a_receive_that_returns_what_is_not_a_change() -> None:
@@ -388,7 +448,12 @@ def test_cs1_47_check_6_fails_a_receive_that_returns_what_is_not_a_change() -> N
             raise pu.Rejected("the signature does not match")
         return [{"deployment": "d2"}]
 
-    assert_fails(check(h.load("Fake", receive=receive, poll=windowed(honest())), sample_push=(HEADERS, BODY)), "6")
+    assert_fails(
+        check(
+            h.load("Fake", receive=receive, poll=windowed(honest())), sample_push=(HEADERS, BODY)
+        ),
+        "6",
+    )
 
 
 def test_cs1_47_check_7_fails_a_pin_for_the_other_side() -> None:
@@ -423,7 +488,9 @@ def test_cs1_47_check_9_allows_a_marker_inside_detail_which_never_leaves() -> No
     marked = "MARKED PROMPT 7c1e you are a refunds agent"
     evidence = pu.Evidence(word="Failing", detail={"trace": [{"content": marked}]})
     judged_changes = [h.change(id="e1", when=h.at(1), evidence=evidence, pinnable=("after",))]
-    report = check(h.load("Fake", poll=windowed(judged_changes), evidence=evidence), markers=[marked])
+    report = check(
+        h.load("Fake", poll=windowed(judged_changes), evidence=evidence), markers=[marked]
+    )
     assert "9" in report.passed
     assert report.failed == ()
 
