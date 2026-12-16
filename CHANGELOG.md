@@ -4,11 +4,12 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 0.2.1 — 2026-12-16
 
 ### Changed
 
 - `docs/cli-look.md` holds the current text of the command-line rules the Poisson Labs tools share.
+- The README's development steps list `ruff format --check .` beside `ruff check .`, as the lint job runs both.
 
 ## 0.2.0 — 2026-12-14
 
