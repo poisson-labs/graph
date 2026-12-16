@@ -84,8 +84,8 @@ def _run(args: list[str]) -> int:
 
         return _printed(lines, f"{_DISTRIBUTION} {metadata.version(_DISTRIBUTION)}\n")
     dispatcher = _importlib.import_module("poisson_graph.git")
-    code = dispatcher.main(args)
-    return code
+    exit_code: int = dispatcher.main(args)
+    return exit_code
 
 
 def _printed(lines: _Any, text: str) -> int:
