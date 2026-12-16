@@ -909,6 +909,7 @@ In a clone of this repository, with [uv](https://docs.astral.sh/uv/):
     uv pip install -e ".[dev]"
     python -m pytest -q
     ruff check .
+    ruff format --check .
     mypy
 
 The changes in each release are in
