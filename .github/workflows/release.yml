@@ -6,8 +6,9 @@
 # `pypi`. The two environments are separate, so the rehearsal never shares the PyPI approval.
 #
 # On the tag (push):
-# - check: the ref is a tag GitHub verified as signed; the tag is pyproject.toml's version, and
-#   the CHANGELOG has a dated entry for it.
+# - check: the ref is a tag GitHub verified as signed, and that signed tag names the very commit
+#   this run checked out and builds; the tag is pyproject.toml's version, and the CHANGELOG has a
+#   dated entry for it.
 # - build: the sdist and the wheel, once, from the tagged tree (`git archive`, never the
 #   checkout); twine's metadata check. Kept as the artifact `dist`, which every later job uses.
 # - suite: the suite as CI runs it (.github/workflows/ci.yml), on the tagged tree; a skipped test
@@ -16,17 +17,21 @@
 #   outside the checkout, on 3.11 and 3.14, with the command's version and help and an import of
 #   every module run from an empty folder.
 # - testpypi: uploads `dist` to TestPyPI by trusted publishing, in the environment `testpypi`.
-# - testpypi-check: TestPyPI serves those files byte for byte, and `poisson-graph==<version>`
-#   installed from there into a fresh environment runs its version and help commands.
+# - testpypi-check: TestPyPI's index lists every file in `dist` for this version and no other,
+#   and each file it serves has the SHA-256 of the one build made. It asks every 30 s for up to
+#   20 minutes, as a new upload can take minutes to be listed. Then `poisson-graph==<version>`,
+#   installed from there into a fresh environment, runs its version and help commands.
 # - examples-check: the stored Graph answers in poisson-labs/examples (graph-examples), asked
 #   again of the TestPyPI candidate with the examples' own regenerate.py --all --check; any byte
 #   that differs from a stored export fails it.
 # By hand on the tag (workflow_dispatch, version typed in):
 # - check, as above, and the version typed is the tag's.
-# - pypi-ready: the run on this tag's push has a successful testpypi-check; otherwise it fails.
+# - pypi-ready: the newest run on this tag's push, and no older one, has a successful
+#   testpypi-check; otherwise it fails.
 # - examples-check, as above, against the files TestPyPI serves for this version.
-# - pypi: needs both; uploads that run's `dist`, the files build made, to PyPI by trusted publishing, in the
-#   environment `pypi`.
+# - pypi: needs both; takes that run's `dist`, the files build made, holds each to the file
+#   TestPyPI serves for this version by SHA-256 (testpypi-check's comparison, asked once), and
+#   only then uploads them to PyPI by trusted publishing, in the environment `pypi`.
 # - pypi-check: `poisson-graph==<version>` installed from PyPI on 3.11 and 3.14 runs its version
 #   and help commands.
 #
@@ -55,6 +60,70 @@ env:
   BUILD_VERSION: "1.6.1"
   TWINE_VERSION: "7.0.0"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  # The files TestPyPI's simple index ($INDEX) lists for $VERSION, held to the files in $DIST: the
+  # same names, no more and no fewer, and each file it serves with the SHA-256 of the built one,
+  # as is the index's own record of it. Until the index lists every built file it asks again
+  # every $PAUSE_SECONDS, for at most $WAIT_MINUTES; with 0 it asks once.
+  TESTPYPI_FILES: |
+    import hashlib, json, os, sys, time, urllib.parse, urllib.request
+    from pathlib import Path
+
+    version = os.environ["VERSION"]
+    page = os.environ["INDEX"].rstrip("/") + "/poisson-graph/"
+    wait = float(os.environ["WAIT_MINUTES"]) * 60
+    pause = float(os.environ["PAUSE_SECONDS"])
+    built = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(Path(os.environ["DIST"]).iterdir())}
+    if not built:
+        sys.exit("::error::no built files to compare")
+
+
+    def of_this_version(name):
+        return name == f"poisson_graph-{version}.tar.gz" or name.startswith(f"poisson_graph-{version}-")
+
+
+    def listed():
+        ask = urllib.request.Request(page, headers={"Accept": "application/vnd.pypi.simple.v1+json"})
+        try:
+            with urllib.request.urlopen(ask, timeout=60) as answer:
+                files = json.load(answer)["files"]
+        except (OSError, ValueError, KeyError) as error:
+            print(f"the index did not answer with its files: {error!r}")
+            return {}
+        return {f["filename"]: f for f in files if of_this_version(f["filename"])}
+
+
+    start = time.monotonic()
+    asked = 0
+    while True:
+        files = listed()
+        asked += 1
+        missing = sorted(set(built) - set(files))
+        if not missing:
+            break
+        waited = time.monotonic() - start
+        if waited + pause > wait:
+            sys.exit(
+                f"::error::TestPyPI's index does not list {missing} for poisson-graph {version}: "
+                f"asked {asked} times over {waited / 60:.1f} minutes, every {pause:g} s, "
+                f"within a budget of {wait / 60:g} minutes"
+            )
+        print(f"ask {asked}: the index lists {sorted(files)} for {version}; asking again in {pause:g} s")
+        time.sleep(pause)
+    print(f"the index lists every built file: ask {asked}, after {(time.monotonic() - start) / 60:.1f} minutes")
+    extra = sorted(set(files) - set(built))
+    if extra:
+        sys.exit(f"::error::TestPyPI's index lists {extra} for poisson-graph {version}, which the build did not make")
+    failed = False
+    for name, sha256 in built.items():
+        with urllib.request.urlopen(urllib.parse.urljoin(page, files[name]["url"]), timeout=300) as answer:
+            served = hashlib.sha256(answer.read()).hexdigest()
+        recorded = files[name].get("hashes", {}).get("sha256")
+        if served != sha256 or recorded != sha256:
+            failed = True
+            print(f"::error::{name}: built {sha256}, TestPyPI serves {served}, its index records {recorded}")
+        else:
+            print(f"sha256 {sha256}  {name}: TestPyPI serves the built file")
+    sys.exit(1 if failed else 0)
 
 jobs:
   check:
@@ -67,7 +136,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.13"
-      - name: Run on a tag GitHub verified as signed
+      - name: Run on a tag GitHub verified as signed, which names the commit this run builds
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -83,6 +152,17 @@ jobs:
           if [ "${verified%% *}" != true ]; then
             echo "::error::GitHub does not verify the signature on $GITHUB_REF_NAME ($verified)"; exit 1
           fi
+          # The signed tag object must name a commit, and that commit must be the one this run
+          # checked out and builds: a tag moved since this run started, or a signed tag wrapped
+          # around another tag, is refused.
+          names=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/${ref#* }" --jq '.object.type + " " + .object.sha')
+          if [ "$names" != "commit $GITHUB_SHA" ]; then
+            echo "::error::the signed tag $GITHUB_REF_NAME names $names; this run builds commit $GITHUB_SHA"; exit 1
+          fi
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::error::the checkout is at $(git rev-parse HEAD); this run is for $GITHUB_SHA"; exit 1
+          fi
+          echo "tag $GITHUB_REF_NAME names commit $GITHUB_SHA, the commit checked out"
       - name: By hand, the version typed is the tag's
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -286,7 +366,8 @@ jobs:
     if: github.event_name == 'push'
     needs: testpypi
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # the index wait's 20 minutes, then the downloads and the install
+    timeout-minutes: 35
     steps:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
@@ -295,20 +376,20 @@ jobs:
         with:
           name: dist
           path: ${{ runner.temp }}/dist
-      - name: TestPyPI serves these files, and they install and run
+      # TestPyPI's index listed 0.2.1 about five and a half minutes after its upload, and its pages
+      # are served with max-age=600, so one may be cached for 10 minutes; 20 minutes is twice that.
+      - name: TestPyPI's index lists exactly these files, and serves each with the SHA-256 built
+        env:
+          INDEX: https://test.pypi.org/simple/
+          WAIT_MINUTES: "20"
+          PAUSE_SECONDS: "30"
+        run: |
+          export VERSION="${GITHUB_REF_NAME#v}" DIST="$RUNNER_TEMP/dist"
+          set -o pipefail
+          python -c "$TESTPYPI_FILES" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The version TestPyPI serves installs and runs
         run: |
           version="${GITHUB_REF_NAME#v}"
-          # TestPyPI can take a little while to serve a new upload
-          for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if python -m pip download --quiet --no-deps --dest "$RUNNER_TEMP/from-test" \
-                --index-url https://test.pypi.org/simple/ "poisson-graph==$version"; then break; fi
-            [ "$attempt" = 10 ] && { echo "::error::TestPyPI does not serve poisson-graph $version"; exit 1; }
-            sleep 30
-          done
-          for file in "$RUNNER_TEMP"/from-test/*; do
-            cmp "$file" "$RUNNER_TEMP/dist/$(basename "$file")"
-            echo "byte for byte: $(basename "$file")" | tee -a "$GITHUB_STEP_SUMMARY"
-          done
           python -m venv "$RUNNER_TEMP/clean"
           "$RUNNER_TEMP/clean/bin/python" -m pip install --quiet --no-deps --index-url https://test.pypi.org/simple/ "poisson-graph==$version"
           "$RUNNER_TEMP/clean/bin/python" -m pip check
@@ -395,18 +476,22 @@ jobs:
       run-id: ${{ steps.run.outputs.id }}
     steps:
       - id: run
-        name: The run on this tag's push has a successful testpypi-check
+        name: The newest run on this tag's push has a successful testpypi-check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          id=""
-          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?event=push&head_sha=$GITHUB_SHA&per_page=20" --jq '.workflow_runs[].id'); do
-            ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" \
-              --jq '[.jobs[] | select(.name == "testpypi-check" and .conclusion == "success")] | length')
-            if [ "$ok" -gt 0 ]; then id="$run"; break; fi
-          done
+          # Only the newest push run of this tag on this commit counts: an older run that passed is
+          # never taken in place of a newer one that did not. A rerun keeps its run's number, and
+          # filter=latest reads the jobs of its newest attempt.
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?event=push&head_sha=$GITHUB_SHA&per_page=100" \
+            --jq "[.workflow_runs[] | select(.head_branch == \"$GITHUB_REF_NAME\")] | sort_by(.run_number) | last | .id // empty")
           if [ -z "$id" ]; then
-            echo "::error::no release run on the push of $GITHUB_REF_NAME ($GITHUB_SHA) has a successful testpypi-check; PyPI waits for one"; exit 1
+            echo "::error::no release run on the push of $GITHUB_REF_NAME ($GITHUB_SHA) was found; PyPI waits for one"; exit 1
+          fi
+          ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?filter=latest&per_page=100" \
+            --jq '[.jobs[] | select(.name == "testpypi-check" and .conclusion == "success")] | length')
+          if [ "$ok" != 1 ]; then
+            echo "::error::the newest release run on the push of $GITHUB_REF_NAME ($GITHUB_SHA), run $id, has no successful testpypi-check; PyPI waits for one"; exit 1
           fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
           echo "the tag's run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -429,6 +514,15 @@ jobs:
           path: dist/
           run-id: ${{ needs.pypi-ready.outputs.run-id }}
           github-token: ${{ github.token }}
+      - name: The files PyPI gets are the files TestPyPI serves for this version, by SHA-256
+        env:
+          INDEX: https://test.pypi.org/simple/
+          WAIT_MINUTES: "0"
+          PAUSE_SECONDS: "30"
+        run: |
+          export VERSION="${GITHUB_REF_NAME#v}" DIST=dist
+          set -o pipefail
+          python3 -c "$TESTPYPI_FILES" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
 
