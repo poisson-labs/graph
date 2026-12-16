@@ -10,9 +10,11 @@
 #   the CHANGELOG has a dated entry for it.
 # - build: the sdist and the wheel, once, from the tagged tree (`git archive`, never the
 #   checkout); twine's metadata check. Kept as the artifact `dist`, which every later job uses.
-# - suite: the suite as CI runs it (.github/workflows/ci.yml), on the tagged tree.
-# - clean-install: the built wheel installed into a fresh environment outside the checkout, on
-#   3.11 and 3.14, with the command and the import run from an empty folder.
+# - suite: the suite as CI runs it (.github/workflows/ci.yml), on the tagged tree; a skipped test
+#   must be listed in tests/suite_skips.txt, and a listed test must skip.
+# - clean-install: the built wheel and the built sdist, each installed into a fresh environment
+#   outside the checkout, on 3.11 and 3.14, with the command's version and help and an import of
+#   every module run from an empty folder.
 # - testpypi: uploads `dist` to TestPyPI by trusted publishing, in the environment `testpypi`.
 # - testpypi-check: TestPyPI serves those files byte for byte, and `poisson-graph==<version>`
 #   installed from there into a fresh environment runs its version and help commands.
@@ -171,7 +173,39 @@ jobs:
           ruff format --check .
           mypy
       - name: Tests
-        run: python -m pytest -q -rs
+        run: python -m pytest -q -rs --junitxml=suite.xml
+      - name: Every skipped test is in tests/suite_skips.txt, and every listed test skipped
+        if: ${{ !cancelled() && hashFiles('suite.xml') != '' }}
+        run: |
+          python - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          def test_id(case):
+              # junit's classname is the module's dotted path, then any class: find the file.
+              parts = case.get("classname", "").split(".")
+              for cut in range(len(parts), 0, -1):
+                  path = Path(*parts[:cut]).with_suffix(".py")
+                  if path.is_file():
+                      return "::".join([path.as_posix(), *parts[cut:], case.get("name")])
+              sys.exit(f"::error::no test file for {case.get('classname')}")
+
+          cases = list(ET.parse("suite.xml").getroot().iter("testcase"))
+          skipped = {test_id(c): c.find("skipped").get("message", "") for c in cases if c.find("skipped") is not None}
+          allowed = Path("tests/suite_skips.txt").read_text(encoding="utf-8").splitlines()
+          print(f"{len(cases)} tests, {len(skipped)} skipped:")
+          for test, why in sorted(skipped.items()):
+              print(f"  {test}: {why}")
+          failed = False
+          for test in sorted(set(skipped) - set(allowed)):
+              failed = True
+              print(f"::error::{test} skipped and is not in tests/suite_skips.txt")
+          for test in sorted(set(allowed) - set(skipped)):
+              failed = True
+              print(f"::error::{test} is in tests/suite_skips.txt and did not skip")
+          sys.exit(1 if failed else 0)
+          PY
 
   clean-install:
     name: clean-install (${{ matrix.python }})
@@ -191,17 +225,39 @@ jobs:
         with:
           name: dist
           path: ${{ runner.temp }}/dist
-      - name: Install the built wheel in a fresh environment and run the command from an empty folder
+      # No checkout: the environments and the folder the command runs in are all outside any
+      # copy of the source, so only the installed wheel, then the installed sdist, can answer.
+      - name: Install the wheel and the sdist, each in a fresh environment, and run the command and import every module from an empty folder
         run: |
-          python -m venv "$RUNNER_TEMP/clean"
-          "$RUNNER_TEMP/clean/bin/python" -m pip install --quiet "$RUNNER_TEMP"/dist/*.whl
-          "$RUNNER_TEMP/clean/bin/python" -m pip check
-          mkdir "$RUNNER_TEMP/empty" && cd "$RUNNER_TEMP/empty"
-          export PATH="$RUNNER_TEMP/clean/bin:$PATH"
-          poisson-graph --version
-          poisson-graph --help
-          poisson-graph downstream --help
-          python -c "import poisson_graph"
+          mkdir "$RUNNER_TEMP/empty"
+          for kind in whl tar.gz; do
+            echo "--- the ${kind} in a fresh environment"
+            python -m venv "$RUNNER_TEMP/clean-$kind"
+            "$RUNNER_TEMP/clean-$kind/bin/python" -m pip install --quiet "$RUNNER_TEMP"/dist/*."$kind"
+            "$RUNNER_TEMP/clean-$kind/bin/python" -m pip check
+            (
+              cd "$RUNNER_TEMP/empty"
+              export PATH="$RUNNER_TEMP/clean-$kind/bin:$PATH"
+              poisson-graph --version
+              poisson-graph --help
+              poisson-graph deploy --help
+              poisson-graph downstream --help
+              python - <<'PY'
+          import importlib, pkgutil, sys
+          import poisson_graph
+          if not poisson_graph.__file__.startswith(sys.prefix):
+              sys.exit(f"::error::poisson_graph was imported from {poisson_graph.__file__}, not the environment")
+          names = sorted(m.name for m in pkgutil.walk_packages(poisson_graph.__path__, "poisson_graph.") if m.name != "poisson_graph.__main__")
+          public = [f"poisson_graph.{n}" for n in ("cli", "defects", "downstream", "git", "map", "otel", "sets", "setup", "testing")]
+          missing = sorted(set(public) - set(names))
+          if missing:
+              sys.exit(f"::error::not in the installed package: {missing}")
+          for name in names:
+              importlib.import_module(name)
+          print(f"imported poisson_graph and its {len(names)} modules from {poisson_graph.__path__[0]}")
+          PY
+            )
+          done
 
   testpypi:
     if: github.event_name == 'push'

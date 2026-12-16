@@ -55,12 +55,12 @@ def run_of(step: str) -> str:
 OLD_GIT = jobs(CI)["old-git"]
 
 
-def test_the_old_git_job_builds_2_24_0_and_2_43_0_on_ubuntu_24_04_with_python_3_13() -> None:
+def test_the_old_git_job_builds_2_24_0_2_43_0_and_2_48_1_on_ubuntu_24_04_with_python_3_13() -> None:
     assert re.search(r"(?m)^    runs-on: ubuntu-24\.04$", OLD_GIT)
     versions = re.findall(
         r'(?m)^          - version: "([^"]+)"\n            sha256: ([0-9a-f]{64})$', OLD_GIT
     )
-    assert [v for v, _ in versions] == ["2.24.0", "2.43.0"]
+    assert [v for v, _ in versions] == ["2.24.0", "2.43.0", "2.48.1"]
     assert re.search(r'(?m)^          python-version: "3\.13"$', OLD_GIT)
 
 
@@ -113,7 +113,7 @@ def test_the_job_runs_exactly_the_listed_files_with_nothing_deselected() -> None
     script = run_of(next(s for s in steps(OLD_GIT) if "python -m pytest" in run_of(s)))
     assert "files=$(cat tests/old_git_files.txt)" in script
     assert [line for line in script.splitlines() if "pytest" in line] == [
-        "python -m pytest -q -rs --junitxml=old-git.xml $files"
+        "python -m pytest -q -rs --hypothesis-show-statistics --junitxml=old-git.xml $files"
     ]
     for word in (" -k ", "--deselect", "--ignore", "not partial", "PYTEST_ADDOPTS"):
         assert word not in OLD_GIT, word
@@ -124,7 +124,22 @@ def test_the_skip_check_reads_the_junit_report_against_the_skip_list() -> None:
         s for s in steps(OLD_GIT) if "old-git.xml" in run_of(s) and "pytest" not in run_of(s)
     )
     script = run_of(step)
-    assert "tests/old_git_skips.txt" in script
+    assert 'Path("tests/old_git_skips") / f"{os.environ[\'OLD_GIT\']}.txt"' in script
+    assert "set(skipped) - set(allowed)" in script and "set(allowed) - set(skipped)" in script
+
+
+@pytest.mark.parametrize("path", [CI, RELEASE], ids=lambda p: p.name)
+def test_the_suite_writes_junit_and_its_skips_are_held_to_the_suite_list_both_ways(
+    path: Path,
+) -> None:
+    suite = steps(jobs(path)["suite"])
+    tests = next(i for i, s in enumerate(suite) if "python -m pytest" in run_of(s))
+    assert run_of(suite[tests]) == "python -m pytest -q -rs --junitxml=suite.xml"
+    check = next(i for i, s in enumerate(suite) if 'ET.parse("suite.xml")' in run_of(s))
+    assert tests < check
+    assert "if: ${{ !cancelled() && hashFiles('suite.xml') != '' }}" in suite[check]
+    script = run_of(suite[check])
+    assert 'Path("tests/suite_skips.txt")' in script
     assert "set(skipped) - set(allowed)" in script and "set(allowed) - set(skipped)" in script
 
 

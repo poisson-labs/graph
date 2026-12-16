@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from hypothesis import given
+from hypothesis import event, given
 from hypothesis import strategies as st
 
 from tests import own2_reftable as rt
@@ -255,33 +255,44 @@ def window_of(start: int, length: int) -> tuple[datetime, datetime]:
     return since, since + timedelta(minutes=length)
 
 
-@pytest.mark.parametrize("which", sorted(SOURCES))
-def test_cs2_no_earlier_commit_over_generated_logs_any_entry_but_the_oldest_with_no_earlier_commit_fails_every_poll(
-    which: str,
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
+@pytest.fixture
+def loses(tmp_path: Path) -> bool:
+    """Whether this machine's `git refs migrate` writes entries with no earlier commit, found once
+    per test after the module is checked: a missing module fails here, before a single history is
+    generated, where hypothesis would otherwise shrink it by building repository after repository."""
     needs_the_adapter()
     with folder(tmp_path) as probe:
-        loses = migration_loses_earlier_commits(probe)
+        return migration_loses_earlier_commits(probe)
 
-    @MOVED
-    @given(
-        data=st.data(),
-        moves=st.integers(1, 5),
-        start=st.integers(-1, 6),
-        length=st.integers(1, 8),
-        reftable=st.booleans(),
-    )
-    def holds(data: st.DataObject, moves: int, start: int, length: int, reftable: bool) -> None:
-        since, until = window_of(start, length)
-        with folder(tmp_path) as root, pytest.MonkeyPatch.context() as patched:
-            rt.files_only(patched)
-            r, _, registered = history(root, moves)
-            if reftable and loses:
-                migrated(r)
-            else:
-                without_earlier_commit(r, data.draw(st.integers(1, moves), label="position"))
-            oh.assert_failed(oh.intake(SOURCES[which]([registered]), since, until))
 
-    holds()
+@pytest.mark.parametrize("which", sorted(SOURCES))
+@MOVED
+@given(
+    data=st.data(),
+    moves=st.integers(1, 5),
+    start=st.integers(-1, 6),
+    length=st.integers(1, 8),
+    reftable=st.booleans(),
+)
+def test_cs2_no_earlier_commit_over_generated_logs_any_entry_but_the_oldest_with_no_earlier_commit_fails_every_poll(
+    which: str,
+    loses: bool,
+    tmp_path: Path,
+    data: st.DataObject,
+    moves: int,
+    start: int,
+    length: int,
+    reftable: bool,
+) -> None:
+    since, until = window_of(start, length)
+    with folder(tmp_path) as root, pytest.MonkeyPatch.context() as patched:
+        rt.files_only(patched)
+        r, _, registered = history(root, moves)
+        # Recorded, so `--hypothesis-show-statistics` shows which log each example was.
+        if reftable and loses:
+            event("a reftable, migrated by git")
+            migrated(r)
+        else:
+            event("a files-format log, one earlier commit taken out")
+            without_earlier_commit(r, data.draw(st.integers(1, moves), label="position"))
+        oh.assert_failed(oh.intake(SOURCES[which]([registered]), since, until))

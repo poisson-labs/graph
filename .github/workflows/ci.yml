@@ -2,16 +2,21 @@
 # - lint: ruff check, ruff format --check and mypy, as pyproject.toml configures them.
 # - suite: the whole test suite on Linux with Python 3.11, 3.12, 3.13 and 3.14, and on macOS with
 #   3.11 and 3.14. Each job prints the git it runs against first, since the tests drive the real
-#   `git` program, and pytest lists the reason for every skipped test.
+#   `git` program, and pytest lists the reason for every skipped test. A skipped test must be listed
+#   in tests/suite_skips.txt, and a listed test must skip.
 #   On Linux with 3.13 the suite runs with a recording `git` first on PATH, and the test files
 #   that started git must be exactly tests/old_git_files.txt.
-# - old-git: git 2.24.0 (the oldest git the README supports) and 2.43.0 (the last before partial
-#   clones can be read) built from kernel.org's release tarballs, each checked against the SHA-256
-#   written below, and the files in tests/old_git_files.txt run against each. A skipped test must
-#   be listed in tests/old_git_skips.txt, and a listed test must skip.
-# - build, then clean-install: the sdist and the wheel built once from the tree; the wheel
-#   installed into a fresh environment outside the checkout on 3.11 and 3.14, where the command
-#   and the import are run from an empty folder.
+# - old-git: git 2.24.0 (the oldest git the README supports), 2.43.0 (the last before partial
+#   clones can be read) and 2.48.1 (whose `git refs migrate` writes every migrated log entry with
+#   no earlier commit, so the tests of such a log run there) built from kernel.org's release
+#   tarballs, each checked against the SHA-256 written below, and the files in
+#   tests/old_git_files.txt run against each. A skipped test must be listed in that git's
+#   tests/old_git_skips/<version>.txt, and a listed test must skip.
+# - build, then clean-install: the sdist and the wheel built once from the committed files
+#   (`git archive`, as the release builds them), and twine's strict metadata check; the wheel and
+#   the sdist each installed into a fresh environment outside the checkout on 3.11 and 3.14,
+#   where the command's version and help and an import of every module are run from an empty
+#   folder.
 #
 # The package depends on the standard library only; the suite needs the dev extra. No step reads
 # a secret, and the token is read-only. A pull request's run is cancelled when a newer one starts
@@ -33,6 +38,7 @@ concurrency:
 
 env:
   BUILD_VERSION: "1.6.1"
+  TWINE_VERSION: "7.0.0"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
@@ -133,7 +139,39 @@ jobs:
             echo "PYTEST_PLUGINS=record_git_starts"
           } >> "$GITHUB_ENV"
       - name: Tests
-        run: python -m pytest -q -rs
+        run: python -m pytest -q -rs --junitxml=suite.xml
+      - name: Every skipped test is in tests/suite_skips.txt, and every listed test skipped
+        if: ${{ !cancelled() && hashFiles('suite.xml') != '' }}
+        run: |
+          python - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          def test_id(case):
+              # junit's classname is the module's dotted path, then any class: find the file.
+              parts = case.get("classname", "").split(".")
+              for cut in range(len(parts), 0, -1):
+                  path = Path(*parts[:cut]).with_suffix(".py")
+                  if path.is_file():
+                      return "::".join([path.as_posix(), *parts[cut:], case.get("name")])
+              sys.exit(f"::error::no test file for {case.get('classname')}")
+
+          cases = list(ET.parse("suite.xml").getroot().iter("testcase"))
+          skipped = {test_id(c): c.find("skipped").get("message", "") for c in cases if c.find("skipped") is not None}
+          allowed = Path("tests/suite_skips.txt").read_text(encoding="utf-8").splitlines()
+          print(f"{len(cases)} tests, {len(skipped)} skipped:")
+          for test, why in sorted(skipped.items()):
+              print(f"  {test}: {why}")
+          failed = False
+          for test in sorted(set(skipped) - set(allowed)):
+              failed = True
+              print(f"::error::{test} skipped and is not in tests/suite_skips.txt")
+          for test in sorted(set(allowed) - set(skipped)):
+              failed = True
+              print(f"::error::{test} is in tests/suite_skips.txt and did not skip")
+          sys.exit(1 if failed else 0)
+          PY
       - name: The test files that started git are tests/old_git_files.txt
         if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.13'
         run: |
@@ -175,6 +213,8 @@ jobs:
             sha256: 9f71d61973626d8b28c4cdf8e2484b4bf13870ed643fed982d68b2cfd754371b
           - version: "2.43.0"
             sha256: 5446603e73d911781d259e565750dcd277a42836c8e392cac91cf137aa9b76ec
+          - version: "2.48.1"
+            sha256: 1c5d545f5dc1eb51e95d2c50d98fdf88b1a36ba1fa30e9ae5d5385c6024f82ad
     env:
       OLD_GIT: ${{ matrix.version }}
       OLD_GIT_SHA256: ${{ matrix.sha256 }}
@@ -233,11 +273,12 @@ jobs:
           fi
           files=$(cat tests/old_git_files.txt)
           test -n "$files"
-          python -m pytest -q -rs --junitxml=old-git.xml $files
-      - name: Every skipped test is in tests/old_git_skips.txt, and every listed test skipped
+          python -m pytest -q -rs --hypothesis-show-statistics --junitxml=old-git.xml $files
+      - name: Every skipped test is in tests/old_git_skips/<version>.txt, and every listed test skipped
         if: ${{ !cancelled() && hashFiles('old-git.xml') != '' }}
         run: |
           python - <<'PY'
+          import os
           import sys
           import xml.etree.ElementTree as ET
           from pathlib import Path
@@ -253,17 +294,18 @@ jobs:
 
           cases = list(ET.parse("old-git.xml").getroot().iter("testcase"))
           skipped = {test_id(c): c.find("skipped").get("message", "") for c in cases if c.find("skipped") is not None}
-          allowed = Path("tests/old_git_skips.txt").read_text(encoding="utf-8").splitlines()
+          listed = Path("tests/old_git_skips") / f"{os.environ['OLD_GIT']}.txt"
+          allowed = listed.read_text(encoding="utf-8").splitlines()
           print(f"{len(cases)} tests, {len(skipped)} skipped:")
           for test, why in sorted(skipped.items()):
               print(f"  {test}: {why}")
           failed = False
           for test in sorted(set(skipped) - set(allowed)):
               failed = True
-              print(f"::error::{test} skipped on this git and is not in tests/old_git_skips.txt")
+              print(f"::error::{test} skipped on this git and is not in {listed}")
           for test in sorted(set(allowed) - set(skipped)):
               failed = True
-              print(f"::error::{test} is in tests/old_git_skips.txt and did not skip")
+              print(f"::error::{test} is in {listed} and did not skip")
           sys.exit(1 if failed else 0)
           PY
 
@@ -277,10 +319,13 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.13"
-      - name: Build the sdist and the wheel
+      - name: Build the sdist and the wheel from the committed files, as the release does
         run: |
-          python -m pip install --quiet "build==$BUILD_VERSION"
-          python -m build --outdir dist .
+          python -m pip install --quiet "build==$BUILD_VERSION" "twine==$TWINE_VERSION"
+          mkdir "$RUNNER_TEMP/tree"
+          git archive --format=tar HEAD | tar -x -C "$RUNNER_TEMP/tree"
+          python -m build --outdir dist "$RUNNER_TEMP/tree"
+          twine check --strict dist/*
           ls -l dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -306,16 +351,36 @@ jobs:
         with:
           name: dist
           path: ${{ runner.temp }}/dist
-      # No checkout: the environment and the folder the command runs in are both outside any
-      # copy of the source, so only the installed wheel can answer.
-      - name: Install the wheel in a fresh environment and run the command from an empty folder
+      # No checkout: the environments and the folder the command runs in are all outside any
+      # copy of the source, so only the installed wheel, then the installed sdist, can answer.
+      - name: Install the wheel and the sdist, each in a fresh environment, and run the command and import every module from an empty folder
         run: |
-          python -m venv "$RUNNER_TEMP/clean"
-          "$RUNNER_TEMP/clean/bin/python" -m pip install --quiet "$RUNNER_TEMP"/dist/*.whl
-          "$RUNNER_TEMP/clean/bin/python" -m pip check
-          mkdir "$RUNNER_TEMP/empty" && cd "$RUNNER_TEMP/empty"
-          export PATH="$RUNNER_TEMP/clean/bin:$PATH"
-          poisson-graph --version
-          poisson-graph --help
-          poisson-graph downstream --help
-          python -c "import poisson_graph"
+          mkdir "$RUNNER_TEMP/empty"
+          for kind in whl tar.gz; do
+            echo "--- the ${kind} in a fresh environment"
+            python -m venv "$RUNNER_TEMP/clean-$kind"
+            "$RUNNER_TEMP/clean-$kind/bin/python" -m pip install --quiet "$RUNNER_TEMP"/dist/*."$kind"
+            "$RUNNER_TEMP/clean-$kind/bin/python" -m pip check
+            (
+              cd "$RUNNER_TEMP/empty"
+              export PATH="$RUNNER_TEMP/clean-$kind/bin:$PATH"
+              poisson-graph --version
+              poisson-graph --help
+              poisson-graph deploy --help
+              poisson-graph downstream --help
+              python - <<'PY'
+          import importlib, pkgutil, sys
+          import poisson_graph
+          if not poisson_graph.__file__.startswith(sys.prefix):
+              sys.exit(f"::error::poisson_graph was imported from {poisson_graph.__file__}, not the environment")
+          names = sorted(m.name for m in pkgutil.walk_packages(poisson_graph.__path__, "poisson_graph.") if m.name != "poisson_graph.__main__")
+          public = [f"poisson_graph.{n}" for n in ("cli", "defects", "downstream", "git", "map", "otel", "sets", "setup", "testing")]
+          missing = sorted(set(public) - set(names))
+          if missing:
+              sys.exit(f"::error::not in the installed package: {missing}")
+          for name in names:
+              importlib.import_module(name)
+          print(f"imported poisson_graph and its {len(names)} modules from {poisson_graph.__path__[0]}")
+          PY
+            )
+          done
