@@ -216,8 +216,9 @@ def test_with_no_verb_a_failure_prints_no_document(
     monkeypatch.setattr("importlib.metadata.distribution", broken)
     for words in (["--version"], ["--version", "--json"]):
         got = c.main(capsys, *words)
-        if got.code == 0:
-            pytest.skip("the version is not read from the installed metadata when it is asked for")
+        assert got.code != 0, (
+            f"{words}: the version is not read from the installed metadata when it is asked for"
+        )
         assert (got.code, got.out, got.err) == (3, "", LINE + "\n"), words
     assert cli
 
