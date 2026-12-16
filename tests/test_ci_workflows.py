@@ -64,9 +64,9 @@ def test_the_old_git_job_builds_2_24_0_2_43_0_and_2_48_1_on_ubuntu_24_04_with_py
     assert re.search(r'(?m)^          python-version: "3\.13"$', OLD_GIT)
 
 
-def test_the_tarball_is_fetched_from_the_mirror_and_checked_before_it_is_unpacked() -> None:
+def test_the_tarball_is_fetched_from_kernel_org_and_checked_before_it_is_unpacked() -> None:
     build = OLD_GIT.split("OLD_GIT_BUILD: |", 1)[1].split("    steps:", 1)[0]
-    fetch = build.index("https://mirrors.edge.kernel.org/pub/software/scm/git/git-$OLD_GIT.tar.xz")
+    fetch = build.index("https://www.kernel.org/pub/software/scm/git/git-$OLD_GIT.tar.xz")
     check = build.index('echo "$OLD_GIT_SHA256  git.tar.xz" | sha256sum --check --strict')
     unpack = build.index("tar -xJf git.tar.xz")
     assert "curl --fail --location" in build and fetch < check < unpack

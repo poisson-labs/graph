@@ -225,7 +225,7 @@ jobs:
         set -euo pipefail
         cd "$RUNNER_TEMP"
         curl --fail --location --silent --show-error --output git.tar.xz \
-          "https://mirrors.edge.kernel.org/pub/software/scm/git/git-$OLD_GIT.tar.xz"
+          "https://www.kernel.org/pub/software/scm/git/git-$OLD_GIT.tar.xz"
         echo "$OLD_GIT_SHA256  git.tar.xz" | sha256sum --check --strict
         if dpkg-query -W -f='${Status}' zlib1g-dev 2>/dev/null | grep -q 'install ok installed'; then
           echo "zlib1g-dev: already on the image"
