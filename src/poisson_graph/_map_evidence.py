@@ -280,6 +280,31 @@ def edges_from_spans(
         if span.parent_id is not None and name[key] is not None:
             named_children.add((span.trace_id, span.parent_id))
 
+    # names to nodes: an exact match with a name or an alias among the table names, read from the
+    # map given only, so a node this batch makes is never a holder; each node once under a name
+    holders: dict[str, list[Node]] = {}
+    for node in m.nodes:
+        if node.kind not in ("tool", "scenario"):
+            for held in dict.fromkeys((node.name, *node.names)):
+                holders.setdefault(held, []).append(node)
+
+    def holding(text: str, kind: str) -> list[Node]:
+        """The nodes a name is placed on: every node that holds it, except that where a channel
+        and a node that is not a channel hold one name, a destination goes to the channels alone
+        and a service name to the others alone. Empty when no node of the map holds the name."""
+        on = holders.get(text, [])
+        by_kind = [node for node in on if (node.kind == "channel") == (kind == "channel")]
+        return by_kind or on
+
+    def one_node(one: str, other: str) -> bool:
+        """Whether two service names are inside one node: equal, or placed on a node they share.
+        Such a pair is traffic within that node. It is decided for the two names before any pair
+        of their holders is looked at, and gives no edge, no node and no count."""
+        if one == other:
+            return True
+        theirs = {node.id for node in holding(other, "service")}
+        return any(node.id in theirs for node in holding(one, "service"))
+
     found = _Found()
     paired: set[tuple[str, str]] = set()
     for key, span in by_id.items():
@@ -290,7 +315,9 @@ def edges_from_spans(
         for tie in ties + list(span.links):
             other = by_id.get((tie[0], tie[1] or ""))
             theirs = name.get((tie[0], tie[1] or ""))
-            if other is None or theirs is None or theirs == mine:
+            if other is None or theirs is None or one_node(mine, theirs):
+                # inside one node, a pair marks neither span as paired: each is counted in
+                # no_destination below unless another pair of its gives an edge or is refused
                 continue
             if _is_message(other) and not other.destination and _side(other) == "producer":
                 found.add((mine, "service"), (theirs, "service"), "fed_by", span.at)
@@ -323,10 +350,11 @@ def edges_from_spans(
                 if up in seen or up not in by_id:
                     break
                 seen.add(up)
-                if name[up] is not None:
-                    if name[up] != mine and not _is_message(by_id[up]):
+                caller = name[up]
+                if caller is not None:
+                    if not _is_message(by_id[up]) and not one_node(caller, mine):
                         found.add(
-                            (name[up] or "", "service"),
+                            (caller, "service"),
                             (mine, "service"),
                             "calls",
                             span.at,
@@ -337,24 +365,24 @@ def edges_from_spans(
                 parent = by_id[up].parent_id
         if span.span_kind == "CLIENT" and key not in named_children:
             if span.remote_service and not message:
-                # a remote name that is the caller's own lands on one node: counted below
                 remote = name_of(span.remote_service)
-                found.add((mine, "service"), (remote, "service"), "calls", span.at, by_caller=True)
+                # a remote name of the caller's own node is a call inside it: not in
+                # refused_pairs and not in unnamed_remote
+                if not one_node(mine, remote):
+                    found.add(
+                        (mine, "service"), (remote, "service"), "calls", span.at, by_caller=True
+                    )
             elif not span.remote_service and not message:
                 counts["unnamed_remote"] += 1
 
-    # names to nodes: an exact match with a name or an alias among the table names
-    holders: dict[str, list[Node]] = {}
-    for node in m.nodes:
-        if node.kind not in ("tool", "scenario"):
-            for held in (node.name, *node.names):
-                holders.setdefault(held, []).append(node)
     known = {node.id: node for node in m.nodes}
     new_nodes: dict[str, Node] = {}
     new_edges: list[Edge] = []
 
     def placed(end: tuple[str, str]) -> list[tuple[str, str]]:
-        on = holders.get(end[0])
+        # a name no node of the map holds lands on a node of its own, of the end's kind: two
+        # nodes when a service name and a destination share it, made only by an allowed pair
+        on = holding(*end)
         if on:
             return [(node.id, node.kind) for node in on]
         return [(f"{end[1]}:{end[0]}", end[1])]
@@ -363,11 +391,15 @@ def edges_from_spans(
         refused = False
         for dependent, dependent_kind in placed((a_name, a_kind)):
             for dependency, dependency_kind in placed((b_name, b_kind)):
-                if dependent == dependency or not pair_allowed(
-                    relation, dependent_kind, dependency_kind
+                if (
+                    dependent == dependency
+                    or not pair_allowed(relation, dependent_kind, dependency_kind)
+                    or (a_kind == "channel" and dependent_kind != "channel")
+                    or (b_kind == "channel" and dependency_kind != "channel")
                 ):
-                    # a pair whose two ends are one node, or of kinds the relation does not
-                    # allow, gives no edge and no node
+                    # a pair whose two ends are one node, of kinds the relation does not allow,
+                    # or that puts a destination on a node that is not a channel (producer and
+                    # consumer side alike) gives no edge and no node
                     refused = True
                     continue
                 for node_id, kind, text in (
@@ -406,8 +438,8 @@ def edges_from_spans(
                     )
                 )
         if refused:
-            # each sighting is counted once, however many nodes hold a name it gives: models
-            # may share an alias
+            # each sighting is counted once, however many nodes hold a name it gives, and the
+            # pairs of holders the relation allows still give their edges
             counts["refused_pairs"] += len(sightings)
     # one batch may state one edge under two names of one node: combine within the batch first
     within: dict[EdgeKey, Edge] = {}

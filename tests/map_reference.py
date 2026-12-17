@@ -911,25 +911,27 @@ def edges_from_spans(
         if s.get("parent_id") is not None:
             children.setdefault((s["trace_id"], s["parent_id"]), []).append(s)
 
-    table_names: dict[str, str] = {}  # a name or alias among the table names, and its node
+    # A name or alias among the table names, and every node that holds it, in node order, each
+    # once. Read from the map given only: a node made by this batch is never a holder.
+    table_names: dict[str, list[str]] = {}
     by_id = {n["id"]: n for n in m["nodes"]}
     for n in m["nodes"]:
         if n["kind"] in TABLE_KINDS:
-            for held in (n["name"], *n["names"]):
-                table_names.setdefault(held, n["id"])
+            for held in dict.fromkeys((n["name"], *n["names"])):
+                table_names.setdefault(held, []).append(n["id"])
     new_nodes: dict[str, dict[str, Any]] = {}
 
-    def place(name: str, kind: str) -> str:
-        if name in table_names:  # a declared name or alias places on its declared node
-            return table_names[name]
-        # rule 7: a name that matches nothing becomes a node of the origin given, of kind service
-        # for a service name and channel for a destination: the two kinds are two nodes
-        made = a_node(kind, name, origins=[origin])
-        new_nodes.setdefault(made["id"], made)
-        return made["id"]
+    def holders(name: str, kind: str) -> list[str]:
+        """The nodes a name is placed on. Where a channel and a node that is not a channel hold one
+        name, a destination goes to the channels alone and a service name to the others alone;
+        otherwise every holder. Empty when no node holds the name: the caller makes one."""
+        held = table_names.get(name, [])
+        mine = [i for i in held if (by_id[i]["kind"] == "channel") == (kind == "channel")]
+        return mine or held
 
     def kind_of(node_id: str) -> str:
-        return (by_id.get(node_id) or new_nodes[node_id])["kind"]
+        # a node made by this batch has the kind of the end it was made for, its id's prefix
+        return by_id[node_id]["kind"] if node_id in by_id else node_id.split(":", 1)[0]
 
     sightings: dict[tuple[str, str, str], list[tuple[datetime, bool, bool]]] = {}
 
@@ -941,16 +943,39 @@ def edges_from_spans(
         *,
         by_caller: bool = False,
         bridged: bool = False,
-    ) -> None:
-        names_before, nodes_before = dict(table_names), dict(new_nodes)
-        a, b = place(*dependent), place(*dependency)
-        if a == b or not allowed(relation, kind_of(a), kind_of(b)):
-            for held, was in ((table_names, names_before), (new_nodes, nodes_before)):
-                held.clear()
-                held.update(was)  # a refused pair makes no node
+    ) -> bool:
+        """One sighting of a pair of names. False when the pair is two service names inside one
+        node (equal, or placed on a node they share): traffic within that node, so no edge, no
+        node and no count. Otherwise every pair of their holders is judged: one that is a single
+        node, of kinds the relation does not allow, or that puts a destination on a node that is
+        not a channel is refused; every other gives the sighting to its edge. A sighting with any
+        pair refused is counted once in `refused_pairs`. True: the pair took part."""
+        two_services = dependent[1] == "service" and dependency[1] == "service"
+        # rule 7: a name no node holds lands on a node of its own, of kind service for a service
+        # name and channel for a destination (two nodes when the two share a name), made only
+        # when an allowed pair names it
+        on_a = holders(*dependent) or [f"{dependent[1]}:{dependent[0]}"]
+        on_b = holders(*dependency) or [f"{dependency[1]}:{dependency[0]}"]
+        if two_services and (dependent[0] == dependency[0] or set(on_a) & set(on_b)):
+            return False
+        refused = False
+        for a in on_a:
+            for b in on_b:
+                if (
+                    a == b
+                    or not allowed(relation, kind_of(a), kind_of(b))
+                    or (dependent[1] == "channel" and kind_of(a) != "channel")
+                    or (dependency[1] == "channel" and kind_of(b) != "channel")
+                ):
+                    refused = True  # a refused pair makes no node
+                    continue
+                for node_id, end in ((a, dependent), (b, dependency)):
+                    if node_id not in by_id:
+                        new_nodes.setdefault(node_id, a_node(end[1], end[0], origins=[origin]))
+                sightings.setdefault((a, b, relation), []).append((at, by_caller, bridged))
+        if refused:
             counts["refused_pairs"] += 1
-            return
-        sightings.setdefault((a, b, relation), []).append((at, by_caller, bridged))
+        return True
 
     paired: set[tuple[str, str]] = (
         set()
@@ -967,10 +992,10 @@ def edges_from_spans(
             if p is None or span_side(p) != "producer" or p.get("destination") is not None:
                 continue
             other = span_name(p)
-            if other is None or other == name:
+            if other is None:
                 continue
-            give((name, "service"), (other, "service"), "fed_by", s["at"])  # rule 6
-            paired.update({(s["trace_id"], s["span_id"]), (p["trace_id"], p["span_id"])})
+            if give((name, "service"), (other, "service"), "fed_by", s["at"]):  # rule 6
+                paired.update({(s["trace_id"], s["span_id"]), (p["trace_id"], p["span_id"])})
     for s in read:
         name, side = span_name(s), span_side(s)
         if name is None:
@@ -1002,12 +1027,7 @@ def edges_from_spans(
                 if up.get("parent_id") is not None
                 else None
             )
-        if (
-            up is not None
-            and span_name(up) is not None
-            and span_side(up) is None
-            and span_name(up) != name
-        ):
+        if up is not None and span_name(up) is not None and span_side(up) is None:
             give((span_name(up), "service"), (name, "service"), "calls", s["at"], bridged=bridged)
         # rule 4: a client span to a callee that is not instrumented
         if s.get("span_kind") == "CLIENT":

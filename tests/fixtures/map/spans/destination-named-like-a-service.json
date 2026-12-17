@@ -1,5 +1,5 @@
 {
- "about": "A producer's destination named like a declared service. The table of allowed pairs lets a service be fed_by a service, so the edge is made: following the table never leaves a dependency out.",
+ "about": "A producer's destination named like a declared service. A destination lands only on a channel, so the pair is refused: no edge, no node, and one count in refused_pairs (rule 7).",
  "spans": [
   {
    "trace_id": "t1",
@@ -17,15 +17,7 @@
   }
  ],
  "expect": {
-  "edges": [
-   [
-    "service:rates",
-    "service:tools-svc",
-    "fed_by",
-    false,
-    false
-   ]
-  ],
+  "edges": [],
   "new_nodes": [],
   "counts": {
    "other_environment": 0,
@@ -33,7 +25,7 @@
    "unnamed_remote": 0,
    "no_destination": 0,
    "message_unsided": 0,
-   "refused_pairs": 0
+   "refused_pairs": 1
   }
  }
 }
