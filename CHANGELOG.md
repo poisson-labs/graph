@@ -4,6 +4,36 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## 0.2.2 — 2026-12-16
+
+### Fixed
+
+- `poisson_graph.map.edges_from_spans` places a span's name on every part of the system that
+  holds it, as its name or as an alias. Where a channel and a part that is not a channel hold
+  one name, a destination is placed on the channel and a service name on the other part.
+- `refused_pairs`, among the span counts, again means one thing: a span pair whose kinds the
+  relation does not allow, or a destination that lands on a part that is not a channel, now on
+  the producer's side as well as the consumer's. A destination named like the service that
+  sends it is still counted once.
+- A span pair whose two service names are inside one part of the system, by its name or by an
+  alias, is counted nowhere, as before 0.2.0. 0.2.0 counted such a pair in `refused_pairs`, so
+  on most traces that count now goes down: a child span in its parent's service under an alias,
+  a client span that names its own service, an agent's two names.
+- `no_destination` can go up by two where `refused_pairs` goes down by one: a consumer and a
+  producer with no destination, inside one part by an alias, are both counted there, as such a
+  pair under one name already was.
+- A producer whose destination is named like a declared service no longer gives that service a
+  `fed_by` edge from the producer; the sighting is counted in `refused_pairs`.
+- Spans read again on the map `edges_from_spans` returned give the same counts. Before, a
+  service and a channel of one undeclared name gave `refused_pairs` 1 on the second read.
+
+`poisson.system_map/1` and its keys are unchanged, so stored maps read as before.
+
+### Changed
+
+- The source distribution includes `.github/workflows/ci.yml` and
+  `.github/workflows/release.yml`, which its tests read.
+
 ## 0.2.1 — 2026-12-16
 
 ### Changed
