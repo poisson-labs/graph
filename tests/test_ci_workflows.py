@@ -5,11 +5,24 @@ upload must wait for the examples check; a job a dispatch runs behind one it ski
 condition of its own. A run that goes wrong in these ways can still pass, so the workflow text
 itself is checked here. No YAML library is a dependency: the files are read as text, jobs by their
 two-space indent and steps by their six-space dash.
+
+The release's own scripts are also run here: the check that the signed tag names the commit built,
+the choice of the newest push run of the tag, and the comparison of the built files with the files
+TestPyPI serves, with its wait for TestPyPI's index. The sdist carries both workflow files.
 """
 
 from __future__ import annotations
 
+import hashlib
+import http.server
+import json
+import os
 import re
+import shutil
+import subprocess
+import sys
+import threading
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -290,3 +303,381 @@ def test_the_reader_of_conditions_sees_what_a_job_behind_a_skipped_one_leaves_ou
         encoding="utf-8",
     )
     assert behind_a_skipped_job(jobs(path)) == {"middle": [], "last": left_out}
+
+
+# --- the release: the tag's commit, the newest TestPyPI run and the files TestPyPI serves --------------
+#
+# These run the workflow's own scripts, with `gh` and `git` stood in for by programs written here and
+# TestPyPI's simple index by a server on this machine.
+
+
+def step_running(job: str, text: str) -> str:
+    """The one step of a release job whose script holds the text."""
+    found = [s for s in steps(jobs(RELEASE)[job]) if text in run_of(s)]
+    assert len(found) == 1, f"{len(found)} steps of {job} run {text!r}"
+    return found[0]
+
+
+def env_of(step: str) -> dict[str, str]:
+    """A step's own `env:`, one quoted or bare value per line."""
+    match = re.search(r"(?m)^        env:\n((?:          .*\n)*)", step)
+    assert match, "the step has no env"
+    pairs = re.findall(r"(?m)^          ([A-Z_]+): (.*)$", match.group(1))
+    return {key: value.strip().strip('"') for key, value in pairs}
+
+
+def stand_ins(tmp_path: Path, answers: dict[str, object], head: str) -> dict[str, str]:
+    """A `gh` that answers `gh api <path>` from the answers, keyed by the path without its query, and
+    reads `--jq` with jq as gh does; and a `git` whose `rev-parse HEAD` is the head given."""
+    if shutil.which("jq") is None:
+        pytest.skip("jq is not installed; the stand-in for gh reads --jq with it")
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    (tmp_path / "answers.json").write_text(json.dumps(answers), encoding="utf-8")
+    gh = bin_ / "gh"
+    gh.write_text(
+        f"#!{sys.executable}\n"
+        "import json, subprocess, sys\n"
+        "args = sys.argv[1:]\n"
+        "assert args[0] == 'api', args\n"
+        f"answers = json.load(open({str(tmp_path / 'answers.json')!r}))\n"
+        "answer = answers[args[1].split('?')[0]]\n"
+        "if '--jq' in args:\n"
+        "    jq = args[args.index('--jq') + 1]\n"
+        "    done = subprocess.run(['jq', '-r', jq], input=json.dumps(answer), text=True,"
+        " capture_output=True, check=True)\n"
+        "    sys.stdout.write(done.stdout)\n"
+        "else:\n"
+        "    print(json.dumps(answer))\n",
+        encoding="utf-8",
+    )
+    git = bin_ / "git"
+    git.write_text(
+        f"#!/bin/sh\n[ \"$*\" = 'rev-parse HEAD' ] && echo {head} && exit 0\nexit 2\n",
+        encoding="utf-8",
+    )
+    for program in (gh, git):
+        program.chmod(0o755)
+    return {
+        "PATH": f"{bin_}{os.pathsep}{os.environ['PATH']}",
+        "GITHUB_REPOSITORY": "acme/graph",
+        "GITHUB_REF_TYPE": "tag",
+        "GITHUB_REF_NAME": "v1.2.3",
+        "GITHUB_SHA": "c" * 40,
+        "GITHUB_OUTPUT": str(tmp_path / "output"),
+        "GITHUB_STEP_SUMMARY": str(tmp_path / "summary"),
+        "GH_TOKEN": "not-a-token",
+    }
+
+
+def run_bash(script: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    """As a step's `run:` runs on GitHub's Linux and macOS runners."""
+    return subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+
+TAG = "t" * 40
+CHECK_TAG = "git/ref/tags/$GITHUB_REF_NAME"
+
+
+@pytest.mark.parametrize(
+    ("names", "head", "refused"),
+    [
+        (("commit", "c" * 40), "c" * 40, None),
+        (("commit", "d" * 40), "c" * 40, f"names commit {'d' * 40}; this run builds commit"),
+        (("tag", "e" * 40), "c" * 40, f"names tag {'e' * 40}; this run builds commit"),
+        (("commit", "c" * 40), "d" * 40, f"the checkout is at {'d' * 40}"),
+    ],
+    ids=["the-commit-built", "another-commit", "another-tag", "another-checkout"],
+)
+def test_the_check_refuses_a_signed_tag_that_does_not_name_the_commit_built(
+    names: tuple[str, str], head: str, refused: str | None, tmp_path: Path
+) -> None:
+    step = step_running("check", CHECK_TAG)
+    assert not re.search(r"(?m)^        if:", step), (
+        "the step must run on the push and the dispatch"
+    )
+    answers = {
+        "repos/acme/graph/git/ref/tags/v1.2.3": {"object": {"type": "tag", "sha": TAG}},
+        f"repos/acme/graph/git/tags/{TAG}": {
+            "verification": {"verified": True, "reason": "valid"},
+            "object": {"type": names[0], "sha": names[1]},
+        },
+    }
+    done = run_bash(run_of(step), stand_ins(tmp_path, answers, head))
+    if refused is None:
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert f"names commit {'c' * 40}, the commit checked out" in done.stdout
+    else:
+        assert done.returncode == 1, done.stdout + done.stderr
+        assert refused in done.stdout
+
+
+def runs(*listed: tuple[int, int, str]) -> dict[str, object]:
+    """Release runs as GitHub lists them, newest first: (id, run number, tag)."""
+    return {
+        "workflow_runs": [
+            {"id": id_, "run_number": number, "head_branch": tag} for id_, number, tag in listed
+        ]
+    }
+
+
+def jobs_of(testpypi_check: str) -> dict[str, object]:
+    return {
+        "jobs": [
+            {"name": "build", "conclusion": "success"},
+            {"name": "testpypi-check", "conclusion": testpypi_check},
+        ]
+    }
+
+
+RUNS = "repos/acme/graph/actions/workflows/release.yml/runs"
+
+
+@pytest.mark.parametrize(
+    ("answers", "taken"),
+    [
+        (
+            {
+                RUNS: runs((30, 3, "v1.2.3"), (20, 2, "v1.2.3")),
+                "repos/acme/graph/actions/runs/30/jobs": jobs_of("success"),
+                "repos/acme/graph/actions/runs/20/jobs": jobs_of("failure"),
+            },
+            30,
+        ),
+        (
+            {
+                RUNS: runs((30, 3, "v1.2.3"), (20, 2, "v1.2.3")),
+                "repos/acme/graph/actions/runs/30/jobs": jobs_of("failure"),
+                "repos/acme/graph/actions/runs/20/jobs": jobs_of("success"),
+            },
+            None,
+        ),
+        (
+            {
+                RUNS: runs((20, 2, "v1.2.3"), (30, 3, "v1.2.3")),
+                "repos/acme/graph/actions/runs/30/jobs": jobs_of("skipped"),
+                "repos/acme/graph/actions/runs/20/jobs": jobs_of("success"),
+            },
+            None,
+        ),
+        (
+            {
+                RUNS: runs((40, 4, "v1.2.4"), (30, 3, "v1.2.3")),
+                "repos/acme/graph/actions/runs/40/jobs": jobs_of("failure"),
+                "repos/acme/graph/actions/runs/30/jobs": jobs_of("success"),
+            },
+            30,
+        ),
+        ({RUNS: runs()}, None),
+    ],
+    ids=[
+        "newest-passed",
+        "newest-failed-older-passed",
+        "newest-listed-second-skipped",
+        "another-tag-on-the-commit",
+        "no-run",
+    ],
+)
+def test_pypi_ready_takes_only_the_newest_push_run_of_the_tag_and_needs_its_testpypi_check(
+    answers: dict[str, object], taken: int | None, tmp_path: Path
+) -> None:
+    step = step_running("pypi-ready", "actions/workflows/release.yml/runs")
+    done = run_bash(run_of(step), stand_ins(tmp_path, answers, "c" * 40))
+    output = tmp_path / "output"
+    if taken is None:
+        assert done.returncode == 1, done.stdout + done.stderr
+        assert "PyPI waits for one" in done.stdout
+        assert not output.exists() or "id=" not in output.read_text(encoding="utf-8")
+    else:
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert output.read_text(encoding="utf-8") == f"id={taken}\n"
+
+
+def the_testpypi_files_script() -> str:
+    """The workflow's TESTPYPI_FILES script, without its indent."""
+    text = RELEASE.read_text(encoding="utf-8")
+    block = re.search(r"(?ms)^  TESTPYPI_FILES: \|\n(.*?)\n(?=\S)", text)
+    assert block, "release.yml sets no TESTPYPI_FILES"
+    return "\n".join(line[4:] for line in block.group(1).splitlines())
+
+
+class Index:
+    """TestPyPI's simple index for poisson-graph, as JSON, listing its files from the given ask on."""
+
+    def __init__(self, files: dict[str, bytes], recorded: dict[str, str], from_ask: int) -> None:
+        self.files, self.recorded, self.from_ask, self.asks = files, recorded, from_ask, 0
+        index = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self) -> None:  # noqa: N802
+                if self.path == "/simple/poisson-graph/":
+                    index.asks += 1
+                    listed = index.files if index.asks >= index.from_ask else {}
+                    files = [
+                        {
+                            "filename": name,
+                            "url": f"../../files/{name}",
+                            "hashes": {"sha256": index.recorded.get(name, sha256_of(data))},
+                        }
+                        for name, data in listed.items()
+                    ]
+                    body = json.dumps({"name": "poisson-graph", "files": files}).encode()
+                elif self.path.startswith("/files/"):
+                    body = index.files[self.path.removeprefix("/files/")]
+                else:
+                    self.send_error(404)
+                    return
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args: object) -> None:
+                pass
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}/simple/"
+
+
+def sha256_of(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+WHEEL, SDIST = "poisson_graph-1.2.3-py3-none-any.whl", "poisson_graph-1.2.3.tar.gz"
+BUILT = {WHEEL: b"the wheel", SDIST: b"the sdist"}
+
+
+@pytest.mark.parametrize(
+    ("served", "recorded", "from_ask", "wait_minutes", "refused"),
+    [
+        (BUILT, {}, 1, "0", None),
+        (BUILT, {}, 3, "0.05", None),
+        (
+            {**BUILT, "poisson_graph-1.2.30.tar.gz": b"x", "poisson_graph-1.2.2.tar.gz": b"y"},
+            {},
+            1,
+            "0",
+            None,
+        ),
+        (
+            {**BUILT, SDIST: b"another sdist"},
+            {},
+            1,
+            "0",
+            f"{SDIST}: built {sha256_of(b'the sdist')}",
+        ),
+        (BUILT, {WHEEL: "0" * 64}, 1, "0", f"its index records {'0' * 64}"),
+        ({WHEEL: b"the wheel"}, {}, 1, "0", f"does not list ['{SDIST}']"),
+        (
+            {**BUILT, "poisson_graph-1.2.3-py3-none-manylinux_2_17_x86_64.whl": b"z"},
+            {},
+            1,
+            "0",
+            "which the build did not make",
+        ),
+        (BUILT, {}, 1_000_000, "0.004", "within a budget of 0.004 minutes"),
+    ],
+    ids=[
+        "equal",
+        "listed-on-the-third-ask",
+        "other-versions-left-alone",
+        "a-served-file-differs",
+        "the-index-records-another-hash",
+        "a-file-not-listed-asked-once",
+        "a-file-the-build-did-not-make",
+        "never-listed-within-the-budget",
+    ],
+)
+def test_the_files_testpypi_serves_are_held_to_the_built_ones_by_sha_256(
+    served: dict[str, bytes],
+    recorded: dict[str, str],
+    from_ask: int,
+    wait_minutes: str,
+    refused: str | None,
+    tmp_path: Path,
+) -> None:
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    for name, data in BUILT.items():
+        (dist / name).write_bytes(data)
+    index = Index(served, recorded, from_ask)
+    try:
+        done = subprocess.run(
+            [sys.executable, "-c", the_testpypi_files_script()],
+            env={
+                **os.environ,
+                "VERSION": "1.2.3",
+                "DIST": str(dist),
+                "INDEX": index.url,
+                "WAIT_MINUTES": wait_minutes,
+                "PAUSE_SECONDS": "0.05",
+            },
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    finally:
+        index.server.shutdown()
+    if refused is None:
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert f"ask {from_ask}," in done.stdout
+        for name, data in BUILT.items():
+            assert (
+                f"sha256 {sha256_of(data)}  {name}: TestPyPI serves the built file" in done.stdout
+            )
+    else:
+        assert done.returncode == 1, done.stdout + done.stderr
+        assert refused in done.stdout + done.stderr
+
+
+def test_testpypi_check_waits_20_minutes_asking_every_30_s_within_its_job_timeout() -> None:
+    job = jobs(RELEASE)["testpypi-check"]
+    step = step_running("testpypi-check", '"$TESTPYPI_FILES"')
+    assert env_of(step) == {
+        "INDEX": "https://test.pypi.org/simple/",
+        "WAIT_MINUTES": "20",
+        "PAUSE_SECONDS": "30",
+    }
+    timeout = re.search(r"(?m)^    timeout-minutes: (\d+)$", job)
+    assert timeout and int(timeout.group(1)) >= 20 + 10
+    script = run_of(step)
+    assert 'DIST="$RUNNER_TEMP/dist"' in script and "set -o pipefail" in script
+    install = steps(job).index(step_running("testpypi-check", "pip install"))
+    assert steps(job).index(step) < install
+
+
+def test_pypi_holds_the_files_it_uploads_to_testpypi_s_before_the_upload() -> None:
+    job = jobs(RELEASE)["pypi"]
+    all_steps = steps(job)
+    download = next(i for i, s in enumerate(all_steps) if "actions/download-artifact@" in s)
+    assert "run-id: ${{ needs.pypi-ready.outputs.run-id }}" in all_steps[download]
+    assert re.search(r"(?m)^          path: dist/$", all_steps[download])
+    step = step_running("pypi", '"$TESTPYPI_FILES"')
+    assert env_of(step) == {
+        "INDEX": "https://test.pypi.org/simple/",
+        "WAIT_MINUTES": "0",
+        "PAUSE_SECONDS": "30",
+    }
+    assert "DIST=dist" in run_of(step) and "set -o pipefail" in run_of(step)
+    publish = next(i for i, s in enumerate(all_steps) if "pypa/gh-action-pypi-publish@" in s)
+    assert download < all_steps.index(step) < publish
+    assert not re.search(r"(?m)^        if:", step)
+
+
+# --- the sdist carries the files these tests read --------------------------------------------------------
+
+
+def test_the_sdist_carries_the_workflow_files_these_tests_read() -> None:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    include = project["tool"]["hatch"]["build"]["targets"]["sdist"]["include"]
+    for path in (CI, RELEASE):
+        assert "/" + path.relative_to(ROOT).as_posix() in include, path.name
