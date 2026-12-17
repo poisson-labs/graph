@@ -1,11 +1,14 @@
 """A span pair whose two ends land on one node, on fixed batches.
 
-Such a pair gives no edge and no node, and each sighting is counted in `refused_pairs`, the same
-count a pair of kinds the relation does not allow goes to. The two ends can land on one node by
-the same name, by the system's name and the agent table's name, or by an alias; and the pair can
-come from a call, from a client span's remote name, from a message's destination or from a
-message link. Each case is checked against the module and against the reference, so it does not
-depend on what the generated batches happen to hold.
+Such a pair gives no edge and no node. Two service names that land on one node, from a call, a
+client span's remote name or a message link with no destination, are traffic within that node:
+they are counted nowhere as a pair, whether they are the same name, the system's name and the
+agent table's name, or a name and an alias. The two spans of such a link are each counted in
+`no_destination`, as a message span with no destination that pairs with nothing is. A destination
+that lands on its own service's node is different: a destination lands only on a channel, so the
+pair is of kinds the relation does not allow and its sighting is counted in `refused_pairs`. Each
+case is checked against the module and against the reference, so it does not depend on what the
+generated batches happen to hold.
 """
 
 from __future__ import annotations
@@ -64,7 +67,7 @@ ALIAS = [span("a", "api", kind="SERVER"), span("b", "api-v1", parent="a", kind="
 # A client span whose remote name is its own service's, and one whose remote name is its alias.
 OWN_REMOTE = [span("a", "api", kind="CLIENT", remote="api")]
 ALIAS_REMOTE = [span("a", "api", kind="CLIENT", remote="api-v1")]
-# A producer whose destination is its own service's alias.
+# A producer whose destination is its own service's alias: a destination lands only on a channel.
 OWN_DESTINATION = [span("a", "api", kind="PRODUCER", operation="send", destination="api-v1")]
 # A consumer linked to a producer with no destination, the two named for one service.
 LINKED = [
@@ -78,13 +81,13 @@ KINDS = [span("a", "worker", kind="CONSUMER", operation="process", destination="
 
 NONE: list[list[str]] = []
 CASES = [
-    pytest.param(OWN_SYSTEM, NONE, {"refused_pairs": 1}, id="child-names-the-agent-s-system"),
-    pytest.param(TWICE, NONE, {"refused_pairs": 2}, id="the-same-pair-twice-in-one-batch"),
-    pytest.param(ALIAS, NONE, {"refused_pairs": 1}, id="child-names-an-alias"),
-    pytest.param(OWN_REMOTE, NONE, {"refused_pairs": 1, "unnamed_remote": 0}, id="remote-name-is-its-own"),
-    pytest.param(ALIAS_REMOTE, NONE, {"refused_pairs": 1, "unnamed_remote": 0}, id="remote-name-is-its-alias"),
+    pytest.param(OWN_SYSTEM, NONE, {"refused_pairs": 0}, id="child-names-the-agent-s-system"),
+    pytest.param(TWICE, NONE, {"refused_pairs": 0}, id="the-same-pair-twice-in-one-batch"),
+    pytest.param(ALIAS, NONE, {"refused_pairs": 0}, id="child-names-an-alias"),
+    pytest.param(OWN_REMOTE, NONE, {"refused_pairs": 0, "unnamed_remote": 0}, id="remote-name-is-its-own"),
+    pytest.param(ALIAS_REMOTE, NONE, {"refused_pairs": 0, "unnamed_remote": 0}, id="remote-name-is-its-alias"),
     pytest.param(OWN_DESTINATION, NONE, {"refused_pairs": 1}, id="destination-is-its-own-alias"),
-    pytest.param(LINKED, NONE, {"refused_pairs": 1, "no_destination": 0}, id="linked-pair-on-one-node"),
+    pytest.param(LINKED, NONE, {"refused_pairs": 0, "no_destination": 2}, id="linked-pair-on-one-node"),
     pytest.param(ALLOWED, [[AGENT, API, "calls"]], {"refused_pairs": 0}, id="two-nodes-of-allowed-kinds"),
     pytest.param(KINDS, NONE, {"refused_pairs": 1}, id="kinds-the-relation-does-not-allow"),
 ]  # fmt: skip
@@ -105,7 +108,7 @@ def traced(document: dict[str, Any]) -> list[list[str]]:
 
 
 @pytest.mark.parametrize(("spans", "edges", "counts"), CASES)
-def test_a_pair_on_one_node_gives_no_edge_and_is_counted_as_refused(
+def test_a_pair_on_one_node_gives_no_edge_and_no_node_and_is_refused_only_when_its_kinds_are(
     spans: list[dict[str, Any]], edges: list[list[str]], counts: dict[str, int]
 ) -> None:
     m = built()

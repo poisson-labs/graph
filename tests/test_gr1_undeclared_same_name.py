@@ -3,11 +3,13 @@
 A service name that matches nothing becomes a node of kind `service`, and a destination that
 matches nothing a node of kind `channel`. When the two share a name they are two nodes, so a
 producer or a consumer whose destination is its own undeclared service's name gives an edge
-between them and refuses nothing. When that name is declared, both ends land on the declared
-node, and the pair is refused.
+between them and refuses nothing. When that name is declared as a service, both ends land on
+the declared service, where a destination may not land, and the pair is refused.
 
 Models may share an alias, so one name can be held by several nodes. A refused sighting is
-counted once in `refused_pairs`, however many nodes hold the names it gives.
+counted once in `refused_pairs`, however many nodes hold the names it gives. A client span whose
+remote name is its own, an alias the two models share, is traffic within one node: no edge and no
+count.
 
 Each case is checked against the module and against the reference.
 """
@@ -71,7 +73,7 @@ CONSUMER = [span("a", "orders", kind="CONSUMER", operation="process", destinatio
 BOTH = PRODUCER + [
     span("b", "orders", trace="t2", kind="CONSUMER", operation="process", destination="orders")
 ]
-# A client span whose remote name is an alias two models share, and is its own name.
+# A client span whose remote name is an alias two models share, and is its own name: inside one node.
 SHARED_SELF = [span("a", "gpt-x", kind="CLIENT", remote="gpt-x")]
 SHARED_SELF_TWICE = SHARED_SELF + [span("a", "gpt-x", trace="t2", kind="CLIENT", remote="gpt-x")]
 # A consumer whose destination is an alias two models share: `consumes` does not allow a model.
@@ -93,8 +95,8 @@ DECLARED = [
     pytest.param(BOTH, 2, id="producer-and-consumer"),
 ]
 SHARED = [
-    pytest.param(SHARED_SELF, 1, id="one-self-pair"),
-    pytest.param(SHARED_SELF_TWICE, 2, id="the-same-self-pair-twice"),
+    pytest.param(SHARED_SELF, 0, id="one-self-pair"),
+    pytest.param(SHARED_SELF_TWICE, 0, id="the-same-self-pair-twice"),
     pytest.param(SHARED_KINDS, 1, id="kinds-the-relation-does-not-allow"),
 ]
 
@@ -160,7 +162,7 @@ def test_when_the_name_is_declared_as_a_service_both_ends_land_on_it_and_the_pai
 
 
 @pytest.mark.parametrize(("spans", "refused"), SHARED)
-def test_a_refused_sighting_of_a_name_several_models_hold_is_counted_once(
+def test_a_sighting_of_a_name_several_models_hold_is_counted_once_when_refused_and_not_at_all_inside_one_node(
     spans: list[dict[str, Any]], refused: int
 ) -> None:
     m = built(MODELS)
