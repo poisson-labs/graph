@@ -20,10 +20,13 @@
 # - testpypi-check: TestPyPI's index lists every file in `dist` for this version and no other,
 #   and each file it serves has the SHA-256 of the one build made. It asks every 30 s for up to
 #   20 minutes, as a new upload can take minutes to be listed. Then `poisson-graph==<version>`,
-#   installed from there into a fresh environment, runs its version and help commands.
+#   installed from there into a fresh environment, runs its version and help commands; pip's own
+#   ask can still meet a page cached before the upload, so the install is tried every 30 s for up
+#   to 12 minutes.
 # - examples-check: the stored Graph answers in poisson-labs/examples (graph-examples), asked
 #   again of the TestPyPI candidate with the examples' own regenerate.py --all --check; any byte
-#   that differs from a stored export fails it.
+#   that differs from a stored export fails it. Its download from TestPyPI is tried every 30 s
+#   for up to 20 minutes.
 # By hand on the tag (workflow_dispatch, version typed in):
 # - check, as above, and the version typed is the tag's.
 # - pypi-ready: the newest run on this tag's push, and no older one, has a successful
@@ -33,7 +36,8 @@
 #   TestPyPI serves for this version by SHA-256 (testpypi-check's comparison, asked once), and
 #   only then uploads them to PyPI by trusted publishing, in the environment `pypi`.
 # - pypi-check: `poisson-graph==<version>` installed from PyPI on 3.11 and 3.14 runs its version
-#   and help commands.
+#   and help commands. The install is tried every 30 s for up to 20 minutes, as PyPI's index can
+#   list a new upload minutes after its JSON does.
 #
 # Only testpypi and pypi may ask for an OIDC token. No password or API token is stored anywhere.
 # Every action is pinned to a full commit SHA, with its release beside it.
@@ -124,6 +128,36 @@ env:
         else:
             print(f"sha256 {sha256}  {name}: TestPyPI serves the built file")
     sys.exit(1 if failed else 0)
+  # Runs the pip command given as its arguments until it succeeds: a new version can be listed in
+  # an index's JSON before pip, asking for the page in its own form, is answered with one that
+  # lists it, as a CDN may hold a copy for max-age=600. It tries again every $PAUSE_SECONDS, for
+  # at most $WAIT_MINUTES, and then fails naming poisson-graph $VERSION and $INDEX_NAME.
+  UNTIL_SERVED: |
+    import os, subprocess, sys, time
+
+    command = sys.argv[1:]
+    wanted = f"poisson-graph {os.environ['VERSION']} from {os.environ['INDEX_NAME']}"
+    wait = float(os.environ["WAIT_MINUTES"]) * 60
+    pause = float(os.environ["PAUSE_SECONDS"])
+    if not command:
+        sys.exit("::error::no pip command to run")
+
+    start = time.monotonic()
+    tried = 0
+    while True:
+        tried += 1
+        if subprocess.run(command).returncode == 0:
+            break
+        waited = time.monotonic() - start
+        if waited + pause > wait:
+            sys.exit(
+                f"::error::pip did not get {wanted}: tried {tried} times over {waited / 60:.1f} "
+                f"minutes, every {pause:g} s, within a budget of {wait / 60:g} minutes "
+                "(the last try's output is above)"
+            )
+        print(f"try {tried}: pip did not get {wanted}; trying again in {pause:g} s", flush=True)
+        time.sleep(pause)
+    print(f"pip got {wanted}: try {tried}, after {(time.monotonic() - start) / 60:.1f} minutes")
 
 jobs:
   check:
@@ -366,7 +400,7 @@ jobs:
     if: github.event_name == 'push'
     needs: testpypi
     runs-on: ubuntu-24.04
-    # the index wait's 20 minutes, then the downloads and the install
+    # the index wait's 20 minutes, the install's 12, and about a minute for the rest
     timeout-minutes: 35
     steps:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
@@ -387,11 +421,20 @@ jobs:
           export VERSION="${GITHUB_REF_NAME#v}" DIST="$RUNNER_TEMP/dist"
           set -o pipefail
           python -c "$TESTPYPI_FILES" | tee -a "$GITHUB_STEP_SUMMARY"
+      # pip's own ask can still be answered with a page cached before the upload: at 0.2.2 it was,
+      # 4 s after the index listed both files. A cached page lasts at most 10 minutes; 12 is that
+      # and two more tries.
       - name: The version TestPyPI serves installs and runs
+        env:
+          INDEX_NAME: TestPyPI
+          WAIT_MINUTES: "12"
+          PAUSE_SECONDS: "30"
         run: |
           version="${GITHUB_REF_NAME#v}"
+          export VERSION="$version"
           python -m venv "$RUNNER_TEMP/clean"
-          "$RUNNER_TEMP/clean/bin/python" -m pip install --quiet --no-deps --index-url https://test.pypi.org/simple/ "poisson-graph==$version"
+          python -c "$UNTIL_SERVED" "$RUNNER_TEMP/clean/bin/python" -m pip install --quiet --no-cache-dir --no-deps \
+            --index-url https://test.pypi.org/simple/ "poisson-graph==$version"
           "$RUNNER_TEMP/clean/bin/python" -m pip check
           mkdir "$RUNNER_TEMP/empty" && cd "$RUNNER_TEMP/empty"
           export PATH="$RUNNER_TEMP/clean/bin:$PATH"
@@ -410,7 +453,8 @@ jobs:
     needs: [testpypi-check, pypi-ready]
     if: ${{ !cancelled() && (needs.testpypi-check.result == 'success' || needs.pypi-ready.result == 'success') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # the download's 20 minutes, then the examples asked again
+    timeout-minutes: 35
     steps:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
@@ -421,16 +465,18 @@ jobs:
           ref: main
           path: examples
           persist-credentials: false
+      # testpypi-check's wait, as a dispatch runs this job without it
       - name: The candidate's wheel, from TestPyPI
+        env:
+          INDEX_NAME: TestPyPI
+          WAIT_MINUTES: "20"
+          PAUSE_SECONDS: "30"
         run: |
           version="${GITHUB_REF_NAME#v}"
+          export VERSION="$version"
           echo "CANDIDATE=$version" >> "$GITHUB_ENV"
-          for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if python -m pip download --quiet --no-deps --only-binary :all: --dest "$RUNNER_TEMP/candidate" \
-                --index-url https://test.pypi.org/simple/ "poisson-graph==$version"; then break; fi
-            [ "$attempt" = 10 ] && { echo "::error::TestPyPI does not serve poisson-graph $version"; exit 1; }
-            sleep 30
-          done
+          python -c "$UNTIL_SERVED" python -m pip download --quiet --no-cache-dir --no-deps --only-binary :all: \
+            --dest "$RUNNER_TEMP/candidate" --index-url https://test.pypi.org/simple/ "poisson-graph==$version"
           ls -l "$RUNNER_TEMP/candidate"
       - name: The examples' Graph pins raised to the candidate, in this checkout only
         working-directory: examples/graph-examples
@@ -531,7 +577,8 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.pypi.result == 'success' }}
     needs: pypi
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # the install's 20 minutes, and the rest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -540,16 +587,19 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: ${{ matrix.python }}
+      # PyPI's index has listed a new upload about four minutes after its JSON did, and its pages
+      # are served with max-age=600: testpypi-check's 20 minutes, every 30 s
       - name: PyPI serves this version, and it installs and runs
+        env:
+          INDEX_NAME: PyPI
+          WAIT_MINUTES: "20"
+          PAUSE_SECONDS: "30"
         run: |
           version="${GITHUB_REF_NAME#v}"
+          export VERSION="$version"
           python -m venv "$RUNNER_TEMP/clean"
-          # PyPI can take a little while to serve a new upload
-          for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if "$RUNNER_TEMP/clean/bin/python" -m pip install --quiet "poisson-graph==$version"; then break; fi
-            [ "$attempt" = 10 ] && { echo "::error::PyPI does not serve poisson-graph $version"; exit 1; }
-            sleep 30
-          done
+          python -c "$UNTIL_SERVED" "$RUNNER_TEMP/clean/bin/python" -m pip install --quiet --no-cache-dir \
+            "poisson-graph==$version"
           "$RUNNER_TEMP/clean/bin/python" -m pip check
           mkdir "$RUNNER_TEMP/empty" && cd "$RUNNER_TEMP/empty"
           export PATH="$RUNNER_TEMP/clean/bin:$PATH"

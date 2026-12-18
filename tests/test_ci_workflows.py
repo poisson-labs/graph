@@ -8,7 +8,9 @@ two-space indent and steps by their six-space dash.
 
 The release's own scripts are also run here: the check that the signed tag names the commit built,
 the choice of the newest push run of the tag, and the comparison of the built files with the files
-TestPyPI serves, with its wait for TestPyPI's index. The sdist carries both workflow files.
+TestPyPI serves, with its wait for TestPyPI's index; and each step that runs pip against an index,
+which tries again until pip gets the version or its budget runs out. The sdist carries both
+workflow files.
 """
 
 from __future__ import annotations
@@ -500,12 +502,25 @@ def test_pypi_ready_takes_only_the_newest_push_run_of_the_tag_and_needs_its_test
         assert output.read_text(encoding="utf-8") == f"id={taken}\n"
 
 
+def workflow_script(name: str) -> str | None:
+    """A script release.yml sets in its top-level `env:` as a block, without its indent: the lines
+    after `  <name>: |` up to the first that is indented less than four spaces."""
+    lines = RELEASE.read_text(encoding="utf-8").split("\n")
+    if f"  {name}: |" not in lines:
+        return None
+    script = []
+    for line in lines[lines.index(f"  {name}: |") + 1 :]:
+        if line.strip() and not line.startswith(" " * 4):
+            break
+        script.append(line[4:])
+    return "\n".join(script).rstrip("\n") + "\n"
+
+
 def the_testpypi_files_script() -> str:
     """The workflow's TESTPYPI_FILES script, without its indent."""
-    text = RELEASE.read_text(encoding="utf-8")
-    block = re.search(r"(?ms)^  TESTPYPI_FILES: \|\n(.*?)\n(?=\S)", text)
-    assert block, "release.yml sets no TESTPYPI_FILES"
-    return "\n".join(line[4:] for line in block.group(1).splitlines())
+    script = workflow_script("TESTPYPI_FILES")
+    assert script, "release.yml sets no TESTPYPI_FILES"
+    return script
 
 
 class Index:
@@ -671,6 +686,178 @@ def test_pypi_holds_the_files_it_uploads_to_testpypi_s_before_the_upload() -> No
     publish = next(i for i, s in enumerate(all_steps) if "pypa/gh-action-pypi-publish@" in s)
     assert download < all_steps.index(step) < publish
     assert not re.search(r"(?m)^        if:", step)
+
+
+# --- pip's own ask, tried again until it gets the version --------------------------------------------------
+
+# Each step that runs pip: what it runs, the index that answers it (its name and address, none for
+# PyPI, pip's default), and the python that runs pip, under the test's folder.
+PIP_STEPS = {
+    "testpypi-check": (
+        "pip install",
+        "TestPyPI",
+        "https://test.pypi.org/simple/",
+        "runner/clean/bin/python",
+    ),
+    "examples-check": ("pip download", "TestPyPI", "https://test.pypi.org/simple/", "bin/python"),
+    "pypi-check": ("pip install", "PyPI", None, "runner/clean/bin/python"),
+}
+
+# Stands in for `python` on the runner's PATH and, copied by `python -m venv`, for the fresh
+# environment's python and its `poisson-graph`. Its pip fails each try before STAND_IN_FOUND_ON (0:
+# every try), as pip does when the page it is answered with does not list the version.
+STAND_IN_PYTHON = """\
+import json, os, shutil, sys
+from pathlib import Path
+
+args = sys.argv[1:]
+if Path(sys.argv[0]).name == "poisson-graph":
+    if args == ["--version"]:
+        print("poisson-graph " + os.environ["STAND_IN_VERSION"])
+    sys.exit(0)
+if args[:1] == ["-c"]:
+    os.execv(os.environ["STAND_IN_REAL_PYTHON"], [os.environ["STAND_IN_REAL_PYTHON"], *args])
+if args[:2] == ["-m", "venv"]:
+    bin_ = Path(args[2]) / "bin"
+    bin_.mkdir(parents=True)
+    for program in ("python", "poisson-graph"):
+        shutil.copy(sys.argv[0], bin_ / program)
+    sys.exit(0)
+if args == ["-m", "pip", "check"]:
+    print("No broken requirements found.")
+    sys.exit(0)
+if args[:2] == ["-m", "pip"] and args[2] in ("install", "download"):
+    log = Path(os.environ["STAND_IN_LOG"])
+    with log.open("a", encoding="utf-8") as calls:
+        calls.write(json.dumps([sys.argv[0], *args]) + "\\n")
+    tries = len(log.read_text(encoding="utf-8").splitlines())
+    found_on = int(os.environ["STAND_IN_FOUND_ON"])
+    if found_on == 0 or tries < found_on:
+        print("ERROR: No matching distribution found for " + args[-1])
+        sys.exit(1)
+    if args[2] == "download":
+        dest = Path(args[args.index("--dest") + 1])
+        dest.mkdir(parents=True, exist_ok=True)
+        (dest / "poisson_graph-1.2.3-py3-none-any.whl").write_bytes(b"the wheel")
+    sys.exit(0)
+sys.exit(f"the stand-in for python was not asked for {args}")
+"""
+
+
+def wait_minutes_of(step: str) -> float:
+    """The minutes a step's `env:` gives its wait, or 0 for a step with no wait."""
+    if not re.search(r"(?m)^        env:\n", step):
+        return 0.0
+    return float(env_of(step).get("WAIT_MINUTES", "0"))
+
+
+def run_pip_step(
+    job: str, tmp_path: Path, found_on: int, wait_minutes: str
+) -> tuple[subprocess.CompletedProcess[str], list[list[str]]]:
+    """Runs the step of the job that runs pip, as the runner would, with pip stood in for; returns
+    the run and each pip call it made, the python that ran it first."""
+    step = step_running(job, PIP_STEPS[job][0])
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    python = bin_ / "python"
+    python.write_text(f"#!{sys.executable}\n" + STAND_IN_PYTHON, encoding="utf-8")
+    # the old loops paused with `sleep 30`; this one returns at once, so a loop the step still has
+    # runs to its end here in no time
+    sleep = bin_ / "sleep"
+    sleep.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    for program in (python, sleep):
+        program.chmod(0o755)
+    runner_temp = tmp_path / "runner"
+    runner_temp.mkdir()
+    step_env = env_of(step) if re.search(r"(?m)^        env:\n", step) else {}
+    until_served = workflow_script("UNTIL_SERVED")
+    env = {
+        "PATH": f"{bin_}{os.pathsep}{os.environ['PATH']}",
+        "RUNNER_TEMP": str(runner_temp),
+        "GITHUB_REF_NAME": "v1.2.3",
+        "GITHUB_ENV": str(tmp_path / "github_env"),
+        "GITHUB_STEP_SUMMARY": str(tmp_path / "summary"),
+        **step_env,
+        "WAIT_MINUTES": wait_minutes,
+        "PAUSE_SECONDS": "0.05",
+        **({"UNTIL_SERVED": until_served} if until_served else {}),
+        "STAND_IN_REAL_PYTHON": sys.executable,
+        "STAND_IN_LOG": str(tmp_path / "pip_calls"),
+        "STAND_IN_FOUND_ON": str(found_on),
+        "STAND_IN_VERSION": "1.2.3",
+    }
+    done = run_bash(run_of(step), env)
+    log = tmp_path / "pip_calls"
+    calls = (
+        [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+        if log.exists()
+        else []
+    )
+    return done, calls
+
+
+@pytest.mark.parametrize("job", sorted(PIP_STEPS))
+@pytest.mark.parametrize("found_on", [1, 3], ids=["first-try", "third-try"])
+def test_each_pip_step_tries_again_until_pip_gets_the_version_without_pip_s_cache(
+    job: str, found_on: int, tmp_path: Path
+) -> None:
+    _, index_name, index_url, runs_pip = PIP_STEPS[job]
+    done, calls = run_pip_step(job, tmp_path, found_on, wait_minutes="1")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert len(calls) == found_on
+    for call in calls:
+        assert call[0] == str(tmp_path / runs_pip)
+        assert "--no-cache-dir" in call
+        assert call[-1] == "poisson-graph==1.2.3"
+        if index_url is None:
+            assert not any(
+                arg.startswith("--index-url") or arg.startswith("--extra-index-url") for arg in call
+            )
+        else:
+            assert call[call.index("--index-url") + 1] == index_url
+    assert f"pip got poisson-graph 1.2.3 from {index_name}: try {found_on}," in done.stdout
+    if job == "examples-check":
+        assert (tmp_path / "runner" / "candidate" / "poisson_graph-1.2.3-py3-none-any.whl").exists()
+        assert (tmp_path / "github_env").read_text(encoding="utf-8") == "CANDIDATE=1.2.3\n"
+    else:
+        assert "poisson-graph 1.2.3" in (tmp_path / "summary").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("job", sorted(PIP_STEPS))
+def test_each_pip_step_fails_with_a_clear_line_when_its_budget_runs_out(
+    job: str, tmp_path: Path
+) -> None:
+    index_name = PIP_STEPS[job][1]
+    done, calls = run_pip_step(job, tmp_path, found_on=0, wait_minutes="0.004")
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert len(calls) >= 2
+    line = f"::error::pip did not get poisson-graph 1.2.3 from {index_name}: tried {len(calls)} times over"
+    assert line in done.stdout + done.stderr
+    assert "every 0.05 s, within a budget of 0.004 minutes" in done.stdout + done.stderr
+    assert not (tmp_path / "summary").exists()
+
+
+@pytest.mark.parametrize(
+    ("job", "minutes"),
+    [("testpypi-check", "12"), ("examples-check", "20"), ("pypi-check", "20")],
+)
+def test_each_pip_step_waits_its_minutes_every_30_s_within_its_job_timeout(
+    job: str, minutes: str
+) -> None:
+    text, index_name, _, _ = PIP_STEPS[job]
+    step = step_running(job, text)
+    assert env_of(step) == {
+        "INDEX_NAME": index_name,
+        "WAIT_MINUTES": minutes,
+        "PAUSE_SECONDS": "30",
+    }
+    assert re.search(r'(?m)^python -c "\$UNTIL_SERVED" ', run_of(step))
+    assert 'export VERSION="$version"' in run_of(step)
+    all_steps = steps(jobs(RELEASE)[job])
+    timeout = re.search(r"(?m)^    timeout-minutes: (\d+)$", jobs(RELEASE)[job])
+    # every wait in the job back to back, and three minutes for the rest: each job's other steps
+    # took under a minute at 0.2.2
+    assert timeout and int(timeout.group(1)) >= sum(wait_minutes_of(s) for s in all_steps) + 3
 
 
 # --- the sdist carries the files these tests read --------------------------------------------------------
