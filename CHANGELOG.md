@@ -4,6 +4,15 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## 0.2.3 — 2026-12-18
+
+### Fixed
+
+- With neither `--layer` nor `--no-layer`, `poisson-graph downstream` looks for the run layer
+  at `.poisson/graph/layer.json` beside the setup file. `.poisson/upstream/layer.json` there is
+  still read when it is the only one; when both exist, `.poisson/graph/layer.json` is read.
+  The `--layer` help line names both places.
+
 ## 0.2.2 — 2026-12-16
 
 ### Fixed
