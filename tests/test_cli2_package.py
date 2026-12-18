@@ -9,7 +9,8 @@ beside it, the README's and the CHANGELOG's account of the command, and the publ
   from the code.
 - The CHANGELOG's entry lists the ten breaking changes, each with the old and the new behaviour.
 - No public name is added, the refusal table is the same, and the public-surface fixture of
-  `poisson_graph.downstream` moves only in its entry of the command's exit codes.
+  `poisson_graph.downstream` moves only in its entry of the command's exit codes and in the
+  command's default run layer place, which is now `.poisson/graph/layer.json`.
 """
 
 from __future__ import annotations
@@ -359,9 +360,13 @@ def test_the_classes_downstream_raises_are_the_same_three_with_the_same_base() -
         assert getattr(downstream, name).__bases__ == (downstream.DownstreamError,)
 
 
-def test_the_surface_fixture_moves_only_in_its_entry_of_the_command_s_exit_codes() -> None:
+def test_the_surface_fixture_moves_only_in_its_exit_codes_and_its_default_layer_place() -> None:
     surface = json.loads((ROOT / "tests" / "support" / "dwn1_kit" / "surface.json").read_text())
     exits = surface["command"].pop("exits")
+    defaults = surface["command"]["defaults"]
+    assert defaults["layer"] == ".poisson/graph/layer.json"
+    # The stored hash was taken with the default place the command used before.
+    defaults["layer"] = ".poisson/upstream/layer.json"
     assert exits == {
         "answered": 0,
         "not_on_map": 0,
