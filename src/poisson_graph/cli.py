@@ -2,7 +2,7 @@
 
 `poisson-graph --help` (or `-h`) prints the command's help on standard output and exits 0.
 `poisson-graph --version` prints the distribution's name and the version its installed metadata
-records, `poisson-graph 0.2.2`, and exits 0; words after it are not read. Either exits 3, with
+records, `poisson-graph 0.2.3`, and exits 0; words after it are not read. Either exits 3, with
 one `error:` line, when standard output cannot be written. Every other first word is handed to
 `poisson_graph.git.main`, whose subcommands are `deploy` and `downstream`; it loads the
 downstream package only when the first word is `downstream`.
