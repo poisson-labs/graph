@@ -181,9 +181,10 @@ def test_lf1_25_the_changelog_s_0_1_0_section_names_each_function_with_its_modul
 # --- LF1.26 ---------------------------------------------------------------------------------------
 
 
-def test_lf1_26_the_run_layer_s_default_place_is_unchanged() -> None:
+def test_lf1_26_the_run_layer_s_default_place_is_poisson_graph_then_poisson_upstream() -> None:
     command = importlib.import_module("poisson_graph.downstream._command")
-    assert command.LAYER_PLACE == (".poisson", "upstream", "layer.json")
+    assert command.LAYER_PLACE == (".poisson", "graph", "layer.json")
+    assert command.OLD_LAYER_PLACE == (".poisson", "upstream", "layer.json")
 
 
 @pytest.mark.parametrize("word", ["hash", "check", "core", "setup", "hash-files"])

@@ -1119,3 +1119,36 @@ def test_worked_example_8_one_edit_in_a_service_s_checkout_with_all_three_repos_
         known=["pricing-service", "booking-service"],
         looked={"cs-agents": home.id("base"), **{n: x.id("base") for n, x in built.items()}},
     )
+
+
+# --- the run layer's default place is never a change ----------------------------------------------
+
+
+def test_a_working_tree_whose_only_change_is_the_layer_at_poisson_graph_lists_no_path(
+    world: r.World, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    solo = world.recipe("clean")["solo"]
+    layer = solo.root / ".poisson" / "graph" / "layer.json"
+    from datetime import UTC, datetime
+
+    runs = [
+        D().LayerRun(
+            scenario="alpha", at=datetime(2026, 11, 12, 11, tzinfo=UTC), tools=("t_svc",), count=40
+        )
+    ]
+    D().write_layer(str(layer), system="solo", environment="local", core_changed_at=None, runs=runs)
+    import json
+
+    monkeypatch.chdir(solo.root)
+    capsys.readouterr()
+    assert D().run(["--working-tree"]) == 0
+    got = json.loads(capsys.readouterr().out)
+    assert (
+        got["walk"]["input"]["unmatched_paths"] == []
+        and got["walk"]["changed"] == []
+        and got["counts"]["changed"] == 0
+    )
+    assert got["layer"]["state"] == "read" and got["layer"]["runs"] == 40, (
+        "the command did not read the layer at its default place"
+    )
+    assert world.git(solo.root, "status", "--porcelain", "--ignored=no") == ""

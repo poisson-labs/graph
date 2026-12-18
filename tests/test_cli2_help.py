@@ -55,7 +55,8 @@ DEFAULTS: dict[str, dict[str, str]] = {
         "--as-of": "default: 1970-01-01T00:00:00Z",
         "--min-runs": "default: 30",
         "--setup": "default: poisson.toml here or above, up to the checkout's root",
-        "--layer": "default: .poisson/upstream/layer.json beside the setup file, when it exists",
+        "--layer": "default: .poisson/graph/layer.json beside the setup file, when it exists, "
+        "else .poisson/upstream/layer.json there, when it exists",
         "--working-tree": OFF,
         "--pr": OFF,
         "--no-layer": OFF,

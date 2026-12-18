@@ -49,7 +49,10 @@ from ._objects import (
 ANSWERED, REFUSED, WRONG, FAILED = _lines.DONE, _lines.REFUSED, _lines.WRONG, _lines.FAILED
 
 SETUP_NAME = "poisson.toml"
-LAYER_PLACE = (".poisson", "upstream", "layer.json")
+LAYER_PLACE = (".poisson", "graph", "layer.json")
+#: Where the run layer was kept before `LAYER_PLACE`. It is read when `LAYER_PLACE` holds no file,
+#: so a checkout whose layer was written there keeps its runs; `LAYER_PLACE` wins when both do.
+OLD_LAYER_PLACE = (".poisson", "upstream", "layer.json")
 DEFAULT_ENVIRONMENT = "local"
 DEFAULT_AS_OF = datetime(1970, 1, 1, tzinfo=UTC)
 DEFAULT_MIN_RUNS = 30
@@ -119,7 +122,8 @@ options:
                       (no default)
   --here NAME             the name of the repo the current folder is in (no default)
   --layer FILE            the run layer to read
-                      (default: .poisson/upstream/layer.json beside the setup file, when it exists)
+                      (default: .poisson/graph/layer.json beside the setup file, when it exists,
+                      else .poisson/upstream/layer.json there, when it exists)
   --no-layer              read no run layer (default: off)
   --core-changed-at TIME  when the core last changed: ISO 8601 with a Z or an offset
                       (no default)
@@ -301,9 +305,11 @@ def _call(argv: Sequence[str]) -> tuple[dict[str, Any], bool]:
     # the folders are refused first, in the function's order.
     setup = os.path.join(os.getcwd(), SETUP_NAME) if found is None else found
     if layer is None and "--no-layer" not in flags:
-        beside = os.path.join(os.path.dirname(setup), *LAYER_PLACE)
-        if os.path.isfile(beside):
-            call["layer"] = beside
+        for place in (LAYER_PLACE, OLD_LAYER_PLACE):
+            beside = os.path.join(os.path.dirname(setup), *place)
+            if os.path.isfile(beside):
+                call["layer"] = beside
+                break
     environment = one("--environment")
     call.update(
         setup=setup,
