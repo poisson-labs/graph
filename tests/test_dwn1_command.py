@@ -184,7 +184,7 @@ def test_dwn1_30_the_command_s_defaults_are_local_the_first_second_of_1970_and_t
         "as_of": "1970-01-01T00:00:00Z",
         "min_runs": 30,
         "setup": "poisson.toml",
-        "layer": ".poisson/upstream/layer.json",
+        "layer": ".poisson/graph/layer.json",
     }
 
 
