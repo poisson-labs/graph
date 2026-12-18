@@ -737,3 +737,111 @@ def test_dwn1_35_the_dispatcher_imports_this_package_only_when_the_first_word_is
         and "poisson_graph.downstream" in done.stderr.decode()
     )
     assert json.loads(done.stdout.decode())["asked"]["name"] == "pricing"
+
+
+# --- the run layer's default place, and the place it was kept before ------------------------------
+
+
+def _write_runs(path: Path, scenario: str) -> None:
+    D().write_layer(
+        str(path),
+        system="cs-agents",
+        environment="local",
+        core_changed_at=None,
+        runs=[
+            D().LayerRun(
+                scenario=scenario,
+                at=b.at("2026-11-12T11:00:00Z"),
+                tools=("faq_lookup_tool",),
+                count=40,
+            )
+        ],
+    )
+
+
+def test_the_command_reads_the_run_layer_at_poisson_graph_beside_the_setup_file(
+    demo: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    setup, _ = demo
+    beside = setup.parent / ".poisson" / "graph" / "layer.json"
+    beside.parent.mkdir(parents=True)
+    beside.write_text(b.text("demo/layer.json"))
+    code, out, _ = run(capsys, "booking", "--here", "cs-agents")
+    assert (
+        code == 0
+        and out
+        == D().to_json(
+            b.ask(b.node("booking"), setup=setup, home="cs-agents", layer=beside, as_of=EPOCH)
+        )
+        + "\n"
+    )
+    assert line(out)["layer"]["state"] == "read" and line(out)["layer"]["runs"] == 48
+    beside.write_text(b.text("layers/cut-short.json"))
+    assert run(capsys, "booking", "--here", "cs-agents")[:2] == (EXITS["layer"], ""), (
+        "a damaged layer at the default place is refused, never skipped"
+    )
+
+
+def test_the_command_still_reads_the_run_layer_at_poisson_upstream_when_poisson_graph_has_none(
+    demo: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    setup, _ = demo
+    old = setup.parent / ".poisson" / "upstream" / "layer.json"
+    old.parent.mkdir(parents=True)
+    old.write_text(b.text("demo/layer.json"))
+    (setup.parent / ".poisson" / "graph").mkdir()
+    code, out, _ = run(capsys, "booking", "--here", "cs-agents")
+    assert (
+        code == 0
+        and out
+        == D().to_json(
+            b.ask(b.node("booking"), setup=setup, home="cs-agents", layer=old, as_of=EPOCH)
+        )
+        + "\n"
+    )
+    assert line(out)["layer"]["state"] == "read" and line(out)["layer"]["runs"] == 48
+
+
+def test_the_run_layer_at_poisson_graph_wins_when_both_places_hold_one(
+    demo: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    setup, _ = demo
+    new = setup.parent / ".poisson" / "graph" / "layer.json"
+    old = setup.parent / ".poisson" / "upstream" / "layer.json"
+    _write_runs(new, "refund_request")
+    _write_runs(old, "flight_cancellation")
+    assert new.read_text() != old.read_text()
+    code, out, _ = run(capsys, "booking", "--here", "cs-agents")
+    assert code == 0 and line(out)["layer"]["id"] == json.loads(new.read_text())["id"]
+    assert (
+        out
+        == D().to_json(
+            b.ask(b.node("booking"), setup=setup, home="cs-agents", layer=new, as_of=EPOCH)
+        )
+        + "\n"
+    )
+    old.write_text(b.text("layers/cut-short.json"))
+    assert line(run(capsys, "booking", "--here", "cs-agents")[1])["layer"]["state"] == "read", (
+        "the place the layer was kept before is not read when the default place holds one"
+    )
+
+
+def test_layer_and_no_layer_take_the_place_of_both_default_places(
+    demo: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    setup, _ = demo
+    for folder in ("graph", "upstream"):
+        _write_runs(setup.parent / ".poisson" / folder / "layer.json", "refund_request")
+    other = b.FIX / "layers" / "no-runs.json"
+    assert (
+        line(run(capsys, "booking", "--here", "cs-agents", "--layer", other)[1])["layer"]["id"]
+        == b.read("layers/no-runs.json")["id"]
+    )
+    assert (
+        line(run(capsys, "booking", "--here", "cs-agents", "--no-layer")[1])["layer"]["state"]
+        == "none"
+    )
+    assert run(capsys, "booking", "--here", "cs-agents", "--layer", other, "--no-layer")[:2] == (
+        2,
+        "",
+    )

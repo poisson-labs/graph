@@ -885,7 +885,8 @@ Things worth knowing before you use it:
 - **Recorded runs are a file you write.** `write_layer` writes `poisson.run_layer/1`: for each
   run its scenario, its time and the names of the tools it called, and no content. It keeps its
   folder out of git with an ignore file, so it takes only a folder of its own; the command looks
-  for it at `.poisson/upstream/layer.json` beside the setup file. Say when the agent or any core
+  for it at `.poisson/graph/layer.json` beside the setup file, and reads
+  `.poisson/upstream/layer.json` there when that is the only one. Say when the agent or any core
   part last changed (`--core-changed-at`, `core_changed_at`): runs from before it no longer show
   that a scenario does not reach something.
 - **Git is only read.** The two asks that use it need git 2.24 or later, run a fixed list of
