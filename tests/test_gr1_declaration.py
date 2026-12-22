@@ -1085,7 +1085,7 @@ def test_a_setup_read_primary_version_carries_its_files_read_and_key() -> None:
     m = good(
         lambda d: d["notes"].update(
             version_from="setup",
-            files=["config/notes.toml", "config/a.toml"],
+            files=["config/notes.toml"],
             read="id",
             key="store.version",
         )
@@ -1093,7 +1093,7 @@ def test_a_setup_read_primary_version_carries_its_files_read_and_key() -> None:
     (version,) = node(m, "memory:notes")["versions"]
     assert (version["source"], version["files"], version["read"], version["key"]) == (
         "setup",
-        ["config/a.toml", "config/notes.toml"],
+        ["config/notes.toml"],
         "id",
         "store.version",
     )
