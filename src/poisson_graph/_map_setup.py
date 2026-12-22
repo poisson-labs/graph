@@ -289,6 +289,13 @@ def _setup_read(
                 key if key is not None else "key",
                 "a key is read from a .json or a .toml file, and files names another kind",
             )
+    if read == "id" and len(files) != 1:
+        # an id is one file's text; the setup source refuses the same entry when it is built
+        raise refuse(
+            key if key is not None else "files",
+            "read = id reads one file's text, and files names more than one: name one file, "
+            "or read them with read = hash",
+        )
     return files, read, dotted
 
 

@@ -54,10 +54,11 @@ def _is_identifier(value: object) -> bool:
 
 
 def _ident(text: str) -> str:
-    """An identifier as it stands; anything else as `sha256:` and the hash of its UTF-8 text."""
+    """An identifier as it stands; anything else as `sha256:` and the hash of its UTF-8 text. A
+    lone surrogate is encoded as it stands, as the map hashes a name, so the two hashes agree."""
     if _is_identifier(text):
         return text
-    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return "sha256:" + hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def _given(text: str | None) -> str | None:
@@ -129,7 +130,9 @@ def read_settings(*, settle: Any, environment_when_missing: Any, only: Any, name
     elif isinstance(only, (list, tuple, set, frozenset)):
         if not all(isinstance(name, str) for name in only):
             raise TypeError("only holds something that is not a name")
-        chosen = frozenset(only)
+        # a node is named by the name its change carries: an entry that is not an identifier
+        # is hashed as that name is, so a name written as the traces write it is found
+        chosen = frozenset(_ident(name) for name in only)
     else:
         raise TypeError('only is neither "all" nor a list of names')
     mapped: dict[str, str] = {}

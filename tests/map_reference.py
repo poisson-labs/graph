@@ -322,6 +322,8 @@ def _setup_read(
             table=table,
             key="key" if key == "" else key,
         )
+    if body["read"] == "id" and len(files) != 1:
+        raise Refused("an id is one file's text", table=table, key="files" if key == "" else key)
     return files, body["read"], dotted
 
 
@@ -927,6 +929,43 @@ def span_side(span: Mapping[str, Any]) -> str | None:
     return {"PRODUCER": "producer", "CONSUMER": "consumer"}.get(kind, "")
 
 
+_SPAN_FACTS = (
+    "parent_id", "service", "namespace", "environment", "span_kind", "remote_service",
+    "destination", "operation",
+)  # fmt: skip
+
+
+def _links(s: Mapping[str, Any]) -> list[tuple[str, str]]:
+    return sorted({(a, b) for a, b in s.get("links") or []})
+
+
+def _distinct(spans: Iterable[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    """A span given twice is one span: two with the same facts, links read as a set, are one."""
+    seen: dict[tuple[Any, ...], Mapping[str, Any]] = {}
+    for s in spans:
+        facts = (s["trace_id"], s["span_id"], s["at"], *(s.get(f) for f in _SPAN_FACTS))
+        seen.setdefault((*facts, tuple(_links(s))), s)
+    return list(seen.values())
+
+
+def _one_per_id(spans: Iterable[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    """One span per trace id and span id. Of two with one id, the one kept has the earliest
+    start, then, fact by fact, a given fact before a missing one and the smaller text first, then
+    links given before none and the smaller list of links first."""
+
+    def rank(s: Mapping[str, Any]) -> tuple[Any, ...]:
+        links = _links(s)
+        facts = [(0, s[f]) if s.get(f) is not None else (1,) for f in _SPAN_FACTS]
+        return (s["at"], *facts, (0, links) if links else (1,))
+
+    kept: dict[tuple[str, str], Mapping[str, Any]] = {}
+    for s in spans:
+        here = kept.get((s["trace_id"], s["span_id"]))
+        if here is None or rank(s) < rank(here):
+            kept[(s["trace_id"], s["span_id"])] = s
+    return list(kept.values())
+
+
 def edges_from_spans(
     m: Mapping[str, Any], *, spans: Iterable[Mapping[str, Any]], origin: str, source: str
 ) -> dict[str, Any]:
@@ -934,11 +973,12 @@ def edges_from_spans(
         raise ValueError("origin is trace or partner")
     counts = dict.fromkeys(SPAN_COUNTS, 0)
     read = []
-    for span in spans:
+    for span in _distinct(spans):
         if span.get("environment") is not None and span["environment"] != m["environment"]:
             counts["other_environment"] += 1  # rule 1: it takes no part in any rule below
         else:
             read.append(span)
+    read = _one_per_id(read)
     by_key = {(s["trace_id"], s["span_id"]): s for s in read}
     children: dict[tuple[str, str], list[Mapping[str, Any]]] = {}
     for s in read:
@@ -1835,12 +1875,24 @@ def public_walk(w: Mapping[str, Any], *, m: Mapping[str, Any]) -> dict[str, Any]
     if w["form"] == "public":
         return copy.deepcopy(dict(w))
     keep = _keeper(m)
+    shown = public_map(m)
+    public_items = copy.deepcopy(dict(w))
+    for i in public_items["input"]["items"]:
+        i["name"] = keep(i["name"])
+        i["environment"] = None if i["environment"] is None else keep(i["environment"])
+    # an item on no node that the public map would hold: the two receipts would differ
+    if any(
+        not_placed({"input": {"items": [full]}}, m)
+        and not not_placed({"input": {"items": [made]}}, shown)
+        for full, made in zip(w["input"]["items"], public_items["input"]["items"], strict=True)
+    ):
+        raise Refused("an item on no node has a public name the public map holds")
 
     def ids(values: Iterable[str]) -> list[str]:
         return sorted(_keep_id(keep, v) for v in values)
 
     doc = copy.deepcopy(dict(w))
-    doc["form"], doc["full_id"], doc["map"] = "public", w["id"], public_map(m)["id"]
+    doc["form"], doc["full_id"], doc["map"] = "public", w["id"], shown["id"]
     doc["environment"] = keep(w["environment"])
     for i in doc["input"]["items"]:
         i["name"] = keep(i["name"])
