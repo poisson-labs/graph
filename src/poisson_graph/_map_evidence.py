@@ -43,6 +43,12 @@ def need_map(m: object) -> SystemMap:
     return m
 
 
+def need_full(m: SystemMap, sentence: str) -> None:
+    """Raises `ValueError` with this sentence for a map that is not in the full form."""
+    if m.form != "full":
+        raise ValueError(sentence)
+
+
 def need_iterable(value: object, name: str) -> None:
     if isinstance(value, (str, bytes)) or not isinstance(value, Iterable):
         raise TypeError(f"{name} is not an iterable")
@@ -171,7 +177,10 @@ def _merged(m: SystemMap, edges: list[Edge], nodes: list[Node]) -> tuple[list[No
 
 
 def merge(m: SystemMap, *, edges: Iterable[Edge], nodes: Iterable[Node]) -> SystemMap:
-    """The map with edges and nodes a reader of traces or a partner states added to it."""
+    """The map with edges and nodes a reader of traces or a partner states added to it.
+
+    Raises `ValueError` for a map that is not in the full form.
+    """
     need_map(m)
     need_iterable(edges, "edges")
     need_iterable(nodes, "nodes")
@@ -186,6 +195,7 @@ def merge(m: SystemMap, *, edges: Iterable[Edge], nodes: Iterable[Node]) -> Syst
             raise TypeError("nodes holds something that is not a Node")
         if any(o not in _SEEN for o in node.origins):
             raise InvalidMap("merge takes no declared node: only from_setup makes those")
+    need_full(m, "edges and nodes are merged into the full map; public_map gives its public form")
     new_nodes, new_edges = _merged(m, given_edges, given_nodes)
     return rebuilt(m, nodes=new_nodes, edges=new_edges)
 
@@ -252,7 +262,10 @@ def edges_from_spans(
     m: SystemMap, *, spans: Iterable[SpanFacts], origin: str, source: str
 ) -> SystemMap:
     """The map with the edges a batch of spans shows merged in, and with the six span counts
-    replaced by this call's."""
+    replaced by this call's.
+
+    Raises `ValueError` for a map that is not in the full form.
+    """
     need_map(m)
     need_iterable(spans, "spans")
     if not isinstance(origin, str) or not isinstance(source, str):
@@ -264,6 +277,7 @@ def edges_from_spans(
     batch = list(spans)
     if not all(isinstance(span, SpanFacts) for span in batch):
         raise TypeError("spans holds something that is not a SpanFacts")
+    need_full(m, "spans are read onto the full map; public_map gives its public form")
     counts = dict.fromkeys(SPAN_COUNT_NAMES, 0)
     here = []
     for span in sorted(set(batch), key=lambda s: (s.trace_id, s.span_id, s.at)):
@@ -479,7 +493,10 @@ def run_reach(m: SystemMap, *, scenario: str, at: datetime, tools: Iterable[str]
 
 
 def layer(m: SystemMap, *, runs: Iterable[RunReach], observes: Sequence[str]) -> SystemMap:
-    """The map with its rows replaced by the rows these runs give, and `observes` set."""
+    """The map with its rows replaced by the rows these runs give, and `observes` set.
+
+    Raises `ValueError` for a map that is not in the full form.
+    """
     need_map(m)
     need_iterable(runs, "runs")
     need_iterable(observes, "observes")
@@ -492,6 +509,7 @@ def layer(m: SystemMap, *, runs: Iterable[RunReach], observes: Sequence[str]) ->
     recorded = list(runs)
     if not all(isinstance(run, RunReach) for run in recorded):
         raise TypeError("runs holds something that is not a RunReach")
+    need_full(m, "runs are layered onto the full map; public_map gives its public form")
     grouped: dict[str, list[RunReach]] = {}
     for run in recorded:
         grouped.setdefault(run.scenario, []).append(run)
@@ -527,7 +545,11 @@ def mark_stale(
     changed_at: Mapping[str, datetime],
 ) -> SystemMap:
     """The map with every edge's `stale` worked out afresh from what was touched and when each
-    node last changed."""
+    node last changed.
+
+    Raises `ValueError` for a map that is not in the full form: the public form holds no
+    citation to compare.
+    """
     need_map(m)
     if not isinstance(touched, Mapping) or not isinstance(changed_at, Mapping):
         raise TypeError("touched and changed_at are mappings")
@@ -540,6 +562,7 @@ def mark_stale(
                 latest[(repo, path)] = when
     for when in changed_at.values():
         need_utc(when, "a time in changed_at")
+    need_full(m, "staleness is worked out on the full map; public_map gives its public form")
 
     def stale(edge: Edge, origin: Origin) -> bool:
         if origin.origin == "declared":

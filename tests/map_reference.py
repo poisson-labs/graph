@@ -1750,7 +1750,6 @@ def _keeper(m: Mapping[str, Any]) -> Any:
     declared |= {
         name for n in m["nodes"] if "declared" in n["origins"] for name in (n["name"], *n["names"])
     }
-    declared |= {o["source"] for e in m["edges"] for o in e["origins"]}
 
     def keep(name: str) -> str:
         return name if is_hash(name) or (name in declared and is_plain(name)) else hashed(name)
@@ -1785,7 +1784,9 @@ def public_map(m: Mapping[str, Any]) -> dict[str, Any]:
             _keep_id(keep, e["dependency"]),
         )
         for o in e["origins"]:
-            o["source"] = keep(o["source"])
+            # a source is no name of the map: a plain word stays as written, any other is hashed
+            if not (is_plain(o["source"]) or is_hash(o["source"])):
+                o["source"] = hashed(o["source"])
             del o["cited"]
     for r in doc["scenarios"]:
         r["scenario"] = keep(r["scenario"])
@@ -1861,8 +1862,8 @@ def receipt(w: Mapping[str, Any], *, m: Mapping[str, Any]) -> dict[str, Any]:
         {
             "schema": RECEIPT_FORMAT,
             "id": "",
-            "walk": w["id"],
-            "map": m["id"],
+            "walk": w["full_id"] or w["id"],
+            "map": m["full_id"] or m["id"],
             "change_set": w["input"]["change_set"],
             "door": w["input"]["door"],
             "keys": sorted({k for i in w["input"]["items"] for k in i["keys"]}),
@@ -1873,7 +1874,7 @@ def receipt(w: Mapping[str, Any], *, m: Mapping[str, Any]) -> dict[str, Any]:
             "nodes": len(m["nodes"]),
             "edges": len(m["edges"]),
             "scenarios": len(m["scenarios"]),
-            "counts": {**m["counts"], "unmatched_count": w["input"]["unmatched_count"]},
+            "counts": {**w["counts"], "unmatched_count": w["input"]["unmatched_count"]},
         }
     )
 
