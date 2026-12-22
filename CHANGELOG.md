@@ -4,6 +4,47 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- Reading a setup file's `[depends]` tables (`poisson_graph.map.check_setup`, `core_paths`,
+  `from_setup` and `poisson-graph downstream`) now refuses three `key` settings it used to
+  pass. **A setup file that holds one stops loading**, so correct it before upgrading. Each
+  could never be read as a version: the setup source refused it later, when it was built from
+  the same settings.
+  - A `key` beside `read = "hash"`: take the `key` out, or write `read = "id"` if the file
+    holds an id at that key.
+  - A `key` beside more than one entry in `files`: name the one file that holds the key.
+  - A `key` whose file is neither `.json` nor `.toml`: name a `.json` or `.toml` file, or take
+    the `key` out to read the whole file.
+
+  This holds for a table's own `files`, `read` and `key` and for an entry of `versions`.
+  `read = "id"` with no `key` loads as before, with any files.
+- A path in a setup file is kept in one form however it is written: a trailing slash, a
+  doubled slash and a `.` part are dropped, so `./agent`, `agent/`, `agent//` and `a/./b` are
+  read as `agent`, `agent`, `agent` and `a/b`. This holds for `paths`, for `files` and for the
+  path of a citation, and one path written two ways is listed once. Before, such a path loaded
+  as written and then matched nothing: a changed file under `./agent` was an unmatched path,
+  a version file written `./prompts/greeting.md` was never matched by its path, a citation
+  written that way never went stale, and `agent` beside `agent/` listed one directory twice.
+  For a file that used one of these forms, `core_paths` now reports the corrected paths and
+  the map `from_setup` gives has another id; a file whose paths were already in that form
+  gives the same map and the same id as before.
+- A path with a backslash, and a path that names nothing once its `.` parts are gone (`.`,
+  `./`), are refused; before, each loaded and matched nothing. Write a path with forward
+  slashes, from the repo's root; leave `paths` out, or write `paths = []`, for the whole repo.
+  An absolute path and a path with a `..` part are refused as before.
+- Two tool names that give one node are refused, in one table or across tables, as two such
+  scenario ids already were; before, the two were joined without a word and the map held one
+  tool fewer. This needs a tool named as the `sha256:` hash of another tool's name. One name
+  written in two tables is still one tool.
+- The git source ignores a trailing slash on a service's watched path when it decides whether
+  a movement touched the service, as the map does for a declared path.
+
+`poisson.system_map/1` and its keys are unchanged, and a stored map that holds a path in an
+older form still loads.
+
 ## 0.2.3 — 2026-12-18
 
 ### Fixed

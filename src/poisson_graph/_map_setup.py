@@ -3,6 +3,10 @@
 A refusal names the table and the key. A table's name, a key and a name inside a list are shown
 only when they meet the setup file's name rule; anything else is named by its place and its
 value is never shown. No refusal shows a path, a citation or any other value.
+
+A path is kept in one form, whichever way the file writes it: `./agent`, `agent/` and `agent//`
+are all `agent`. The same holds for a table's `paths`, a version's `files` and the path of a
+citation, so a changed file is matched against one spelling only.
 """
 
 from __future__ import annotations
@@ -127,6 +131,7 @@ def _place(index: int) -> str:
 
 
 _NAMED = "_setup_named"
+_ONE_NODE = "two scenario ids, or two tool names, give one node"
 
 
 def marked(error: InvalidMap, *, part: str, table: object = None, key: object = None) -> InvalidMap:
@@ -178,17 +183,36 @@ def _texts(table: Mapping[str, Any], key: str, refuse: _Refuse) -> list[str]:
     return list(value)
 
 
+def one_form(path: str) -> str | None:
+    """A relative path as it is kept: no `.` part, no doubled slash and no trailing slash, so
+    `./agent`, `agent/`, `agent//` and `a/./b` are `agent`, `agent`, `agent` and `a/b`. None for a
+    path that has a backslash, which is not a separator here, and for one that names nothing once
+    its `.` parts are gone (`.`, `./`)."""
+    if "\\" in path:
+        return None
+    return "/".join(part for part in path.split("/") if part not in ("", ".")) or None
+
+
 def _paths(holder: Mapping[str, Any], key: str, refuse: _Refuse, shown_key: str) -> tuple[str, ...]:
     value = holder.get(key, [])
     if not isinstance(value, (list, tuple)) or not all(isinstance(v, str) for v in value):
         raise refuse(shown_key, f"{key} is not a list of paths")
+    kept = set()
     for index, path in enumerate(value):
         if not relative_path(path):
             raise refuse(
                 shown_key,
                 f"the {_place(index)} entry of {key} is not a relative path with no .. part",
             )
-    return tuple(sorted(set(value)))
+        formed = one_form(path)
+        if formed is None:
+            raise refuse(
+                shown_key,
+                f"the {_place(index)} entry of {key} has a backslash, or names nothing under "
+                "the repo's root",
+            )
+        kept.add(formed)
+    return tuple(sorted(kept))
 
 
 def _citations(value: object, end: str, refuse: _Refuse, key: str, what: str) -> list[Citation]:
@@ -209,7 +233,14 @@ def _citations(value: object, end: str, refuse: _Refuse, key: str, what: str) ->
             raise fault
         if not is_plain(repo) or not relative_path(path) or "://" in text:
             raise fault
-        out.append(Citation(repo=repo, path=path, line=int(line), end=end))
+        formed = one_form(path)
+        if formed is None:
+            raise refuse(
+                key,
+                f"the path of the {_place(index)} entry of {what} has a backslash, or names "
+                "nothing under the repo's root",
+            )
+        out.append(Citation(repo=repo, path=formed, line=int(line), end=end))
     return out
 
 
@@ -240,6 +271,24 @@ def _setup_read(
     dotted = holder.get("key")
     if dotted is not None and (not isinstance(dotted, str) or not dotted):
         raise refuse(key if key is not None else "key", "key is not a dotted key")
+    if dotted is not None:
+        # What the setup source refuses when it is built from this version: a file that passed
+        # here and failed there would be refused later, and somewhere else.
+        if read != "id":
+            raise refuse(
+                key if key is not None else "key",
+                "a key is only read with read = id: with read = hash, take the key out",
+            )
+        if len(files) != 1:
+            raise refuse(
+                key if key is not None else "key",
+                "a key is read from one file, and files names more than one",
+            )
+        if not files[0].endswith((".json", ".toml")):
+            raise refuse(
+                key if key is not None else "key",
+                "a key is read from a .json or a .toml file, and files names another kind",
+            )
     return files, read, dotted
 
 
@@ -495,6 +544,15 @@ def from_setup(
                 "nodes may share an alias"
             )
 
+    # --- two tool names that give one node, in one table or across tables, before they are joined
+    scenario_names = {name_of(scenario) for scenario in scenario_ids}
+    tool_names = {tool for table in tables.values() for tool in table.tools}
+    if len({name_of(tool) for tool in tool_names}) != len(tool_names):
+        raise marked(
+            InvalidMap(_ONE_NODE),
+            part="scenarios" if len(scenario_names) != len(scenario_ids) else "depends",
+        )
+
     # --- the edges
     as_of_origin: dict[tuple[str, str, str], dict[str, Any]] = {}
     release_unpinned = 0
@@ -746,11 +804,8 @@ def from_setup(
     for scenario in scenario_ids:
         nodes.append(_bare("scenario", name_of(scenario), code=False))
     if len({node.id for node in nodes}) != len(nodes):
-        scenario_names = {name_of(scenario) for scenario in scenario_ids}
-        raise marked(
-            InvalidMap("two scenario ids, or two tool names, give one node"),
-            part="scenarios" if len(scenario_names) != len(scenario_ids) else "depends",
-        )
+        # Tool names were checked before they were joined, so only scenario ids reach this.
+        raise marked(InvalidMap(_ONE_NODE), part="scenarios")
     return SystemMap(
         form="full",
         full_id=None,

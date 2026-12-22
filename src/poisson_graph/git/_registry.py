@@ -63,8 +63,9 @@ def is_repo_path(value: object) -> bool:
 
 def under(path: str, paths: Sequence[str]) -> bool:
     """Whether a file of the repo lies under one of the paths: the path itself, or a file in
-    the directory it names. A path is a name, never a pattern."""
-    return any(path == p or path.startswith(p + "/") for p in paths)
+    the directory it names. A path is a name, never a pattern. A trailing slash on a watched
+    path is ignored, as the map's own rule ignores it."""
+    return any(path == p.rstrip("/") or path.startswith(p.rstrip("/") + "/") for p in paths)
 
 
 @dataclass(frozen=True)
