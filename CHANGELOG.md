@@ -9,18 +9,27 @@ All notable changes to Poisson Graph are written here. The format follows
 ### Fixed
 
 - Reading a setup file's `[depends]` tables (`poisson_graph.map.check_setup`, `core_paths`,
-  `from_setup` and `poisson-graph downstream`) now refuses three `key` settings it used to
-  pass. **A setup file that holds one stops loading**, so correct it before upgrading. Each
-  could never be read as a version: the setup source refused it later, when it was built from
-  the same settings.
+  `from_setup` and `poisson-graph downstream`) now refuses four settings it used to pass.
+  **A setup file that holds one stops loading**, so correct it before upgrading.
   - A `key` beside `read = "hash"`: take the `key` out, or write `read = "id"` if the file
     holds an id at that key.
   - A `key` beside more than one entry in `files`: name the one file that holds the key.
   - A `key` whose file is neither `.json` nor `.toml`: name a `.json` or `.toml` file, or take
     the `key` out to read the whole file.
+  - `read = "id"` beside more than one entry in `files`: an id is one file's text. Name the one
+    file that holds the id, or write `read = "hash"` so that a change to any of the files is a
+    new version.
 
-  This holds for a table's own `files`, `read` and `key` and for an entry of `versions`.
-  `read = "id"` with no `key` loads as before, with any files.
+  The three `key` settings could never be read as a version: the setup source refused them
+  later, when it was built from the same settings. With `read = "id"` and several files, the
+  setup source read only the first file's text, so an edit to the others was never a new
+  version; it now refuses
+  such an entry of a registry's `declared` list when it is built, with a sentence that names
+  the entry. All four hold for a table's own `files`, `read` and `key` and for an entry of
+  `versions`, and files are counted once their paths are in one form, so one file written two
+  ways (`conf/id.txt` and `./conf/id.txt`) is one file. `read = "id"` with one file of any
+  kind, with or without a `key` as above, and `read = "hash"` with any number of files load as
+  before.
 - A path in a setup file is kept in one form however it is written: a trailing slash, a
   doubled slash and a `.` part are dropped, so `./agent`, `agent/`, `agent//` and `a/./b` are
   read as `agent`, `agent`, `agent` and `a/b`. This holds for `paths`, for `files` and for the
@@ -41,6 +50,18 @@ All notable changes to Poisson Graph are written here. The format follows
   written in two tables is still one tool.
 - The git source ignores a trailing slash on a service's watched path when it decides whether
   a movement touched the service, as the map does for a declared path.
+- `poisson_graph.map.edges_from_spans` gives one map for one batch of spans, in every Python
+  process and whatever order the spans are given in. Of two spans with one trace id, one span
+  id and one start time that differ in anything else, the one kept depended on the process's
+  hash seed; the spans are now ordered by every fact they carry, and a fact that is missing
+  sorts after one that is given, so the span that says more is kept. A batch with no such pair
+  gives the same map as before.
+- The trace detector's `only` (`poisson_graph.otel.detect` and the trace source's setting)
+  finds a service whose name is not an identifier, such as one with a space or a letter
+  outside ASCII, when the name is listed as the traces write it; before, only the `sha256:`
+  hash its changes carry matched it. A hash in `only` works as before, and `names` is still
+  applied before `only` is read. A name that holds a lone surrogate is hashed as the map
+  hashes it, where the detector raised `UnicodeEncodeError`.
 - The public form of a map and of a walk (`poisson_graph.map.public_map`, `public_walk`) keeps
   a name only when it is the system's or the environment's name, or the name or an alias of a
   part a setup file declares, and it meets the setup file's name rule. Every other name is
@@ -50,8 +71,12 @@ All notable changes to Poisson Graph are written here. The format follows
   both a name the public form writes as a hash and that hash as a name of its own: the two
   would be written as one name. Such a map was refused before, with a sentence about an entry
   held twice. The full form of such a map is written and read as before.
+- `public_walk` refuses, with the same `InvalidMap` sentence, a walk that holds a changed item
+  on no part of the map whose public name is a name the public map holds: beside the public
+  map, that item would read as placed. An item on a part, and two items on no part that the
+  public form writes as one, are taken as before.
 - `receipt` takes its `counts` from the walk, so a receipt made from a public walk beside its
-  public map carries the same ids and counts as the receipt of the full pair.
+  public map carries the same ids and the same `counts` as the receipt of the full pair.
 - `edges_from_spans`, `merge`, `layer` and `mark_stale` refuse a map in the public form with
   `ValueError`, as `walk` does. Evidence is added to the full map, and `public_map` gives its
   public form afterwards.

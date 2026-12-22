@@ -30,6 +30,11 @@ from ._map_objects import (
 
 Namer = Callable[[str], str]
 
+_NAME_BESIDE_ITS_HASH = (
+    "a name and its own hash are both on the map, and the public form would write the two as "
+    "one name"
+)
+
 
 def check_pair(m: SystemMap, *, walk: Walk) -> None:
     """Raises `InvalidMap` unless the walk was made on this map: its `map` is the map's id, and
@@ -78,10 +83,25 @@ def _need_no_name_beside_its_hash(m: SystemMap, public: Namer) -> None:
         node.unit for node in m.nodes if node.unit is not None and is_hashed(node.unit)
     )
     if any(public(name) in given_as_hashes for name in held - given_as_hashes):
-        raise InvalidMap(
-            "a name and its own hash are both on the map, and the public form would write "
-            "the two as one name"
-        )
+        raise InvalidMap(_NAME_BESIDE_ITS_HASH)
+
+
+def _need_no_unplaced_item_on_a_public_name(w: Walk, m: SystemMap, public: Namer) -> None:
+    """Raises `InvalidMap` when an item the walk placed on no node would be written with a name
+    and an environment that the public map holds: beside the public map it would read as placed,
+    and the two receipts would count it differently."""
+    holders = table_names(m)
+    public_names = {public(name) for name in holders}
+    for item in w.input.items:
+        placed = (
+            item.environment is None or item.environment == m.environment
+        ) and item.name in holders
+        if (
+            not placed
+            and (item.environment is None or public(item.environment) == public(m.environment))
+            and public(item.name) in public_names
+        ):
+            raise InvalidMap(_NAME_BESIDE_ITS_HASH)
 
 
 def _node_id(node_id: str, public: Namer) -> str:
@@ -158,7 +178,11 @@ def public_map(m: SystemMap) -> SystemMap:
 
 
 def public_walk(w: Walk, *, m: SystemMap) -> Walk:
-    """The walk in its public form, beside the public form of its map."""
+    """The walk in its public form, beside the public form of its map.
+
+    Raises `InvalidMap` for a map `public_map` refuses, and for a walk that holds an item on no
+    node whose public name is a name the public map holds.
+    """
     if not isinstance(w, Walk):
         raise TypeError("the first argument is not a Walk")
     check_pair(m, walk=w)
@@ -166,6 +190,7 @@ def public_walk(w: Walk, *, m: SystemMap) -> Walk:
         return w
     public = _namer(m)
     public_form = public_map(m)
+    _need_no_unplaced_item_on_a_public_name(w, m, public)
 
     def ids(values: tuple[str, ...]) -> tuple[str, ...]:
         return tuple(_node_id(value, public) for value in values)

@@ -62,6 +62,8 @@ COMBINATIONS: dict[str, dict[str, Any]] = {
     "id-key-one-toml": {"files": ["conf/ids.toml"], "read": "id", "key": "prompt.id"},
 }
 REFUSED = ("key-in-a-txt-file", "key-with-read-hash", "key-with-two-files")
+#: an id is one file's text: refused by both, with no key to name
+REFUSED_WITHOUT_A_KEY = ("id-no-key-two-files",)
 
 
 def _lines(entry: dict[str, Any]) -> str:
@@ -101,7 +103,7 @@ def test_check_setup_passes_only_what_the_setup_source_takes(name: str) -> None:
     assert (problems == ()) == (refusal is None), (
         f"check_setup gave {problems!r} and the setup source said {refusal!r}"
     )
-    assert (name in REFUSED) == (refusal is not None)
+    assert (name in REFUSED + REFUSED_WITHOUT_A_KEY) == (refusal is not None)
 
 
 @pytest.mark.parametrize("name", sorted(COMBINATIONS))
@@ -128,7 +130,7 @@ def test_the_three_key_settings_are_told_apart() -> None:
     assert len(sentences) == 3
 
 
-@pytest.mark.parametrize("name", ["id-no-key-two-files", "id-no-key-txt-file"])
+@pytest.mark.parametrize("name", ["id-no-key-txt-file"])
 def test_setup_source_takes_read_id_without_a_key(name: str) -> None:
     assert _source_takes(COMBINATIONS[name]) is None
     assert sysmap.check_setup(_toml(COMBINATIONS[name])) == ()

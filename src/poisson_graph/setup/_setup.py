@@ -58,6 +58,12 @@ class Node:
     key: tuple[str, ...] | None
 
 
+def _one_form(path: str) -> str:
+    """A path as the setup file's reader keeps it, to count files: no `.` part, no doubled slash
+    and no trailing slash, so one file written two ways is one file."""
+    return "/".join(part for part in path.split("/") if part not in ("", ".")) or path
+
+
 def read_nodes(repo: Repo, seen: set[tuple[str, str]]) -> tuple[Node, ...]:
     """Check a repo's declared entries; a bad one is refused when the source is built."""
     label = f"repo {repo.name}"
@@ -89,6 +95,11 @@ def read_nodes(repo: Repo, seen: set[tuple[str, str]]) -> tuple[Node, ...]:
             if not isinstance(raw["key"], str) or raw["key"] == "":
                 raise Refusal(f"{where} has a key that is not a dotted key")
             key = tuple(raw["key"].split("."))
+        if read == "id" and len({_one_form(str(path)) for path in files}) != 1:
+            raise Refusal(
+                f"{where} has read = id and more than one file: an id is one file's text, and "
+                "several files are read with read = hash"
+            )
         if (service, kind) in seen:
             raise Refusal(f"{where}: the node {service} of kind {kind} is declared twice")
         seen.add((service, kind))

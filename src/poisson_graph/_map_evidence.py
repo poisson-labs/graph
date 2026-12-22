@@ -258,6 +258,21 @@ class _Found:
         self.stated.setdefault(key, []).append((at, by_caller, bridged))
 
 
+_SPAN_TEXTS = (
+    "parent_id", "service", "namespace", "environment", "span_kind", "remote_service",
+    "destination", "operation",
+)  # fmt: skip
+
+
+def _span_order(span: SpanFacts) -> tuple[object, ...]:
+    """Every field of a span, so that spans are taken in one order whatever order they were given
+    in and whatever the process's hash seed. Of two spans with one trace id, span id and start
+    time, the first in this order is the one kept, and a field that is missing sorts after one
+    that is given, so the span that says more is kept."""
+    texts = tuple((getattr(span, name) is None, getattr(span, name) or "") for name in _SPAN_TEXTS)
+    return (span.trace_id, span.span_id, span.at, *texts, not span.links, span.links)
+
+
 def edges_from_spans(
     m: SystemMap, *, spans: Iterable[SpanFacts], origin: str, source: str
 ) -> SystemMap:
@@ -280,7 +295,7 @@ def edges_from_spans(
     need_full(m, "spans are read onto the full map; public_map gives its public form")
     counts = dict.fromkeys(SPAN_COUNT_NAMES, 0)
     here = []
-    for span in sorted(set(batch), key=lambda s: (s.trace_id, s.span_id, s.at)):
+    for span in sorted(set(batch), key=_span_order):
         if span.environment is not None and span.environment != m.environment:
             counts["other_environment"] += 1
         else:
