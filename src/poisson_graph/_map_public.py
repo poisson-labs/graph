@@ -2,7 +2,10 @@
 
 The public form keeps a name only when a person wrote it into the confirmed declaration and it
 meets the setup file's name rule. Every other name is replaced by its hash, wherever it appears.
-The receipt holds ids, change keys and counts, and no name of any kind.
+An origin's source is not a name of the map: it is written as it is when it meets the name rule,
+and as its hash otherwise, and it makes no name declared. The receipt holds ids, change keys and
+counts, and no name of any kind; its ids and counts are the full walk's and the full map's,
+whichever form the pair it is made from is in.
 """
 
 from __future__ import annotations
@@ -48,8 +51,6 @@ def _namer(m: SystemMap) -> Namer:
     for node in m.nodes:
         if "declared" in node.origins:
             declared.update((node.name, *node.names))
-    for edge in m.edges:
-        declared.update(origin.source for origin in edge.origins)
 
     def public(name: str) -> str:
         if is_hashed(name) or (name in declared and is_plain(name)):
@@ -59,6 +60,30 @@ def _namer(m: SystemMap) -> Namer:
     return public
 
 
+def _source(source: str) -> str:
+    """How the public form writes an origin's source: a plain word as it was written."""
+    return source if is_plain(source) or is_hashed(source) else hashed(source)
+
+
+def _need_no_name_beside_its_hash(m: SystemMap, public: Namer) -> None:
+    """Raises `InvalidMap` when the map holds a name the public form writes as its hash and
+    holds that hash as a name too: the two would be written as one name."""
+    held = {m.system, m.environment}
+    for node in m.nodes:
+        held.update((node.name, *node.names))
+    held.update(row.scenario for row in m.rows)
+    given_as_hashes = {name for name in held if is_hashed(name)}
+    # a unit is written as it is unless it is a node's name, so only one shaped like a hash counts
+    given_as_hashes.update(
+        node.unit for node in m.nodes if node.unit is not None and is_hashed(node.unit)
+    )
+    if any(public(name) in given_as_hashes for name in held - given_as_hashes):
+        raise InvalidMap(
+            "a name and its own hash are both on the map, and the public form would write "
+            "the two as one name"
+        )
+
+
 def _node_id(node_id: str, public: Namer) -> str:
     kind, name = node_id.split(":", 1)
     return f"{kind}:{public(name)}"
@@ -66,12 +91,17 @@ def _node_id(node_id: str, public: Namer) -> str:
 
 def public_map(m: SystemMap) -> SystemMap:
     """The map in its public form: no repo, path, file, config key or citation, and every name
-    that is not both declared and plain replaced by its hash."""
+    that is not both declared and plain replaced by its hash.
+
+    Raises `InvalidMap` for a map that holds a name the public form replaces by its hash and
+    holds that hash as a name too.
+    """
     need_map(m)
     if m.form == "public":
         return m
     public = _namer(m)
-    node_names = {node.name for node in m.nodes}
+    _need_no_name_beside_its_hash(m, public)
+    node_names = {name for node in m.nodes for name in (node.name, *node.names)}
 
     def unit(value: str | None) -> str | None:
         if value is None:
@@ -98,7 +128,7 @@ def public_map(m: SystemMap) -> SystemMap:
             edge,
             dependent=_node_id(edge.dependent, public),
             dependency=_node_id(edge.dependency, public),
-            origins=tuple(replace(o, source=public(o.source), cited=None) for o in edge.origins),
+            origins=tuple(replace(o, source=_source(o.source), cited=None) for o in edge.origins),
         )
         for edge in m.edges
     ]
@@ -206,7 +236,9 @@ def public_walk(w: Walk, *, m: SystemMap) -> Walk:
 
 
 def receipt(w: Walk, *, m: SystemMap) -> str:
-    """The receipt of a walk: ids, change keys and counts, and no name of any kind."""
+    """The receipt of a walk: ids, change keys and counts, and no name of any kind. Made from a
+    public walk beside its public map, it names the full walk and the full map and carries the
+    full map's counts, as the receipt of the full pair does."""
     if not isinstance(w, Walk):
         raise TypeError("the first argument is not a Walk")
     check_pair(m, walk=w)
@@ -237,6 +269,7 @@ def receipt(w: Walk, *, m: SystemMap) -> str:
         "nodes": len(m.nodes),
         "edges": len(m.edges),
         "scenarios": len(m.rows),
-        "counts": {**counts_doc(m.counts), "unmatched_count": w.input.unmatched_count},
+        # the walk carries its full map's counts in both forms
+        "counts": {**counts_doc(w.counts), "unmatched_count": w.input.unmatched_count},
     }
     return seal(document)

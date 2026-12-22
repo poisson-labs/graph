@@ -484,9 +484,36 @@ def _observes(value: object, field: str) -> tuple[str, ...]:
     return tuple(kind for kind in NODE_KINDS if kind in entries)
 
 
+def _own_fields(form: str, nodes: tuple[Node, ...], edges: tuple[Edge, ...]) -> None:
+    """Raises `InvalidMap` unless a map holds the fields of its own form: a public map no repo,
+    path, file, config key or citation, and a full map every list of paths and files."""
+    versions = [version for node in nodes for version in node.versions]
+    if form == "public":
+        held = {
+            "a node's repo": any(node.repo is not None for node in nodes),
+            "a node's paths": any(node.paths is not None for node in nodes),
+            "a version's files": any(version.files is not None for version in versions),
+            "a version's key": any(version.key is not None for version in versions),
+            "an origin's cited": any(o.cited is not None for e in edges for o in e.origins),
+        }
+        for field, there in held.items():
+            if there:
+                raise InvalidMap(f"SystemMap in the public form holds {field}")
+    else:
+        if any(node.paths is None for node in nodes):
+            raise InvalidMap("SystemMap in the full form holds a node without its paths")
+        if any(version.files is None for version in versions):
+            raise InvalidMap("SystemMap in the full form holds a version without its files")
+
+
 @dataclass(frozen=True, kw_only=True)
 class SystemMap:
-    """The map of one agent in one environment."""
+    """The map of one agent in one environment.
+
+    A map holds the fields of its own form. In the public form no node has a `repo` or `paths`,
+    no version has `files` or a `key`, and no origin has `cited`: each is `None`. In the full
+    form every node has its `paths`, every version its `files` and every origin its `cited`.
+    """
 
     form: str
     full_id: str | None
@@ -513,6 +540,7 @@ class SystemMap:
         object.__setattr__(self, "rows", rows)
         if not isinstance(self.counts, Counts):
             raise InvalidMap("SystemMap.counts is not a Counts")
+        _own_fields(self.form, nodes, edges)
         kinds = {node.id: node.kind for node in nodes}
         for edge in edges:
             if edge.dependent not in kinds or edge.dependency not in kinds:

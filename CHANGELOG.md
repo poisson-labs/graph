@@ -41,6 +41,28 @@ All notable changes to Poisson Graph are written here. The format follows
   written in two tables is still one tool.
 - The git source ignores a trailing slash on a service's watched path when it decides whether
   a movement touched the service, as the map does for a declared path.
+- The public form of a map and of a walk (`poisson_graph.map.public_map`, `public_walk`) keeps
+  a name only when it is the system's or the environment's name, or the name or an alias of a
+  part a setup file declares, and it meets the setup file's name rule. Every other name is
+  written as its hash wherever it appears: a part's name, id and aliases, the ends of an edge,
+  a scenario row, a changed item, and a unit that is the name or an alias of such a part.
+- `public_map` refuses, with `InvalidMap` and a sentence that shows neither, a map that holds
+  both a name the public form writes as a hash and that hash as a name of its own: the two
+  would be written as one name. Such a map was refused before, with a sentence about an entry
+  held twice. The full form of such a map is written and read as before.
+- `receipt` takes its `counts` from the walk, so a receipt made from a public walk beside its
+  public map carries the same ids and counts as the receipt of the full pair.
+- `edges_from_spans`, `merge`, `layer` and `mark_stale` refuse a map in the public form with
+  `ValueError`, as `walk` does. Evidence is added to the full map, and `public_map` gives its
+  public form afterwards.
+- `SystemMap` holds the fields of its own form. In the public form it refuses a `repo`,
+  `paths`, `files`, `key` or `cited` that is not `None`; in the full form it refuses `paths`,
+  `files` or `cited` of `None`. Every map `from_setup`, `public_map`, `from_json` and the other
+  functions of `poisson_graph.map` give is built as before.
+
+A public map or walk made again from the same full one may get a new `id`, where a name is now
+written as its hash. The changes to the public form leave a full map, a full walk and the
+receipts made from them as they were, and change no format, key, printed line or exit code.
 
 `poisson.system_map/1` and its keys are unchanged, and a stored map that holds a path in an
 older form still loads.
