@@ -18,6 +18,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import posixpath
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime
@@ -227,8 +228,25 @@ def seal(doc: dict[str, Any]) -> dict[str, Any]:
 
 def bad_path(path: object) -> bool:
     return (
-        not isinstance(path, str) or path == "" or path.startswith("/") or ".." in path.split("/")
+        not isinstance(path, str)
+        or path == ""
+        or path.startswith("/")
+        or ".." in path.split("/")
+        or "\\" in path
+        or posixpath.normpath(path) == "."
     )
+
+
+def one_form(path: str) -> str:
+    """A path as the map keeps it: no `.` part, no doubled slash, no trailing slash."""
+    return posixpath.normpath(path)
+
+
+def cited_at(text: str) -> str:
+    """A citation's text with its path in one form."""
+    repo, rest = text.split(":", 1)
+    path, line = rest.rsplit(":", 1)
+    return f"{repo}:{one_form(path)}:{line}"
 
 
 def citation(text: object, table: str, key: str) -> tuple[str, str, int]:
@@ -249,7 +267,7 @@ def citation(text: object, table: str, key: str) -> tuple[str, str, int]:
             table=table,
             key=key,
         )
-    return repo, path, int(line)
+    return repo, one_form(path), int(line)
 
 
 def covers(declared: Sequence[str], path: str) -> bool:
@@ -295,7 +313,16 @@ def _setup_read(
     dotted = body.get("key")
     if dotted is not None and (not isinstance(dotted, str) or not dotted):
         raise Refused("key is not a dotted key", table=table, key="key" if key == "" else key)
-    return sorted(set(files)), body["read"], dotted
+    files = sorted({one_form(p) for p in files})
+    if dotted is not None and (
+        body["read"] != "id" or len(files) != 1 or not files[0].endswith((".json", ".toml"))
+    ):
+        raise Refused(
+            "a key goes with read = id and one .json or .toml file",
+            table=table,
+            key="key" if key == "" else key,
+        )
+    return files, body["read"], dotted
 
 
 def a_node(kind: str, name: str, **fields: Any) -> dict[str, Any]:
@@ -531,7 +558,7 @@ def from_setup(
             core=bool(body.get("core", body.get("role") == "harness")),
             role=body.get("role"),
             repo=body.get("repo"),
-            paths=sorted(set(paths)),
+            paths=sorted({one_form(p) for p in paths}),
             form=body.get("form"),
             unit=None if kind in ("channel", "shared") else body.get("unit", table),
             versions=sorted(versions, key=lambda v: v["change_kind"]),
@@ -554,6 +581,11 @@ def from_setup(
             )
         nodes[""] = a_node("agent", agent_name)  # exactly one agent per map, table or no table
 
+    # two tool names that give one node, in one table or across tables
+    tool_names = {tool for body in depends.values() for tool in body.get("tools", [])}
+    if len({name_of(tool) for tool in tool_names}) != len(tool_names):
+        raise Refused("two tool names give one node")
+
     # the edges
     made: dict[tuple[str, str, str], dict[str, Any]] = {}
     unpinned = 0
@@ -572,11 +604,13 @@ def from_setup(
         cites = body.get("cites", {})
         entry = cites.get(target)
         if entry is None:
-            cited = [(mine, text) for text in body["cited"]]
+            cited = [(mine, cited_at(text)) for text in body["cited"]]
             unconfirmed = False
         else:
             cited = [
-                (end, text) for end in ("dependent", "dependency") for text in entry.get(end, [])
+                (end, cited_at(text))
+                for end in ("dependent", "dependency")
+                for text in entry.get(end, [])
             ]
             unconfirmed = bool(entry.get("unconfirmed", False))
         if released is not None:
