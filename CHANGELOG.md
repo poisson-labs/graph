@@ -4,7 +4,7 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 0.2.4 — 2026-12-22
 
 ### Fixed
 
@@ -23,23 +23,23 @@ All notable changes to Poisson Graph are written here. The format follows
   The three `key` settings could never be read as a version: the setup source refused them
   later, when it was built from the same settings. With `read = "id"` and several files, the
   setup source read only the first file's text, so an edit to the others was never a new
-  version; it now refuses
-  such an entry of a registry's `declared` list when it is built, with a sentence that names
-  the entry. All four hold for a table's own `files`, `read` and `key` and for an entry of
-  `versions`, and files are counted once their paths are in one form, so one file written two
-  ways (`conf/id.txt` and `./conf/id.txt`) is one file. `read = "id"` with one file of any
-  kind, with or without a `key` as above, and `read = "hash"` with any number of files load as
-  before.
+  version; it now refuses such an entry of a registry's `declared` list when it is built, with
+  a sentence that names the entry. All four hold for a table's own `files`, `read` and `key`
+  and for an entry of `versions`, and files are counted once their paths are in one form, so
+  one file written two ways (`conf/id.txt` and `./conf/id.txt`) is one file. `read = "id"` with
+  one file of any kind, with or without a `key` as above, and `read = "hash"` with any number
+  of files load as before.
 - A path in a setup file is kept in one form however it is written: a trailing slash, a
   doubled slash and a `.` part are dropped, so `./agent`, `agent/`, `agent//` and `a/./b` are
   read as `agent`, `agent`, `agent` and `a/b`. This holds for `paths`, for `files` and for the
   path of a citation, and one path written two ways is listed once. Before, such a path loaded
-  as written and then matched nothing: a changed file under `./agent` was an unmatched path,
-  a version file written `./prompts/greeting.md` was never matched by its path, a citation
-  written that way never went stale, and `agent` beside `agent/` listed one directory twice.
-  For a file that used one of these forms, `core_paths` now reports the corrected paths and
-  the map `from_setup` gives has another id; a file whose paths were already in that form
-  gives the same map and the same id as before.
+  as written and, but for a slash at the end of an entry of `paths`, matched nothing: a
+  changed file under `./agent` was an unmatched path, a version file written
+  `./prompts/greeting.md` was never matched by its path, a citation written that way never
+  went stale, and `agent` beside `agent/` listed one directory twice. For a file that used one
+  of these forms, `core_paths` now reports the corrected paths and the map `from_setup` gives
+  has another id; a file whose paths were already in that form gives the same map and the same
+  id as before.
 - A path with a backslash, and a path that names nothing once its `.` parts are gone (`.`,
   `./`), are refused; before, each loaded and matched nothing. Write a path with forward
   slashes, from the repo's root; leave `paths` out, or write `paths = []`, for the whole repo.
@@ -69,8 +69,8 @@ All notable changes to Poisson Graph are written here. The format follows
   a scenario row, a changed item, and a unit that is the name or an alias of such a part.
 - `public_map` refuses, with `InvalidMap` and a sentence that shows neither, a map that holds
   both a name the public form writes as a hash and that hash as a name of its own: the two
-  would be written as one name. Such a map was refused before, with a sentence about an entry
-  held twice. The full form of such a map is written and read as before.
+  would be written as one name. Before, only some of these maps were refused, with a sentence
+  about an entry held twice. The full form of such a map is written and read as before.
 - `public_walk` refuses, with the same `InvalidMap` sentence, a walk that holds a changed item
   on no part of the map whose public name is a name the public map holds: beside the public
   map, that item would read as placed. An item on a part, and two items on no part that the
