@@ -61,6 +61,13 @@ def is_repo_path(value: object) -> bool:
     )
 
 
+def one_form(path: str) -> str:
+    """A repo-relative path as git lists it: no `.` part, no doubled slash and no trailing slash,
+    so `./conf/id.txt` and `conf//id.txt` are `conf/id.txt`. A path that names nothing once its
+    `.` parts are gone (`.`, `./`) is given back as written."""
+    return "/".join(part for part in path.split("/") if part not in ("", ".")) or path
+
+
 def under(path: str, paths: Sequence[str]) -> bool:
     """Whether a file of the repo lies under one of the paths: the path itself, or a file in
     the directory it names. A path is a name, never a pattern. A trailing slash on a watched
@@ -267,8 +274,18 @@ def _read_declared(raw: object, label: str) -> tuple[Mapping[str, Any], ...]:
         for path in files:
             if not is_repo_path(path):
                 raise Refusal(f"{label}: a declared file is empty, absolute or has a .. part")
-        entries.append({key: (tuple(files) if key == "files" else item[key]) for key in item})
+        kept = _declared_files(files)
+        entries.append({key: (kept if key == "files" else item[key]) for key in item})
     return tuple(entries)
+
+
+def _declared_files(files: Sequence[str]) -> tuple[str, ...]:
+    """A declared entry's files, each path in one form, and one file written two ways listed once.
+    Files that were all in that form are kept as given, a path listed twice included: two files
+    are hashed under their paths, so dropping one would change a version already reported."""
+    given = tuple(files)
+    formed = tuple(one_form(path) for path in given)
+    return given if formed == given else tuple(dict.fromkeys(formed))
 
 
 def repo_of_service(repos: Sequence[Repo], service: str) -> Repo | None:

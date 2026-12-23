@@ -76,11 +76,18 @@ def _primary_kind(node: Node) -> str | None:
     return PRIMARY[node.kind]
 
 
+def _has_code(node: Node) -> bool:
+    """Whether a node is built from its repo's own files, so that a file changes its code whether
+    or not a version of that code is read from anywhere."""
+    return node.kind in ("agent", "service", "job", "shared")
+
+
 def changed_from_paths(
     m: SystemMap, *, touches: Iterable[PathTouch], services: Iterable[str]
 ) -> tuple[tuple[Changed, ...], tuple[str, ...]]:
     """What a pull request's paths change: the changed items, and the paths no node covers, each
-    as `repo:path`."""
+    as `repo:path`. A whole repo changes at least what any one of its files changes. A stated
+    service keeps the name it was stated by, which may be an alias."""
     need_map(m)
     need_iterable(touches, "touches")
     need_iterable(services, "services")
@@ -92,24 +99,18 @@ def changed_from_paths(
         here = [n for n in m.nodes if n.repo == touch.repo]
         if touch.whole:
             for node in here:
-                primary = _primary_kind(node)
+                if _has_code(node):
+                    found.add((node.name, _primary_kind(node)))
                 for version in node.versions:
-                    code = version.change_kind == primary and node.kind in (
-                        "agent",
-                        "service",
-                        "job",
-                        "shared",
-                    )
-                    if code or version.source in ("git", "setup"):
+                    if version.files or version.source in ("git", "setup"):
                         found.add((node.name, version.change_kind))
             continue
         for path in dict.fromkeys(touch.paths + touch.renamed_from):
             gave = False
             for node in here:
-                primary = _primary_kind(node)
-                if node.kind in ("agent", "service", "job", "shared") and primary is not None:
+                if _has_code(node):
                     if not node.paths or any(covers(p, path) for p in node.paths):
-                        found.add((node.name, primary))
+                        found.add((node.name, _primary_kind(node)))
                         gave = True
                 for version in node.versions:
                     if path in (version.files or ()):
@@ -121,11 +122,9 @@ def changed_from_paths(
     for service in services:
         if not isinstance(service, str):
             raise TypeError("services holds something that is not a text")
-        on = holders.get(service) or holders.get(name_of(service)) or []
-        if not on:
-            found.add((name_of(service), None))
-        for node in on:
-            found.add((node.name, _primary_kind(node)))
+        stated = name_of(service)
+        for kind in {_primary_kind(node) for node in holders.get(stated, ())} or {None}:
+            found.add((stated, kind))
     items = [
         Changed(name=name, change_kind=kind, environment=None, keys=(), events=())
         for name, kind in found
