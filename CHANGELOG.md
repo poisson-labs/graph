@@ -4,6 +4,31 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- The objects of the system map (`poisson_graph.map`) now refuse seven kinds of value that
+  break what the map promises. **A map that was built by hand in Python, or a map file that was
+  edited by hand, can now be refused** with `InvalidMap`, by the constructor, by `merge` and by
+  `from_json`. Every map and walk that Graph wrote, in the full or the public form, in this
+  version or any earlier one, loads as before, with the same id, unless a value listed here was
+  built by hand and passed to `merge`. What is refused:
+  - A `SystemMap` with no agent node, or with more than one. `merge` could add a second agent,
+    and a walk then took the first by name.
+  - A `Row` whose `runs` is not the sum of the runs of its `reaches`: a walk could report more
+    reaching runs than runs.
+  - A `Row` that counts runs and has no `since`: it was never reported as stale.
+  - An `Origin` whose `last_seen` is before its `first_seen`, or that holds one of the two
+    without the other, and a declared `Origin` with no `as_of`.
+  - A `Watched` entry that is `whole` and names paths, or that holds a path that is not
+    relative. `watched_paths` therefore refuses a map whose nodes were given an absolute path, or
+    one with a `..` part, by hand.
+  - A repo's name with a colon in `PathTouch.repo`, `Node.repo` and `Watched.repo`, as
+    `Citation.repo` already did. An unmatched path of a repo named `app:fork` was read as a path
+    of the repo `app`, and could mark the walk as connected.
+  - A `Version.key` that holds half of a surrogate pair, which strict JSON readers do not take.
+
 ## 0.2.4 — 2026-12-22
 
 ### Fixed
