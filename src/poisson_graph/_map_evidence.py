@@ -179,7 +179,8 @@ def _merged(m: SystemMap, edges: list[Edge], nodes: list[Node]) -> tuple[list[No
 def merge(m: SystemMap, *, edges: Iterable[Edge], nodes: Iterable[Node]) -> SystemMap:
     """The map with edges and nodes a reader of traces or a partner states added to it.
 
-    Raises `ValueError` for a map that is not in the full form.
+    Raises `ValueError` for a map that is not in the full form, and `InvalidMap` for a node of
+    kind agent that is not the map's own agent.
     """
     need_map(m)
     need_iterable(edges, "edges")
