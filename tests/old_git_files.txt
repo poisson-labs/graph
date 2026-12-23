@@ -42,3 +42,4 @@ tests/test_dwn1_pull.py
 tests/test_dwn1_purity.py
 tests/test_dwn1_tree.py
 tests/test_lf1_core_git.py
+tests/test_service_watched_paths.py

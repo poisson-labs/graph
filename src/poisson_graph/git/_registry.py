@@ -84,7 +84,7 @@ class Watch:
 @dataclass(frozen=True)
 class Service:
     service: str
-    paths: tuple[str, ...]  # each without a trailing slash; empty means the whole repo
+    paths: tuple[str, ...]  # each in one form (`one_form`); empty means the whole repo
     deploys: str
     #: As given, and not checked here: only the GitHub source reads it, and checks it.
     github_environments: Any = None
@@ -254,7 +254,7 @@ def _read_paths(raw: object, where: str) -> tuple[str, ...]:
     for path in given:
         if not is_repo_path(path):
             raise Refusal(f"{where}: a path is empty, absolute or has a .. part")
-    return tuple(path.rstrip("/") for path in given)
+    return tuple(one_form(path) for path in given)
 
 
 def _read_declared(raw: object, label: str) -> tuple[Mapping[str, Any], ...]:

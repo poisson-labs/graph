@@ -210,6 +210,25 @@ def _texts(value: object, field: str) -> tuple[str, ...]:
     return tuple(sorted(set(entries)))
 
 
+def _whole(text: str, field: str) -> None:
+    """Refuses a text that cannot be written as UTF-8, and so as strict JSON: one that holds a
+    lone surrogate."""
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        raise InvalidMap(
+            f"{field} holds half of a surrogate pair, which is not a character"
+        ) from None
+
+
+def _whole_texts(value: object, field: str) -> tuple[str, ...]:
+    """`_texts`, each of whole characters."""
+    texts = _texts(value, field)
+    for text in texts:
+        _whole(text, field)
+    return texts
+
+
 def _entries(
     value: object, wanted: type, field: str, key: Callable[[Any], Any], *, unique: bool = True
 ) -> tuple[Any, ...]:
@@ -274,24 +293,16 @@ class Citation:
     def __post_init__(self) -> None:
         if not isinstance(self.repo, str) or not self.repo or ":" in self.repo:
             raise InvalidMap("Citation.repo is not a repo's name")
+        _whole(self.repo, "Citation.repo")
         if not isinstance(self.path, str) or not relative_path(self.path):
             raise InvalidMap("Citation.path is not a relative path")
+        _whole(self.path, "Citation.path")
         _count(self.line, "Citation.line", least=1)
         _word(self.end, ENDS, "Citation.end")
 
     @property
     def _at(self) -> str:
         return f"{self.repo}:{self.path}:{self.line}"
-
-
-def _strict(text: str) -> bool:
-    """Whether a text can be written as UTF-8, and so as strict JSON: it holds no lone
-    surrogate."""
-    try:
-        text.encode("utf-8")
-    except UnicodeEncodeError:
-        return False
-    return True
 
 
 def relative_path(path: str) -> bool:
@@ -318,12 +329,12 @@ class Version:
         _identifier(self.source, "Version.source")
         _optional_word(self.deploys, DEPLOYS, "Version.deploys")
         if self.files is not None:
-            object.__setattr__(self, "files", _texts(self.files, "Version.files"))
+            object.__setattr__(self, "files", _whole_texts(self.files, "Version.files"))
         _optional_word(self.read, READS, "Version.read")
         if self.key is not None and (not isinstance(self.key, str) or not self.key):
             raise InvalidMap("Version.key is not a text")
-        if self.key is not None and not _strict(self.key):
-            raise InvalidMap("Version.key holds half of a surrogate pair, which is not a character")
+        if self.key is not None:
+            _whole(self.key, "Version.key")
         _word(self.how, HOW, "Version.how")
 
 
@@ -357,7 +368,7 @@ class Node:
         if self.repo is not None:
             _repo(self.repo, "Node.repo")
         if self.paths is not None:
-            object.__setattr__(self, "paths", _texts(self.paths, "Node.paths"))
+            object.__setattr__(self, "paths", _whole_texts(self.paths, "Node.paths"))
         _optional_word(self.form, SHARED_FORMS, "Node.form")
         _optional_identifier(self.unit, "Node.unit")
         versions = _entries(self.versions, Version, "Node.versions", lambda v: v.change_kind)
@@ -467,8 +478,8 @@ class Reach:
 
 @dataclass(frozen=True, kw_only=True)
 class Row:
-    """One scenario's recorded runs. The runs of its reaches add up to `runs`, and a row that
-    counts a run has a `since`."""
+    """One scenario's recorded runs. The runs of its reaches add up to `runs`, a row that counts a
+    run has a `since`, and its `last_at` is no earlier than its `since`."""
 
     scenario: str
     runs: int
@@ -487,6 +498,8 @@ class Row:
             raise InvalidMap("Row.runs is not the sum of the runs of Row.reaches")
         if self.runs and self.since is None:
             raise InvalidMap("Row.since is missing on a row that counts runs")
+        if self.since is not None and self.last_at is not None and self.last_at < self.since:
+            raise InvalidMap("Row.last_at is before Row.since")
 
 
 @dataclass(frozen=True, kw_only=True)

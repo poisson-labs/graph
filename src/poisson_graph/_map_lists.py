@@ -75,7 +75,9 @@ def _units(m: SystemMap) -> dict[str, tuple[str, ...]]:
                         else:
                             units.add(by_id[user].unit)
         elif node.kind == "prompt":
-            units = {by_id[r].unit for r in readers.get(node.id, ())} or set(agent_units)
+            # a reader seen only in traces has no unit, so the prompt runs as one nothing reads
+            held = {by_id[r].unit for r in readers.get(node.id, ())} - {None}
+            units = held or set(agent_units)
         elif node.kind in ("agent", "service", "job", "model"):
             units = {node.unit}
         out[node.id] = tuple(sorted(u for u in units if u is not None))
