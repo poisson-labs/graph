@@ -148,6 +148,13 @@ def _optional_identifier(value: object, field: str) -> None:
         _identifier(value, field)
 
 
+def _repo(value: object, field: str) -> None:
+    """A repo's name. A colon ends the repo in `repo:path`, so no name holds one."""
+    _identifier(value, field)
+    if ":" in str(value):
+        raise InvalidMap(f"{field} is not a repo's name: it holds a colon")
+
+
 def _word(value: object, allowed: tuple[str, ...], field: str) -> None:
     if not isinstance(value, str) or value not in allowed:
         named = f" ({value})" if is_identifier(value) else ""
@@ -277,6 +284,16 @@ class Citation:
         return f"{self.repo}:{self.path}:{self.line}"
 
 
+def _strict(text: str) -> bool:
+    """Whether a text can be written as UTF-8, and so as strict JSON: it holds no lone
+    surrogate."""
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def relative_path(path: str) -> bool:
     """A path that is not empty, not absolute and has no `..` part."""
     if not path or path.startswith(("/", "\\")) or re.match(r"[A-Za-z]:[\\/]", path):
@@ -305,6 +322,8 @@ class Version:
         _optional_word(self.read, READS, "Version.read")
         if self.key is not None and (not isinstance(self.key, str) or not self.key):
             raise InvalidMap("Version.key is not a text")
+        if self.key is not None and not _strict(self.key):
+            raise InvalidMap("Version.key holds half of a surrogate pair, which is not a character")
         _word(self.how, HOW, "Version.how")
 
 
@@ -335,7 +354,8 @@ class Node:
         _flag(self.code, "Node.code")
         _flag(self.core, "Node.core")
         _optional_word(self.role, ROLES, "Node.role")
-        _optional_identifier(self.repo, "Node.repo")
+        if self.repo is not None:
+            _repo(self.repo, "Node.repo")
         if self.paths is not None:
             object.__setattr__(self, "paths", _texts(self.paths, "Node.paths"))
         _optional_word(self.form, SHARED_FORMS, "Node.form")
@@ -352,7 +372,11 @@ class Node:
 
 @dataclass(frozen=True, kw_only=True)
 class Origin:
-    """Who says an edge is there, and the evidence."""
+    """Who says an edge is there, and the evidence.
+
+    `first_seen` and `last_seen` are given together or not at all, the first no later than the
+    last. A declared origin has an `as_of`: when the declaration was confirmed.
+    """
 
     origin: str
     source: str
@@ -382,6 +406,16 @@ class Origin:
             _count(self.count, "Origin.count")
         object.__setattr__(self, "first_seen", _optional_time(self.first_seen, "Origin.first_seen"))
         object.__setattr__(self, "last_seen", _optional_time(self.last_seen, "Origin.last_seen"))
+        if (self.first_seen is None) != (self.last_seen is None):
+            raise InvalidMap("Origin holds one of first_seen and last_seen without the other")
+        if (
+            self.first_seen is not None
+            and self.last_seen is not None
+            and self.last_seen < self.first_seen
+        ):
+            raise InvalidMap("Origin.last_seen is before Origin.first_seen")
+        if self.origin == "declared" and self.as_of is None:
+            raise InvalidMap("Origin.as_of is missing on a declared origin")
         _flag(self.named_by_caller, "Origin.named_by_caller")
         _flag(self.through_unnamed, "Origin.through_unnamed")
 
@@ -433,7 +467,8 @@ class Reach:
 
 @dataclass(frozen=True, kw_only=True)
 class Row:
-    """One scenario's recorded runs."""
+    """One scenario's recorded runs. The runs of its reaches add up to `runs`, and a row that
+    counts a run has a `since`."""
 
     scenario: str
     runs: int
@@ -448,6 +483,10 @@ class Row:
         object.__setattr__(self, "last_at", _optional_time(self.last_at, "Row.last_at"))
         reaches = _entries(self.reaches, Reach, "Row.reaches", lambda r: tuple(sorted(r.nodes)))
         object.__setattr__(self, "reaches", reaches)
+        if sum(reach.runs for reach in reaches) != self.runs:
+            raise InvalidMap("Row.runs is not the sum of the runs of Row.reaches")
+        if self.runs and self.since is None:
+            raise InvalidMap("Row.since is missing on a row that counts runs")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -508,7 +547,7 @@ def _own_fields(form: str, nodes: tuple[Node, ...], edges: tuple[Edge, ...]) -> 
 
 @dataclass(frozen=True, kw_only=True)
 class SystemMap:
-    """The map of one agent in one environment.
+    """The map of one agent in one environment: exactly one of its nodes is an agent.
 
     A map holds the fields of its own form. In the public form no node has a `repo` or `paths`,
     no version has `files` or a `key`, and no origin has `cited`: each is `None`. In the full
@@ -532,6 +571,8 @@ class SystemMap:
         object.__setattr__(self, "observes", _observes(self.observes, "SystemMap.observes"))
         nodes = _entries(self.nodes, Node, "SystemMap.nodes", lambda n: n.id)
         object.__setattr__(self, "nodes", nodes)
+        if sum(1 for node in nodes if node.kind == "agent") != 1:
+            raise InvalidMap("SystemMap.nodes does not hold exactly one node of kind agent")
         edges = _entries(
             self.edges, Edge, "SystemMap.edges", lambda e: (e.dependent, e.dependency, e.relation)
         )
@@ -654,7 +695,7 @@ class PathTouch:
     whole: bool
 
     def __post_init__(self) -> None:
-        if not isinstance(self.repo, str) or not self.repo:
+        if not isinstance(self.repo, str) or not self.repo or ":" in self.repo:
             raise InvalidMap("PathTouch.repo is not a repo's name")
         for name in ("paths", "renamed_from"):
             entries = _sequence(getattr(self, name), f"PathTouch.{name}")
@@ -960,7 +1001,8 @@ class PinNode:
 
 @dataclass(frozen=True, kw_only=True)
 class Watched:
-    """One entry of `watched_paths`: a name, its repo, and the paths whose movement changes it."""
+    """One entry of `watched_paths`: a name, its repo, and the relative paths whose movement
+    changes it, or `whole` and no paths when any movement of the repo does."""
 
     name: str
     repo: str
@@ -970,9 +1012,13 @@ class Watched:
 
     def __post_init__(self) -> None:
         _identifier(self.name, "Watched.name")
-        _identifier(self.repo, "Watched.repo")
+        _repo(self.repo, "Watched.repo")
         object.__setattr__(self, "paths", _texts(self.paths, "Watched.paths"))
+        if not all(relative_path(path) for path in self.paths):
+            raise InvalidMap("Watched.paths holds something that is not a relative path")
         _flag(self.whole, "Watched.whole")
+        if self.whole and self.paths:
+            raise InvalidMap("Watched.paths names paths of a repo that is watched whole")
         _word(self.deploys, DEPLOYS, "Watched.deploys")
 
 
