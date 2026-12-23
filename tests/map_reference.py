@@ -818,7 +818,8 @@ def _units(m: Mapping[str, Any], node_id: str, agent_unit: str) -> list[str]:
             for e in m["edges"]
             if e["dependency"] == node_id and e["relation"] == "reads"
         ]
-        return sorted({_unit_of(by_id[r]) for r in readers}) or [agent_unit]
+        held = {by_id[r]["unit"] for r in readers if by_id[r]["unit"] is not None}
+        return sorted(held) or [agent_unit]
     users, frontier = set(), [node_id]
     while frontier:
         current = frontier.pop()

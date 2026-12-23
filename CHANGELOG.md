@@ -8,17 +8,19 @@ All notable changes to Poisson Graph are written here. The format follows
 
 ### Fixed
 
-- The objects of the system map (`poisson_graph.map`) now refuse seven kinds of value that
+- The objects of the system map (`poisson_graph.map`) now refuse eight kinds of value that
   break what the map promises. **A map that was built by hand in Python, or a map file that was
   edited by hand, can now be refused** with `InvalidMap`, by the constructor, by `merge` and by
   `from_json`. Every map and walk that Graph wrote, in the full or the public form, in this
   version or any earlier one, loads as before, with the same id, unless a value listed here was
-  built by hand and passed to `merge`. What is refused:
+  built by hand and passed to `merge`, or given to `from_setup` in a Python mapping. What is
+  refused:
   - A `SystemMap` with no agent node, or with more than one. `merge` could add a second agent,
     and a walk then took the first by name.
   - A `Row` whose `runs` is not the sum of the runs of its `reaches`: a walk could report more
     reaching runs than runs.
   - A `Row` that counts runs and has no `since`: it was never reported as stale.
+  - A `Row` whose `last_at` is before its `since`. One whose two times are equal is taken.
   - An `Origin` whose `last_seen` is before its `first_seen`, or that holds one of the two
     without the other, and a declared `Origin` with no `as_of`.
   - A `Watched` entry that is `whole` and names paths, or that holds a path that is not
@@ -27,7 +29,10 @@ All notable changes to Poisson Graph are written here. The format follows
   - A repo's name with a colon in `PathTouch.repo`, `Node.repo` and `Watched.repo`, as
     `Citation.repo` already did. An unmatched path of a repo named `app:fork` was read as a path
     of the repo `app`, and could mark the walk as connected.
-  - A `Version.key` that holds half of a surrogate pair, which strict JSON readers do not take.
+  - Half of a surrogate pair in `Version.key`, `Version.files`, `Node.paths`, `Citation.path` or
+    `Citation.repo`. It is not a character, and strict JSON readers do not take it. A setup file
+    cannot hold one. The unmatched paths of a walk still can: a file's name that is not UTF-8 is
+    kept there as before.
 - `poisson_graph.map.changed_from_paths` keeps the name a pull request states a service by.
   Before, a service stated by an alias came back under its node's name, so a walk's `input` said
   `api` where the pull request said `api-v1`. The walk places the item by its alias, on the same
@@ -50,6 +55,17 @@ All notable changes to Poisson Graph are written here. The format follows
   written two ways is one file, so `["conf/ids.json", "./conf//ids.json"]` beside a `key` is taken,
   as `check_setup` takes it, and so is one path listed twice beside a `key`. An entry whose paths
   were already in that form gives the same version as before, and nothing is newly refused.
+- The `paths` of a service in a registry are read in that one form too. Before,
+  `poisson_graph.git:BranchSource` compared a path written `./agent` or `services//agent` with
+  git's own file names as it stood, so it covered no file and a movement of the branch that
+  changed the service was never reported. Such a movement is now a `code_deploy` of the service.
+  Paths already in that form, with or without a trailing slash, give the same changes as before,
+  and nothing is newly refused.
+- `poisson_graph.map.pin_nodes` gives a prompt the agent's unit when no reader of it has a unit, as
+  it does for a prompt that nothing reads. A service seen in traces and not in the setup file has
+  no unit, so once `merge` added such a service as the prompt's only reader, the prompt's entry
+  had empty `units`, and a planner that needs one unit for each part refused a system it could
+  plan before the trace. A prompt with a reader that has a unit gives the same entry as before.
 
 ## 0.2.4 — 2026-12-22
 
