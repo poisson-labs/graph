@@ -28,6 +28,28 @@ All notable changes to Poisson Graph are written here. The format follows
     `Citation.repo` already did. An unmatched path of a repo named `app:fork` was read as a path
     of the repo `app`, and could mark the walk as connected.
   - A `Version.key` that holds half of a surrogate pair, which strict JSON readers do not take.
+- `poisson_graph.map.changed_from_paths` keeps the name a pull request states a service by.
+  Before, a service stated by an alias came back under its node's name, so a walk's `input` said
+  `api` where the pull request said `api-v1`. The walk places the item by its alias, on the same
+  node, so what it reaches and each scenario's outcome are the same; the item's name is part of
+  the walk's document, so **the id of a walk whose services were stated by an alias changes**.
+  A service stated by its name gives the same walk and the same id as before. Two results move
+  with the name, both where a tool and a service share one. When a tool has the name of a
+  service, stating that service's alias no longer changes the tool as well. When a tool has the
+  name of a service's alias, stating the alias lists the tool under the service's change kind
+  too, as stating a name the two share already did; the nodes changed and reached are the same.
+- A `PathTouch` with `whole=True` changes at least what any one of the repo's files changes. An
+  agent, service, job or shared node with a repo and no version of its code was changed by one of
+  its files and left out for the whole repo, and so was a version read from a file by a reader
+  other than `git` and `setup`. Only a map with such a node added through `merge` or built by hand
+  was affected; a map made from a setup file and from traces gives the same items as before.
+- The path of a file in a registry's `declared` list is read in one form, as the setup file's
+  reader keeps it: `./conf/id.txt`, `conf//id.txt` and `conf/id.txt/` are `conf/id.txt`. Before,
+  `poisson_graph.setup:SetupSource` looked such a path up as written, found no file, and gave the
+  node the version `absent` at every commit, so an edit to the file was never reported. One file
+  written two ways is one file, so `["conf/ids.json", "./conf//ids.json"]` beside a `key` is taken,
+  as `check_setup` takes it, and so is one path listed twice beside a `key`. An entry whose paths
+  were already in that form gives the same version as before, and nothing is newly refused.
 
 ## 0.2.4 — 2026-12-22
 

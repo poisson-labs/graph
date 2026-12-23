@@ -1298,23 +1298,21 @@ def changed_from_paths(
                 for n in here
                 for v in n["versions"]
                 if v["source"] in ("git", "setup")
-                or (
-                    v["change_kind"] == PRIMARY[n["kind"]]
-                    and n["kind"] in ("agent", "service", "job", "shared")
-                )
+            )
+            found.update(
+                (n["name"], PRIMARY[n["kind"]])
+                for n in here
+                if n["kind"] in ("agent", "service", "job", "shared")
             )
             continue
         for path in (*touch["paths"], *touch["renamed_from"]):
             gave = False
             for n in here:
+                if n["kind"] in ("agent", "service", "job", "shared") and covers(n["paths"], path):
+                    found.add((n["name"], PRIMARY[n["kind"]]))
+                    gave = True
                 for v in n["versions"]:
-                    primary = v["change_kind"] == PRIMARY[n["kind"]]
-                    by_paths = (
-                        primary
-                        and n["kind"] in ("agent", "service", "job", "shared")
-                        and covers(n["paths"], path)
-                    )
-                    if by_paths or path in v["files"]:
+                    if path in v["files"]:
                         found.add((n["name"], v["change_kind"]))
                         gave = True
             if not gave:
