@@ -8,6 +8,54 @@ All notable changes to Poisson Graph are written here. The format follows
 
 ### Changed
 
+- **At a terminal, `poisson-graph downstream` prints its answer as a few plain lines** in place
+  of one line of JSON: a verdict line, then what was asked, what changed, what it reaches, and
+  each group of scenarios (reached, not reached, not known) with the reason in plain words. When
+  something could not be placed or read (a changed file on no node of the map, a file in no repo
+  the command was told of, a repo that was not read), an `incomplete` line comes first and says
+  what was left out. A name that matches no node prints `no match`, the nearest names and what
+  is on the map. The lines wrap to the terminal's width, hold no colour and no escape sequence,
+  and are for a person: they may gain or change a line in any release.
+- **For a script, an answer is unchanged.** Sent to a pipe or a file, standard output is the
+  same `poisson.downstream/1` line, byte for byte, and under `--json` it is the same
+  `poisson-graph.downstream/1` document, at a terminal too. No exit code changes and no document
+  gains or loses a key. Only standard output is asked whether it is a terminal, and no option
+  and no environment variable changes the form.
+- **One `note:` line on standard error where a name or a file given matches nothing.** A
+  misspelled node name, or a file on no node of the map or in no repo the command was told of,
+  still exits 0. Where the plain lines are not printed (a pipe, a file, or `--json`), standard
+  error now holds one `note:` line that says where in the answer to look. It was empty before,
+  so a script that takes any word on standard error for a failure will see it. The note names
+  nothing that was given.
+- **Seven refusal lines say what is wrong, or what to add.** Each keeps its exit code, its class
+  and its reason word.
+  - A word in an option's place that is no option: `an option is not one of this command's; see
+    the usage` is now `an option given is not one of downstream's`, followed where the command
+    can tell by the nearest options, or by `a node is asked about by its name alone, with no
+    --service before it`. A flag given a value gets `an option given takes no value: --json`.
+    The word that was typed is never printed.
+  - An abbreviated option: the same `an option is not one of this command's; see the usage` is
+    now `an option given is not one of downstream's; options are written in full:
+    --working-tree`.
+  - `--kind` with a word that is no kind of change: `the arguments are not right: the change kind
+    is not one of the change record's kinds` is now `--kind is not a kind of change; the kinds
+    are: code_deploy, config, flag, index, memory, model, prompt, tool_schema`. The help lists
+    them too.
+  - No setup file: `no setup file was found in the current folder or above it in the checkout`
+    is now `no setup file (poisson.toml) was found in the current folder or above it in the
+    checkout`, with a `next:` line that names the help. The help says where to start.
+  - A table joined to nothing: `a service must serve a tool or be an end of at least one edge`
+    is followed by what to add, `; give it tools, or list it under calls in the table that calls
+    it`, with words of their own for a job, a memory and an index.
+  - A key a table may not carry: `a table of kind service may not carry this key` is followed by
+    `; it may carry: ` and the keys a table of that kind may carry.
+  - A key a table lacks: `a table of kind service must carry this key` is followed by `; it must
+    carry: ` and the keys a table of that kind must carry.
+- **What a program can see of those lines.** Under `--json`, a refusal's `sentence` follows its
+  line, and the `next` of the refusal for a missing setup file holds `poisson-graph downstream
+  --help` where it was empty. `poisson_graph.map.check_setup` returns the three longer sentences
+  of the setup file, and `InvalidMap` carries them. A reader that matches on the class and the
+  reason is not affected. One that compares a whole line is.
 - `poisson-graph downstream --working-tree` reads tracked changes with two git commands in place
   of one: `git diff-index --cached`, the commit against git's index, then
   `git ls-files --modified --deleted`, the index against the files on disk. Both only read: no
@@ -29,6 +77,13 @@ All notable changes to Poisson Graph are written here. The format follows
 - The trace source's error and the README no longer say that Poisson Trace keeps no service
   versions: it has kept them since 0.7.0. `poisson_graph.otel:TraceSource` does not read them yet,
   so every poll of it is still an instrument error. `poisson_graph.otel.detect` is unchanged.
+
+### Documentation
+
+- The README's first run shows the plain answer. A new section, "The setup file's tables", has a
+  table of the keys each kind of table must, may or may not carry, what each key holds, and the
+  refusal a first service meets with its cure. The README also says what `walk.connected` means,
+  and why an answer's date reads `1970-01-01T00:00:00Z` when no time was given.
 
 ## 0.2.5 — 2026-12-23
 
