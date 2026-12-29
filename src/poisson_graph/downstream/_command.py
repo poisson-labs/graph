@@ -170,7 +170,8 @@ example:
 
 setup file:
   poisson.toml declares the agent, what it depends on and its scenarios. The README's
-  "A first run" has a whole one to start from, and lists the keys each table takes.
+  "A first run" has a whole one to start from, and "The setup file's tables" lists the
+  keys each table takes.
 """
 
 
