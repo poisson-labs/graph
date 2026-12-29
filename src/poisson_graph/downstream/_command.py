@@ -39,6 +39,7 @@ from typing import Any
 
 from poisson_graph import NewerFormat
 from poisson_graph import _cli_document as _lines
+from poisson_graph._map_objects import CHANGE_KINDS, NODE_KINDS
 from poisson_graph.map import InvalidMap
 
 from ._answer import downstream
@@ -68,7 +69,9 @@ DEFAULT_AS_OF = datetime(1970, 1, 1, tzinfo=UTC)
 DEFAULT_MIN_RUNS = 30
 #: The width the plain lines are written at when the terminal's own cannot be read.
 DEFAULT_WIDTH = 80
-_NONE_FOUND = "no setup file was found in the current folder or above it in the checkout"
+_NONE_FOUND = (
+    f"no setup file ({SETUP_NAME}) was found in the current folder or above it in the checkout"
+)
 #: The two notes. Each says where in the answer to look, by the envelope's own keys, and names
 #: nothing that was given.
 _NAME_NOTE = f"{_lines.NO_MATCH}; the nearest names are in the answer, under walk.not_on_map"
@@ -97,6 +100,14 @@ _VALUED = {
     "--min-runs": False,
 }
 _FLAGS = ("--working-tree", "--pr", "--no-layer", "--json", "--debug")
+#: Every option, in sorted order. A word that is none of them is answered from this list.
+_OPTIONS = tuple(sorted([*_VALUED, *_FLAGS, "--help"]))
+#: Words a person may type as an option in front of a node's name: the kinds of node, and two
+#: more. A node is asked about by its name alone.
+_NAME_WORDS = (frozenset(NODE_KINDS) - {"scenario"}) | {"node", "name"}
+#: How alike a word and an option must be, by `difflib`'s ratio, for the option to be offered.
+_NEAR = 0.8
+_NOT_AN_OPTION = "an option given is not one of downstream's"
 HELP = """\
 usage: poisson-graph downstream NODE [--kind KIND]
        poisson-graph downstream [--file PATH ...] [--path REPO:PATH ...]
@@ -185,7 +196,7 @@ def _split(argv: Sequence[str]) -> tuple[list[str], dict[str, list[str]], set[st
             flags.add(name)
             continue
         if name not in _VALUED:
-            raise _Wrong("an option is not one of this command's; see the usage")
+            raise _Wrong(_not_an_option(name, bool(equals)))
         if equals:
             value = joined
         elif at < len(rest):
@@ -198,6 +209,34 @@ def _split(argv: Sequence[str]) -> tuple[list[str], dict[str, list[str]], set[st
             raise _Wrong(f"{name} is given more than once")
         held.append(value)
     return words, values, flags
+
+
+def _not_an_option(word: str, valued: bool) -> str:
+    """The line for a word in an option's place that is no option: `word` is the word up to its
+    first `=`, and `valued` is whether an `=` followed it.
+
+    The word itself is never printed, and neither is what followed its `=`: a key pasted where
+    an option goes must not reach a log. What is printed is this command's own: an option's full
+    name, or one of a fixed list of words."""
+    if valued and word in (*_FLAGS, "--help"):
+        return f"an option given takes no value: {word}"
+    bare = word.lstrip("-").lower()
+    if bare in _NAME_WORDS:
+        return (
+            f"{_NOT_AN_OPTION}; a node is asked about by its name alone, with no --{bare} before it"
+        )
+    begun = [option for option in _OPTIONS if len(word) > 2 and option.startswith(word)]
+    if begun:
+        return f"{_NOT_AN_OPTION}; options are written in full: {', '.join(begun)}"
+    # Loaded here: a command line that is right never needs it.
+    from difflib import SequenceMatcher
+
+    alike = {option: SequenceMatcher(None, word, option).ratio() for option in _OPTIONS}
+    best = max(alike.values())
+    if best >= _NEAR:
+        nearest = [option for option in _OPTIONS if alike[option] == best]
+        return f"{_NOT_AN_OPTION}; the nearest: {', '.join(nearest)}"
+    return _NOT_AN_OPTION
 
 
 def _moment(text: str, option: str) -> datetime:
@@ -263,7 +302,13 @@ def _call(argv: Sequence[str]) -> tuple[dict[str, Any], bool]:
             raise _Wrong(f"{name} does not go with this ask")
     ask: AskNode | AskFiles | AskWorkingTree | AskPullRequest
     if asks[0]:
-        ask = AskNode(name=words[0], change_kind=one("--kind"))
+        kind = one("--kind")
+        if kind is not None and kind not in CHANGE_KINDS:
+            # The value given is not printed; the kinds are the change record's own.
+            raise _Wrong(
+                f"--kind is not a kind of change; the kinds are: {', '.join(CHANGE_KINDS)}"
+            )
+        ask = AskNode(name=words[0], change_kind=kind)
     elif asks[1]:
         pairs = []
         for pair in values.get("--path", []):
@@ -448,8 +493,11 @@ def _answer(argv: Sequence[str], as_json: bool) -> int:
         return WRONG
     except SetupError as refused:
         if none_found and refused.reason == "not_found":
-            # Nobody gave a path: the command looked for the file and found none.
+            # Nobody gave a path: the command looked for the file and found none. The refusal
+            # is the same class and reason with the command's own line, and the help says
+            # where to start.
             refused = SetupError("not_found", _NONE_FOUND)
+            return _refused(as_json, "SetupError", refused.reason, str(refused), hint=True)
         return _refused(as_json, "SetupError", refused.reason, str(refused))
     except InvalidMap as refused:
         return _refused(as_json, "InvalidMap", None, f"the declaration was refused: {refused}")
