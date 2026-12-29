@@ -16,31 +16,40 @@ function and command).
 them is an unmatched path, and the walk lists it by name in `walk.input.unmatched_paths`. So a
 working-tree or pull-request test reads the exact set of paths from the answer itself.
 
-## Rows G5 and G5a: tracked changes are read with the repo's filters switched off
+## Rows G5a, G5 and G5b: tracked changes are read with the repo's filters switched off
 
-`git diff-index`, run with no filter settings under the git-environment rule, runs the repo's
-own clean filter on every tracked file whose recorded time is not earlier than the second its
-index was written (every git tried, 2.24.0 to 2.50.1). That is the state of any checkout right
-after a clone, a checkout, an add or a commit. So tracked changes are read with the repo's
-filters switched off for that one call:
+Tracked changes are read with two questions. **G5**, `git diff-index --cached`, compares the
+commit with the index and opens no file of the work tree. **G5b**, `git ls-files --modified
+--deleted`, compares the index with the files on disk. Run with no filter settings under the
+git-environment rule, G5b runs the repo's own clean filter on every tracked file that git has
+to read: one whose recorded time is not earlier than the second its index was written (the
+state of any checkout right after a clone, a checkout, an add or a commit), and one whose time
+is not the one recorded (every file of a checkout that was copied). So G5b is run with the
+repo's filters switched off for that one call:
 
-- `repos.py`'s table holds thirteen rows. **G5a** lists the folder's filter drivers. **G5** is
-  `diff-index` as before, after `-c filter.<name>.clean= -c filter.<name>.process= -c
+- `repos.py`'s table holds fourteen rows. **G5a** lists the folder's filter drivers. **G5** is
+  given no setting. **G5b** comes after `-c filter.<name>.clean= -c filter.<name>.process= -c
   filter.<name>.required=false` for each driver, the names sorted, each once. `which_row` names
-  the row a call is. `which_command` answers "G5" for both calls, so the tests that use it name
-  twelve commands. `filters_broken` holds one ask's calls to the rule: every G5 after a G5a in the
-  same folder, its settings exactly that folder's drivers, and no setting on any other command.
+  the row a call is. `which_command` answers "G5" for all three calls, so the tests that use it
+  name twelve commands. `filters_broken` holds one ask's calls to the rule: every G5 after a
+  G5a in the same folder, every G5b after a G5 there, G5b's settings exactly that folder's
+  drivers, and no setting on any other command.
 - **A driver whose name holds `=`** cannot be switched off, because git cuts `-c` at the first
-  `=`. Where G5a names one, no G5 is run in that folder: `RepoError`, `git_failed`, for a repo
-  that is read, and a submodule's path counted as changed.
+  `=`. Where G5a names one, neither G5 nor G5b is run in that folder: `RepoError`,
+  `git_failed`, for a repo that is read, and a submodule's path counted as changed.
 - the builder dates every file it commits or stages in the past, with a new time on each
   pass, so no index entry is racily clean, and most tests are in that state. The
   tests of the other state are at the end of `test_dwn1_git_calls.py`. They build with
   `racy=True` and then call `Repo.unsettle`, which dates the index file earlier than any file,
   so every entry is racily clean whatever second the builder ran in. A control there shows the
-  state bites: row G5 with no filter settings leaves the planted filter's mark.
+  state bites: row G5b with no filter settings leaves the planted filter's mark.
 - `World.process_filter` plants a long-running filter process that works. `World.plant`
   plants a clean filter and no filter process.
+- `index.py` makes the copy of a checkout that `cp -R` makes, lists the tracked files whose
+  time is not the one the index recorded, and works out a second time which paths differ
+  between a commit and the index, between the index and the files, and between the commit and
+  the files, from `ls-tree`, `ls-files --stage` and the directory. `test_downstream_git_read.py`
+  holds the read to it, in a checkout as built and in a copy.
 
 ## What the tests hold the package to
 

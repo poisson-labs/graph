@@ -4,6 +4,29 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- `poisson-graph downstream --working-tree` reads tracked changes with two git commands in place
+  of one: `git diff-index --cached`, the commit against git's index, then
+  `git ls-files --modified --deleted`, the index against the files on disk. Both only read: no
+  filter and no hook of the repo's is started, and nothing under `.git` is written. For a file
+  whose time on disk moved, git now reads the file and compares its bytes, so an ask in a large
+  checkout that was copied takes longer than it did.
+
+### Fixed
+
+- A copied checkout no longer reads as wholly changed. After `cp -R`, an unpacked archive or a
+  restore from a backup, `poisson-graph downstream --working-tree` listed every tracked file as
+  changed though nothing was edited, until `git status` had been run there once. Now a copy
+  answers as its original does, one edited file in it is the one file listed, and a file saved
+  again with the same contents is not listed. A file that one of the repo's own filters rewrites
+  (Git LFS is one) is still listed when its time moved, because the filters are never run. One
+  path more than before can be listed: a file that git's index holds and the commit does not, and
+  that is gone from disk, such as a new file added with `git add` and then deleted. It errs toward
+  reaching more.
+
 ## 0.2.5 — 2026-12-23
 
 ### Fixed

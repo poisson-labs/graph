@@ -18,8 +18,10 @@ those changes and of what each one reaches:
 - **What is downstream of a change.** Given a node's name, some files, your uncommitted work or a
   pull request: which parts of the system and which of your scenarios the change reaches.
 
-    python3 -m venv .venv && source .venv/bin/activate
-    pip install poisson-graph
+```
+python3 -m venv .venv && source .venv/bin/activate
+pip install poisson-graph
+```
 
 - The standard library only: no dependency is installed with it.
 - It sends nothing anywhere on its own. Three things open a connection, each only when you set
@@ -894,8 +896,11 @@ Things worth knowing before you use it:
   that a scenario does not reach something.
 - **Git is only read.** The two asks that use it need git 2.24 or later, run a fixed list of
   read-only commands, start no filter and no hook of the repo's, and write nothing under `.git`.
-  A tracked file saved again with the same contents may be listed as changed; that errs toward
-  reaching more.
+  A tracked file whose bytes are the commit's is not listed, also when its time on disk moved (a
+  copied checkout, a file saved again). Two cases still err toward reaching more: a file that one
+  of the repo's own filters rewrites (Git LFS is one) is listed when its time moved, because the
+  filters are never run; and a file added to the index and then deleted from disk is listed though
+  no commit ever held it.
 - **Use a full clone for the working-tree and pull-request asks.** A pull-request ask needs a
   clone that holds the history back to the base. A partial clone (one made with `--filter`) needs
   git 2.44 or newer and is refused on older git, because an older git could go to the network

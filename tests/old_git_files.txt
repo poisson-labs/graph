@@ -35,6 +35,7 @@ tests/test_cs2c_reference.py
 tests/test_cs2c_slow.py
 tests/test_declared_file_paths.py
 tests/test_downstream_file_names_not_utf8.py
+tests/test_downstream_git_read.py
 tests/test_dwn1_command.py
 tests/test_dwn1_git_calls.py
 tests/test_dwn1_marker.py
