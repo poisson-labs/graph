@@ -297,6 +297,8 @@ def verdict(document: Mapping[str, Any]) -> tuple[str, str]:
     counts = document["counts"]
     of = counts["scenarios"]
     nodes = "node" if counts["changed"] == 1 else "nodes"
+    if not document["walk"]["connected"] and of["total"]:
+        return "answered", f"{counts['changed']:,} changed {nodes}; no scenario was looked at"
     return "answered", (
         f"{counts['changed']:,} changed {nodes}; {of['reached']:,} of {of['total']:,} scenarios"
         f" reached, {of['unknown']:,} unknown"

@@ -84,13 +84,14 @@ _WHY: Mapping[str, str] = {
 _NOT_REACHED = "none of {their} recorded runs called what changed on the map or anything it reaches"
 _CORE = "part of every run, so every scenario is reached"
 _LEFT_OUT = "what that reaches is not known, so the lines below are not the whole answer"
+_NO_SCENARIO = "no scenario was looked at"
 _NOT_LOOKED_AT = "looked at: no changed node reaches the agent on this map today"
 _JSON = "add --json, or pipe the output, to get the whole answer"
 
 
 def verdict(answer: Answer) -> tuple[str, str]:
-    """The verdict word and its sentence for an answer. The `--json` document and the plain
-    lines both take them from here."""
+    """The verdict word and its sentence for an answer, as the `--json` document holds them. The
+    plain lines take them from here too, but for the one sentence of `_opening`."""
     if answer.asked.ask == "node" and answer.walk.not_on_map:
         return "no match", _lines.NO_MATCH
     counts = answer.counts
@@ -102,10 +103,22 @@ def verdict(answer: Answer) -> tuple[str, str]:
     )
 
 
+def _opening(answer: Answer) -> tuple[str, str]:
+    """The first line's verdict word and sentence. Where there are scenarios and none was looked
+    at, `0 of 3 scenarios reached, 0 unknown` would read as an all-clear, so the sentence says
+    that none was looked at."""
+    word, sentence = verdict(answer)
+    counts = answer.counts
+    if word == "answered" and not answer.walk.connected and counts.scenarios["total"]:
+        changed = _counted(counts.changed, "changed node", "changed nodes")
+        return word, f"{changed}; {_NO_SCENARIO}"
+    return word, sentence
+
+
 def plain(answer: Answer, width: int) -> str:
     """The answer as plain lines for a terminal `width` characters wide, ending in a newline."""
     width = max(width, _NARROWEST)
-    word, sentence = verdict(answer)
+    word, sentence = _opening(answer)
     lines = _laid(_words(sentence), width, f"{word}  ", "  ")
     lines.append("")
     for label, values in _statements(answer):

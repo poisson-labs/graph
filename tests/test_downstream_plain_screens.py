@@ -52,7 +52,7 @@ answered  0 changed nodes; 0 of 2 scenarios reached, 2 unknown
 """
 
 IN_NO_KNOWN_REPO = """\
-answered  0 changed nodes; 0 of 2 scenarios reached, 0 unknown
+answered  0 changed nodes; no scenario was looked at
 
   incomplete   1 file in no repo this command was told of (--here NAME,
                --repo NAME=PATH); the map's repos: support-agent
@@ -121,7 +121,7 @@ answered  1 changed node; 1 of 2 scenarios
 """
 
 A_REPO_NOT_READ = """\
-answered  0 changed nodes; 0 of 2 scenarios reached, 0 unknown
+answered  0 changed nodes; no scenario was looked at
 
   incomplete   1 file on no node of the map: agents:agent/tools.py
                1 repo not read (--repo NAME=PATH): pricing-service

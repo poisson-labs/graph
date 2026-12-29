@@ -61,7 +61,11 @@ def test_the_verdict_line_is_the_verdict_and_the_sentence_of_the_json_document(
     for asked in kit.asked:
         p.calm(monkeypatch, asked.cwd)
         document, _ = c.one_document(p.piped(capsys, "--json", *asked.words).out)
-        line = f"{document['verdict']}  {document['sentence']}"
+        sentence, answer = document["sentence"], document["answer"]
+        if document["verdict"] == "answered" and not answer["walk"]["connected"]:
+            if answer["counts"]["scenarios"]["total"]:
+                sentence = f"{sentence.split('; ')[0]}; no scenario was looked at"
+        line = f"{document['verdict']}  {sentence}"
         got = p.at_terminal(capsys, monkeypatch, *asked.words)
         assert got.out == p.plain(asked.answer, 80), asked.name
         for text in (got.out, p.plain(asked.answer, 40)):
