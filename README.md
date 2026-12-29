@@ -79,15 +79,26 @@ Commit it, then ask about the node `pricing`:
     git add . && git commit -q -m "first commit"
     poisson-graph downstream pricing
 
-Standard output is one line of JSON, the document `poisson.downstream/1`. To read it, print a part
-of it:
+At a terminal it prints the answer in plain lines:
 
-    poisson-graph downstream pricing | python3 -c "import json, sys; d = json.load(sys.stdin); print(json.dumps(d['counts']['reaches'])); print(json.dumps(d['counts']['scenarios']))"
+    answered  1 changed node; 0 of 2 scenarios reached, 2 unknown
 
-The first line printed says the change reaches one tool (`"tool": 1`: `quote_refund`, which the
-pricing service serves). The second says both scenarios read `unknown`, for the reason `no_runs`:
-no run has been recorded yet, so nothing shows whether a scenario calls that tool. The answer does
-not guess.
+      asked        the node pricing; environment local
+      changed      1 service: pricing
+      reaches      1 tool: quote_refund
+      not known    2 scenarios: order_status, refund_request
+                   no run of them is recorded yet, so whether the change reaches
+                   them is not known
+      json         add --json, or pipe the output, to get the whole answer
+
+The change reaches one tool, `quote_refund`, which the pricing service serves. Both scenarios
+read "not known": no run has been recorded yet, so nothing shows whether a scenario calls that
+tool. The answer does not guess.
+
+Sent to a pipe or a file, the same command prints the whole answer as one line of JSON, the
+document `poisson.downstream/1`. A script reads that:
+
+    poisson-graph downstream pricing > answer.json
 
 Now change a file without committing it, and ask about your uncommitted work:
 
@@ -98,6 +109,130 @@ The file is under the pricing service's paths, so the answer is the same walk, f
 file this time. A deploy job reports a deploy with the other command. It prints one change record:
 
     poisson-graph deploy --service pricing --environment production
+
+## The setup file's tables
+
+`poisson.toml` holds one `[depends.<name>]` table for each part of the system, and the table's
+`kind` says what the part is:
+
+- `agent`: the agent itself. There is one, and its table carries the system's name.
+- `service`: a service that the agent or another part calls.
+- `job`: a program that runs on its own, on a schedule or from a queue.
+- `channel`: a queue or a topic that parts publish to and consume from.
+- `shared`: code that other parts are built with, such as a library or a submodule.
+- `memory`: a store the agent remembers things in.
+- `index`: a search index.
+- `model`: a model.
+- `prompt`: a prompt.
+
+A tool and a scenario have no table: a tool is a name under `tools`, and a scenario is a
+`[[scenarios]]` entry.
+
+Each kind takes some keys and refuses the others. In the table, "must" means a table of that kind
+without the key is refused, "may" means the key can be there or not, and a dash means a table of
+that kind with the key is refused.
+
+| key | agent | service | job | channel | shared | memory | index | model | prompt |
+|---|---|---|---|---|---|---|---|---|---|
+| `kind` | must | must | must | must | must | must | must | must | must |
+| `cited` | must | must | must | must | must | must | must | must | must |
+| `repo` | must | may | may | – | must | may | may | may | may |
+| `version_from` | must | must | must | – | may | must | must | must | must |
+| `tools` | may | may | – | – | – | may | may | may | may |
+| `paths` | may | may | may | – | may | – | – | – | – |
+| `deploys` | may | may | may | – | – | – | – | – | – |
+| `files` | may | may | may | – | may | may | may | may | may |
+| `read` | may | may | may | – | may | may | may | may | may |
+| `key` | may | may | may | – | may | may | may | may | may |
+| `versions` | may | may | may | may | may | – | – | – | – |
+| `names` | may | may | may | may | may | may | may | may | may |
+| `calls` | may | may | may | – | – | – | – | – | – |
+| `reads` | may | may | may | – | – | – | – | – | – |
+| `consumes` | may | may | may | – | – | – | – | – | – |
+| `publishes` | may | may | may | – | – | – | – | – | – |
+| `writes` | may | may | may | – | – | – | – | – | – |
+| `serves` | – | may | – | – | – | – | – | – | – |
+| `uses` | may | may | may | – | may | – | – | – | – |
+| `uses_release` | may | may | may | – | may | – | – | – | – |
+| `cites` | may | may | may | – | may | may | may | – | – |
+| `core` | – | may | – | – | – | may | may | may | may |
+| `role` | – | may | – | – | – | – | – | may | – |
+| `form` | – | – | – | – | must | – | – | – | – |
+| `run` | may | may | may | may | may | may | may | may | may |
+| `unit` | may | may | may | – | – | may | may | may | may |
+
+Four of the "may" cells depend on another key:
+
+1. `files`, `read` and `key` are taken only beside `version_from = "setup"`, and then `files`
+   and `read` are both needed. With any other `version_from` they are refused; `paths` is the
+   key that names a node's own folders.
+2. `key` is taken only with `read = "id"`, on one file whose name ends in `.json` or `.toml`.
+3. A `shared` table of form `library` must carry `version_from`; one of form `submodule` may
+   leave it out.
+4. A `model` or a `prompt` may carry `tools` only as an empty list.
+
+No table may carry `version`, `commit`, `sha` or `ref`: the file never holds a version, only
+where one is read from.
+
+What each key holds:
+
+- `kind`: which of the nine kinds the table is.
+- `cited`: where in the code the part is declared or used, each as `repo:path:line`.
+- `repo`: the name of the repo its code is in.
+- `version_from`: what reports its version: a change source by its short name, such as `git` or
+  `setup`, or `measurement` when no source does.
+- `tools`: the names of the tools it serves.
+- `paths`: its own folders and files, under the repo's root. A changed file under one of them is
+  a change to this part. With none, every file of the repo is.
+- `deploys`: `branch` when a movement of the watched branch is its deploy, `recorded` when a
+  deploy job reports each one.
+- `files`: the files its version is read from.
+- `read`: how they are read: `hash`, or `id` for one file that holds the version itself.
+- `key`: where in that file the id is, as a dotted key.
+- `versions`: its further versions, one table for each other kind of change.
+- `names`: other names it goes by in change records and in traces.
+- `calls`: the tables it calls.
+- `reads`: the prompts, indexes and memory stores it reads.
+- `consumes`: the channels it consumes from.
+- `publishes`: the channels it publishes to.
+- `writes`: the tables it writes to.
+- `serves`: the models, prompts, indexes and memory stores it stands in front of.
+- `uses`: the shared code it is built with.
+- `uses_release`: the shared code it takes at a pinned release, so that a change there reaches
+  it only when it moves the pin.
+- `cites`: the citations behind one edge, in a table named for the other end.
+- `core`: `true` for a part that every run goes through.
+- `role`: `"harness"`, for a part of how the agent is measured and not of the agent.
+- `form`: how shared code is taken: `path`, `lockfile`, `submodule` or `library`.
+- `run`: how a version of it is brought up when a measurement runs it.
+- `unit`: the unit it runs in, where several parts run as one.
+
+### A service nothing calls yet
+
+A `service`, `job`, `memory` or `index` table must serve a tool or be joined to another table.
+One that does neither is refused, and the line says what to add:
+
+```
+error: the declaration was refused: [depends.audit]: a service must serve a tool or be an end of at least one edge; give it tools, or list it under calls in the table that calls it
+```
+
+Give the table `tools`, when the agent reaches it through a tool, or list it under `calls` in the
+table that calls it. Here the agent calls it without a tool: the first run's file with one line
+added to the agent's table, and one table added at the end.
+
+```toml
+[depends.support-agent]
+kind = "agent"
+# ...
+calls = ["audit"]          # the agent calls it without a tool
+
+[depends.audit]
+kind = "service"
+repo = "support-agent"
+paths = ["services/audit"]
+version_from = "git"
+cited = ["support-agent:services/audit/app.py:1"]
+```
 
 ## The downstream command
 
@@ -110,6 +245,18 @@ poisson-graph downstream --pr [--base REV] [--head REV] [--in REPO]
 
 One call takes one question: a node by its name, files, the working tree, or a pull request read
 from the local clone. It runs nothing, opens no network connection and writes nothing.
+
+At a terminal the command prints the answer as plain lines, as in the first run. Sent to a pipe
+or a file, it prints the whole answer as one line of JSON, the document `poisson.downstream/1`.
+With `--json` it prints the command's own document, `poisson-graph.downstream/1`, wherever the
+output goes. The plain lines may gain or change a line in any release and are not for programs: a
+script reads the JSON.
+
+When something could not be placed or read (a changed file on no node of the map, a file in no
+repo the command was told of, a repo that was not read), an `incomplete` line comes first and
+says what was left out: the lines below it are then not the whole answer. When the output is not
+a terminal, a name or a file given that matches nothing prints one `note:` line on standard
+error.
 
 - **The working-tree and pull-request questions need a full clone.**
 - **A partial clone needs git 2.44 or newer and is refused on older git.**
@@ -130,7 +277,7 @@ under [What is downstream of a change](#what-is-downstream-of-a-change) below.
 | `poisson_graph.sets` | change sets: the changes since your agent was last measured, as one frozen list of candidates, below |
 | `poisson_graph.map` | the system map: what the agent depends on, read from the `[depends]` tables of a setup file and from recorded evidence (`from_setup`, `edges_from_spans`, `merge`), and `walk`, which goes from a change to the nodes and scenarios it can reach. The downstream command is built on it |
 | `poisson_graph.defects` | which changes later needed a repair, counted from a branch's own history: `parse_repairs` and `fix_signal` read a pull request's body and title, `link` ties each repair to the landing it repaired (a `Repairs #N` line, a revert, rewritten lines, or a pair you confirmed), `tally` counts each of those on its own, and `escapes` finds repairs of what a release had already shipped. It returns counts, never a rate. It reads no git, no network, no clock and no file: every input is an argument. `to_json` and `from_json` write and read its one document, `poisson-graph.landings/1`. `import poisson_graph` does not import it, and it adds no command |
-| `poisson_graph.downstream`, and `poisson-graph downstream` | what one change can reach: a node, files, the working tree or a pull request, answered from `poisson.toml` and your recorded runs as one JSON document, below |
+| `poisson_graph.downstream`, and `poisson-graph downstream` | what one change can reach: a node, files, the working tree or a pull request, answered from `poisson.toml` and your recorded runs, as plain lines at a terminal and as one JSON document anywhere else, below |
 | `poisson-graph --version` | prints `poisson-graph` and the installed version on one line, as `poisson-graph 0.2.5` |
 | `poisson_graph.cli:main` | the entry point the `poisson-graph` script runs: `main(argv)` takes the words after the command (`sys.argv[1:]` when `argv` is `None`) and returns the exit code |
 | `python -m poisson_graph` | runs the same command as `poisson-graph`: the same words give the same output and exit code, for when the script is not on `PATH` |
@@ -192,7 +339,11 @@ Their keys, in the order they are written:
 | `answer` | `downstream`: `answered` and `no match` | one `poisson.downstream/1` document |
 
 A command document has no `id`. `record` and `answer` are always the last key, and hold the
-report line or the answer byte for byte as the command prints it without `--json`.
+report line or the answer byte for byte as the command prints it into a pipe without `--json`.
+
+Standard error may hold one `note:` line beside an answer, where a name or a file given matches
+nothing and the plain lines are not printed. The four kinds of line there are as before:
+`error:`, `next:`, `note:` and `stopped`.
 
 `poisson_graph.downstream` refuses with one of three classes, each a `DownstreamError` that
 carries a `reason` word from a closed list and one plain line. Match on the class and the reason,
@@ -833,18 +984,21 @@ One call takes one ask:
 | the working tree | everything that differs from the last commit: staged, unstaged, deleted, and untracked files that are not ignored. `--since` compares the checkout the setup file sits in from another commit |
 | a pull request | the paths that differ between the merge base of a base and a head, and the head, read from the local clone. With no `--base` it is the remote's default branch as the clone last recorded it. Nothing is fetched |
 
-Standard output is exactly one line: the document `poisson.downstream/1`. It holds what was asked
+At a terminal, standard output is the plain lines the first run shows. Sent to a pipe or a file,
+it is exactly one line: the document `poisson.downstream/1`. It holds what was asked
 and how it was resolved, the counts a sentence needs, where each node is declared, and the system
 map, the walk and the walk's receipt as their own JSON. It holds no sentence: the wording is the
 caller's.
 
-With `--json`, standard output is instead one `poisson-graph.downstream/1` document: a verdict
+With `--json`, standard output is instead one `poisson-graph.downstream/1` document, at a
+terminal too: a verdict
 (`answered`, or `no match` for a node's name that matches no node), a sentence made from the
 counts, and the same `poisson.downstream/1` line inside it as `answer`. A refusal prints a
 document too under `--json`, with the refusal's class and reason and no `answer`. What the
 command says to a person goes to standard error: a line that begins `error:`, with a `next:`
-line under it that names the help when the arguments are wrong. `--debug` prints the traceback
-of an unexpected failure there too.
+line under it that names the help when the arguments are wrong or no setup file was found.
+Beside an answer that is not printed as plain lines, a `note:` line there says that a name or a
+file given matched nothing. `--debug` prints the traceback of an unexpected failure there too.
 
 Exit codes: 0 answered, a node's name that matches no node included; 1 refused: the setup file,
 the declaration, a map file, git or the run layer; 2 wrong arguments; 3 standard output could
@@ -885,6 +1039,15 @@ Things worth knowing before you use it:
   scenario. The document marks it: `counts.unmatched_no_node` is above zero and that repo's entry
   in `asked.repos` has `holds_node` false. A file that could not be placed is in `asked.unplaced`,
   and a repo that was not read is in `asked.repos` with its reason.
+- **`connected` says whether any scenario was looked at.** `walk.connected` is true when a
+  changed node has a path to the agent on the map, and also when a changed file is on no node
+  but in a repo that holds one: the file may touch a node, so every scenario then reads
+  `unknown` and none is called safe. It is false when nothing that changed is on the map or in
+  such a repo; no scenario is classified then.
+- **The date.** With no `--as-of`, the answer's `as_of` is `1970-01-01T00:00:00Z`. No time was
+  given, so the answer rests on no date: the command does not read the clock, and the same ask
+  on the same files gives the same bytes tomorrow. Give `--as-of` to ask as of a time. The plain
+  lines print a date only when one was given.
 - **Before any run exists** a change on every run's path reads `reached`, and every other
   connected change reads `unknown`, `no_runs`.
 - **Recorded runs are a file you write.** `write_layer` writes `poisson.run_layer/1`: for each
@@ -897,10 +1060,11 @@ Things worth knowing before you use it:
 - **Git is only read.** The two asks that use it need git 2.24 or later, run a fixed list of
   read-only commands, start no filter and no hook of the repo's, and write nothing under `.git`.
   A tracked file whose bytes are the commit's is not listed, also when its time on disk moved (a
-  copied checkout, a file saved again). Two cases still err toward reaching more: a file that one
-  of the repo's own filters rewrites (Git LFS is one) is listed when its time moved, because the
-  filters are never run; and a file added to the index and then deleted from disk is listed though
-  no commit ever held it.
+  copied checkout, a file saved again). Three cases still err toward reaching more: a file that
+  one of the repo's own filters rewrites (Git LFS is one) is listed when its time moved, because
+  the filters are never run; a file added to the index and then deleted from disk is listed
+  though no commit ever held it; and a change that was staged and then undone on disk is listed,
+  because git's index still holds it.
 - **Use a full clone for the working-tree and pull-request asks.** A pull-request ask needs a
   clone that holds the history back to the base. A partial clone (one made with `--filter`) needs
   git 2.44 or newer and is refused on older git, because an older git could go to the network
