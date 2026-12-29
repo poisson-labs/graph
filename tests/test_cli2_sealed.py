@@ -36,6 +36,26 @@ from tests.support.dwn1_kit.build import D
 STORE = Path(__file__).resolve().parent / "fixtures" / "cli2" / "from_0_1_1.json"
 SEALED = ("change", "change_set", "downstream", "run_layer", "system_map", "walk", "walk_receipt")
 NEW_KEYS = {"verdict", "sentence", "next"}
+#: The one line on standard error beside an answer that places nothing for a name, or not every file.
+NAME_NOTE = "note: the name matches no node on the map; the nearest names are in the answer, under walk.not_on_map\n"
+FILES_NOTE = "note: a file given is on no node of the map; the answer says which, under walk.input.unmatched_paths and asked.unplaced\n"
+#: The files asks, beside those of a repo no map names, that give a file on no node of the map.
+ON_NO_NODE = {
+    f"downstream: {setup}.toml a path in {repo}"
+    for setup, repo in (
+        ("platform/poisson", "platform"),
+        ("lab/poisson", "mono"),
+        ("today/several", "cs-agents"),
+        ("today/local-stack", "support-bot"),
+        ("more/solo", "solo"),
+        ("more/trio", "app"),
+        ("more/trio", "booking-service"),
+        ("more/trio", "pricing-service"),
+        ("more/trio-head", "app"),
+        ("more/trio-head", "booking-service"),
+        ("more/trio-head", "pricing-service"),
+    )
+}
 SETUPS = [
     "demo/poisson.toml",
     "platform/poisson.toml",
@@ -303,13 +323,21 @@ def test_plain_standard_output_has_the_digest_of_what_0_1_1_printed_for_every_ca
 ) -> None:
     want = stored()["plain"]
     differing = []
+    noted: list[str] = []
     for name, verb, words, cwd in made.all():
         got = plain(capsys, monkeypatch, verb, words, cwd)
-        assert got.code == 0 and got.err == "", f"{name}: exit {got.code}, {got.err[:200]!r}"
+        note = ""
+        if name.endswith(" no such node"):
+            note = NAME_NOTE
+        elif name.endswith(" a path in no repo") or name in ON_NO_NODE:
+            note = FILES_NOTE
+        noted += [note] if note else []
+        assert got.code == 0 and got.err == note, f"{name}: exit {got.code}, {got.err[:200]!r}"
         assert got.out.endswith("\n") and got.out.count("\n") == 1
         if digest(got.out) != want[name]:
             differing.append(name)
     assert differing == [], f"{len(differing)} cases print other bytes than 0.1.1 did"
+    assert (noted.count(NAME_NOTE), noted.count(FILES_NOTE)) == (11, 22)
 
 
 def test_downstream_s_line_is_to_json_of_what_the_function_returns_and_a_newline(
@@ -344,12 +372,22 @@ def test_deploy_s_line_is_to_json_of_the_change_and_a_newline_on_exit_0_and_on_e
 # --- the words after `error: ` are 0.1.1's ------------------------------------------------------------------
 
 
+#: The rows whose words are no longer 0.1.1's, with the words they have now.
+REWORDED = {
+    "downstream: a kind that is none": "--kind is not a kind of change; the kinds are: code_deploy, config, flag, index, memory, model, prompt, tool_schema",
+    "downstream: an abbreviated option": "an option given is not one of downstream's; options are written in full: --working-tree",
+    "downstream: an option that is not its own": "an option given is not one of downstream's",
+    "downstream: no setup file here": "no setup file (poisson.toml) was found in the current folder or above it in the checkout",
+}
+
+
 def test_the_words_after_error_are_the_words_0_1_1_wrote_after_its_prefix(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> None:
     from tests import test_cli2_rows as rows
 
     want = stored()["words"]
+    assert set(REWORDED) <= set(want)
     places = rows.Places(tmp_path_factory.mktemp("words"))
     try:
         seen = 0
@@ -359,7 +397,7 @@ def test_the_words_after_error_are_the_words_0_1_1_wrote_after_its_prefix(
             got = places.run(row, as_json=False, launcher="python -m")
             first = got.err.splitlines()[0]
             assert first.startswith("error: "), f"{name}: {first!r}"
-            assert first[len("error: ") :] == want[name], name
+            assert first[len("error: ") :] == REWORDED.get(name, want[name]), name
             seen += 1
         assert seen == len(want) and seen >= 55
     finally:

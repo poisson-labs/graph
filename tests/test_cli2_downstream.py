@@ -36,6 +36,9 @@ from tests.support.dwn1_kit.build import D
 
 EPOCH = b.at("1970-01-01T00:00:00Z")
 HELP = "  next: poisson-graph downstream --help"
+#: The one line on standard error beside an answer that places nothing for a name, or not every file.
+NAME_NOTE = "note: the name matches no node on the map; the nearest names are in the answer, under walk.not_on_map\n"
+FILES_NOTE = "note: a file given is on no node of the map; the answer says which, under walk.input.unmatched_paths and asked.unplaced\n"
 PAIRS = [
     ("SetupError", "not_found"),
     ("SetupError", "not_toml"),
@@ -78,7 +81,7 @@ def test_a_name_that_matches_no_node_exits_0_and_prints_the_envelope_with_the_ne
 ) -> None:
     setup, _ = demo
     plain = run(capsys, "pricng", "--here", "cs-agents")
-    assert plain.code == 0 and plain.err == ""
+    assert plain.code == 0 and plain.err == NAME_NOTE
     assert (
         plain.out
         == D().to_json(b.ask(b.node("pricng"), setup=setup, home="cs-agents", as_of=EPOCH)) + "\n"
@@ -691,20 +694,32 @@ def asks(setup: Path, repos: dict[str, Path]) -> list[list[Any]]:
     ]
 
 
+#: The asks of the list that write a note, by their first two words: two names on no node, and
+#: two asks that give a file on no node.
+NOTED = {
+    ("pricng",): NAME_NOTE,
+    ("refund_request",): NAME_NOTE,
+    ("--path", "pricing-service:app/a.py"): FILES_NOTE,
+    ("--file", "/nowhere/at/all.py"): FILES_NOTE,
+}
+
+
 def test_the_document_s_answer_is_the_envelope_s_exact_text_and_from_json_of_it_gives_the_answer(
     demo: Any, capsys: pytest.CaptureFixture[str]
 ) -> None:
     setup, repos = demo
+    assert set(NOTED) <= {tuple(words[:2]) for words in asks(setup, repos)}
     for words in asks(setup, repos):
+        note = NOTED.get(tuple(words[:2]), "")
         plain = run(capsys, *words, "--here", "cs-agents")
-        assert plain.code == 0 and plain.err == "", (words, plain.err)
+        assert plain.code == 0 and plain.err == note, (words, plain.err)
         for placed in (
             [*words, "--here", "cs-agents", "--json"],
             ["--json", *words, "--here", "cs-agents"],
             [*words, "--json", "--here", "cs-agents"],
         ):
             under = run(capsys, *placed)
-            assert under.code == 0 and under.err == "", placed
+            assert under.code == 0 and under.err == note, placed
             document, text = c.one_document(under.out)
             assert list(document) == ["schema", "verdict", "sentence", "next", "answer"]
             assert text.startswith(
@@ -808,7 +823,7 @@ def test_json_after_two_dashes_is_a_node_s_name_and_json_after_file_is_a_file_s_
 ) -> None:
     setup, _ = demo
     named = run(capsys, "--here", "cs-agents", "--", "--json")
-    assert named.code == 0 and named.err == ""
+    assert named.code == 0 and named.err == NAME_NOTE
     assert (
         named.out
         == D().to_json(b.ask(b.node("--json"), setup=setup, home="cs-agents", as_of=EPOCH)) + "\n"

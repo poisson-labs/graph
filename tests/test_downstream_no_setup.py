@@ -4,7 +4,8 @@ The command looks in the current folder, then in each folder above it up to the 
 (only the current folder outside a checkout). When none is there, nobody gave a path, so the line
 on standard error says that no setup file was found where the command looks, and never "at the
 path given". The refusal is unchanged otherwise: a `SetupError` with the reason `not_found`, exit
-1, nothing on standard output, one line in the command's own words that names no path.
+1, nothing on standard output, one line in the command's own words that names no path. The help
+line follows it.
 
 With `--setup` naming a file that does not exist, a path was given, and the line stays as it is.
 """
@@ -20,6 +21,7 @@ from tests.support.dwn1_kit import build as b
 from tests.support.dwn1_kit.build import D
 
 PREFIX = "error: "
+NEXT = "  next: poisson-graph downstream --help"
 GIVEN_LINE = "there is no setup file at the path given"
 
 
@@ -86,9 +88,11 @@ def test_with_no_setup_given_and_none_found_the_line_says_none_was_found_where_g
     monkeypatch.chdir(folder)
     code, out, err = run(capsys, *ask)
     assert (code, out) == (1, ""), "still exit 1 with nothing on standard output"
-    assert err.endswith("\n") and err.count("\n") == 1, f"not one line on standard error: {err!r}"
-    assert err.startswith(PREFIX), err
-    line = err[len(PREFIX) : -1]
+    assert err.endswith("\n") and err.count("\n") == 2, f"not two lines on standard error: {err!r}"
+    first, second = err.splitlines()
+    assert second == NEXT, f"the second line is not the help line: {second!r}"
+    assert first.startswith(PREFIX), err
+    line = first[len(PREFIX) :]
     assert "path given" not in line, f"the line names a path nobody gave: {line!r}"
     lowered = line.lower()
     assert "no setup file" in lowered and "found" in lowered, (

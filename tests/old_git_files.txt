@@ -36,6 +36,14 @@ tests/test_cs2c_slow.py
 tests/test_declared_file_paths.py
 tests/test_downstream_file_names_not_utf8.py
 tests/test_downstream_git_read.py
+tests/test_downstream_notes.py
+tests/test_downstream_plain_every_answer.py
+tests/test_downstream_plain_forms.py
+tests/test_downstream_plain_incomplete.py
+tests/test_downstream_plain_lines.py
+tests/test_downstream_plain_screens.py
+tests/test_downstream_plain_terminal.py
+tests/test_downstream_plain_width.py
 tests/test_dwn1_command.py
 tests/test_dwn1_git_calls.py
 tests/test_dwn1_marker.py

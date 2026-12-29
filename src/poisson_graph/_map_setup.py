@@ -112,6 +112,16 @@ _REQUIRED: dict[str, tuple[str, ...]] = {
     "prompt": ("cited", "version_from"),
 }
 _NEVER = ("version", "commit", "sha", "ref")
+#: The kinds whose table may list `tools` only as an empty list: neither serves a tool.
+_NO_TOOLS = ("model", "prompt")
+#: The kinds whose table must serve a tool or be an end of an edge, each with what to add to one
+#: that does neither. Every cure is a key that kind may carry.
+_JOINED_BY: dict[str, str] = {
+    "service": "give it tools, or list it under calls in the table that calls it",
+    "job": "give it calls, reads, consumes, publishes, writes or uses",
+    "memory": "give it tools, or list it under reads or writes in the table that uses it",
+    "index": "give it tools, or list it under reads or writes in the table that uses it",
+}
 #: Each edge key: its relation, and whether the declaring table is the dependent.
 _EDGE_KEYS: dict[str, tuple[str, bool]] = {
     "calls": ("calls", True),
@@ -308,6 +318,27 @@ def _setup_read(
 _Further = tuple[str, tuple[str, ...], str | None, str | None, str | None]
 
 
+def _may_carry(kind: str) -> str:
+    """The keys a table of this kind may carry, as a refusal lists them, with the keys among
+    them that are taken only in one case. A list alone would send a person from one refusal into
+    the next."""
+    line = "it may carry: " + ", ".join(sorted(key for key in _MAY if kind in _MAY[key]))
+    if kind in _MAY["files"]:
+        line += '; files, read and key only beside version_from = "setup"'
+    if kind in _NO_TOOLS:
+        line += "; tools only as an empty list"
+    return line
+
+
+def _must_carry(kind: str) -> str:
+    """The keys a table of this kind must carry, as a refusal lists them. `kind` is not among
+    them: a table without it is refused before, by a line that lists the kinds."""
+    line = "it must carry: " + ", ".join(_REQUIRED[kind])
+    if kind == "shared":
+        line += ", and version_from when form is library"
+    return line
+
+
 class _Table:
     """One `[depends]` table, checked on its own."""
 
@@ -327,14 +358,18 @@ class _Table:
         self.kind: str = kind
         for key in sorted(table, key=str):
             if not isinstance(key, str) or key not in _MAY or kind not in _MAY[key]:
-                raise refuse(key, f"a table of kind {kind} may not carry this key")
+                raise refuse(
+                    key, f"a table of kind {kind} may not carry this key; {_may_carry(kind)}"
+                )
         for key in _REQUIRED[kind]:
             if key not in table:
-                raise refuse(key, f"a table of kind {kind} must carry this key")
+                raise refuse(
+                    key, f"a table of kind {kind} must carry this key; {_must_carry(kind)}"
+                )
         self.tools = sorted(set(_texts(table, "tools", refuse)))
         if any(not tool for tool in self.tools):
             raise refuse("tools", "a tool's name is empty")
-        if kind in ("model", "prompt") and self.tools:
+        if kind in _NO_TOOLS and self.tools:
             raise refuse("tools", f"a {kind} serves no tool: tools may only be empty")
         self.repo: str | None = table.get("repo")
         if self.repo is not None and not is_plain(self.repo):
@@ -673,9 +708,11 @@ def from_setup(
         )
     ends = {e.dependent for e in edges} | {e.dependency for e in edges}
     for table in tables.values():
-        if table.kind in ("service", "job", "memory", "index") and node_id[table.name] not in ends:
+        if table.kind in _JOINED_BY and node_id[table.name] not in ends:
             raise table.refuse(
-                None, f"a {table.kind} must serve a tool or be an end of at least one edge"
+                None,
+                f"a {table.kind} must serve a tool or be an end of at least one edge; "
+                f"{_JOINED_BY[table.kind]}",
             )
 
     # --- core, from the keys and from what the agent calls and reads

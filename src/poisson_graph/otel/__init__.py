@@ -1,7 +1,7 @@
 """Our own adapter's trace module: versions seen on the spans Trace imports.
 
-- `TraceSource` (`poisson_graph.otel:TraceSource`): the passive path. Until Trace keeps the
-  facts it reads, every poll is an instrument error.
+- `TraceSource` (`poisson_graph.otel:TraceSource`): the passive path. It does not read Trace's
+  store yet, so every poll is an instrument error.
 - `detect`: the rules, a pure function of a list of `Observation`s, giving a `Detected`: the
   changes, and counts of what was dropped.
 

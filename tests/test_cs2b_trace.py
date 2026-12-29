@@ -2,7 +2,7 @@
 event id and what each change carries.
 
 `detect` is a pure function of the observations it is given. `TraceSource` loads and
-describes itself, and every poll of it is an instrument error until Trace keeps the facts it reads
+describes itself, and every poll of it is an instrument error until it reads what Trace stores
 (CS2.35).
 """
 

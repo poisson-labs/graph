@@ -6,7 +6,7 @@ refs git keeps in a reftable.
 The GitHub source passes every check that applies, the tenth included; the sixth (a push) and the
 eighth (a judgement, CS2.44) are skipped with a reason.
 
-The trace source's every poll is an instrument error until Trace keeps the facts it reads
+The trace source's every poll is an instrument error until it reads what Trace stores
 (CS2.35), so the kit's checks that poll cannot pass for it, and the kit says so: it passes the two
 checks that do not poll and fails those that do. Its rules are run through the kit by the stand-in
 in the test tree (`tests/outside/detected.py`), whose poll is the adapter's own `detect` and whose
