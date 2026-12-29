@@ -1,17 +1,22 @@
 """How git is run, and what the working-tree and pull-request asks read with it.
 
-This file is the whole of what this package may run: the commands G1 to G12 and G5a below, and
-no other. Every call is a list of arguments with no shell, with nothing on its standard input,
+This file is the whole of what this package may run: the commands G1 to G12, G5a and G5b below,
+and no other. Every call is a list of arguments with no shell, with nothing on its standard input,
 with the repo's root as its working folder, under the environment `_environment` builds, and
 begins with the two guards. What git prints on its error stream is read and dropped.
 
 The commands are chosen because they run no filter and no hook and write nothing. One does not
-meet that on its own: `diff-index` (G5) can run the repo's clean filter on a file git has just
-written. So before every G5 the folder's filter drivers are listed (G5a), and G5 is given three
-settings for each that switch it off for that one call. A driver whose name holds `=` cannot be
-switched off that way, and where one is named G5 is not run at all.
+meet that on its own: `ls-files --modified` (G5b) compares the bytes of a file whose time moved,
+or that git has just written, and can run the repo's clean filter on them first. So the folder's
+filter drivers are listed before it (G5a), and G5b is given three settings for each that switch it
+off for that one call. A driver whose name holds `=` cannot be switched off that way, and where one
+is named neither G5 nor G5b is run. `diff-index --cached` (G5) compares a commit with git's index
+and opens no file, so it needs no setting.
 
-Nothing here opens a file of a checkout, writes anywhere, or opens a connection.
+Git's index is never brought up to date, because that writes under `.git`. So where every file's
+time moved, as in a copied checkout, git reads every tracked file again on each ask.
+
+Nothing here opens a file of a checkout itself, writes anywhere, or opens a connection.
 """
 
 from __future__ import annotations
@@ -176,10 +181,16 @@ class Git:
         return sorted(names)
 
     def tracked(self, root: str, commit: str) -> list[bytes]:
-        """G5a, then G5: the tracked paths that differ between the commit and the files on
-        disk, read with the folder's filters switched off for this one call. Where a driver's
-        name holds `=`, git would cut the setting at the first `=` and the filter would still
-        run, so G5 is not run there and that is git giving no answer."""
+        """G5a, G5 and G5b, each run only when the one before it answered: the tracked paths
+        that differ between the commit and the index, then the rest of those that differ between
+        the index and the files on disk. A file that is not as the commit holds it differs in one
+        of the two, so no change is missed, but for an entry git was told not to look at
+        (`skip-worktree`, `assume-unchanged`). A file whose time alone moved differs in neither,
+        unless one of the folder's filters rewrites it.
+
+        G5b is run with the folder's filters switched off. Where a driver's name holds `=`, git
+        would cut the setting at the first `=` and the filter would still run, so neither G5 nor
+        G5b is run there and that is git giving no answer."""
         names = self.drivers(root)
         if any("=" in name for name in names):
             raise NoAnswer
@@ -193,10 +204,11 @@ class Git:
                 "-c",
                 f"filter.{name}.required=false",
             ]
-        out = _answer(
+        staged = _answer(
             root,
             [
                 "diff-index",
+                "--cached",
                 "--name-only",
                 "-z",
                 "--no-renames",
@@ -204,9 +216,10 @@ class Git:
                 commit,
                 "--",
             ],
-            tuple(settings),
         )
-        return _listed(out)
+        on_disk = _answer(root, ["ls-files", "--modified", "--deleted", "-z"], tuple(settings))
+        # Git prints a deleted file twice, and an unmerged one once for each of its index entries.
+        return list(dict.fromkeys(_listed(staged) + _listed(on_disk)))
 
     def in_index(self, root: str) -> list[bytes]:
         """G6: in a checkout with no commit, every path in the index."""
