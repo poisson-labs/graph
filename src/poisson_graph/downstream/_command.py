@@ -119,7 +119,8 @@ usage: poisson-graph downstream NODE [--kind KIND]
                [--core-changed-at TIME] [--min-runs N] [--json] [--debug] [-h]
 
 Say what is downstream of a change. It runs nothing and writes nothing: it reads the map
-and git, and prints one envelope on standard output.
+and git. At a terminal it prints the answer as a few plain lines. Sent to a pipe or a file,
+it prints the whole answer as one line of JSON, the envelope.
 
 Exactly one ask is given: a node's name, files, the working tree, or a pull request.
 
@@ -128,7 +129,8 @@ arguments:
 
 options:
   -h, --help              print this help and exit
-  --kind KIND             with NODE: the kind of change made to it (no default)
+  --kind KIND             with NODE: the kind of change made to it, one of code_deploy,
+                      config, flag, index, memory, model, prompt, tool_schema (no default)
   --file PATH             a changed file, by its path; may be given more than once
                       (no default)
   --path REPO:PATH        a changed file, by a repo's name and a path under its root; may
@@ -165,6 +167,10 @@ options:
 
 example:
   poisson-graph downstream --working-tree --here cs-agents
+
+setup file:
+  poisson.toml declares the agent, what it depends on and its scenarios. The README's
+  "A first run" has a whole one to start from, and lists the keys each table takes.
 """
 
 
