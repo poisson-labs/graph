@@ -11,7 +11,9 @@ and a failure each print their own document. Only standard output is asked wheth
 terminal, and nothing in the environment changes the choice.
 
 Standard error holds plain words for a person: the command's own, which never repeat an
-argument, a path, a value read from a file or anything git printed.
+argument, a path, a value read from a file or anything git printed. Beside an answer it is empty,
+but for one `note:` line where a name or a file given matched nothing and the plain lines, which
+say so themselves, were not printed.
 
 Exit codes: 0 answered, a node ask whose name matches no node included; 1 refused: the setup
 file, the declaration, a map file, git or the run layer; 2 the arguments are wrong; 3 standard
@@ -67,6 +69,13 @@ DEFAULT_MIN_RUNS = 30
 #: The width the plain lines are written at when the terminal's own cannot be read.
 DEFAULT_WIDTH = 80
 _NONE_FOUND = "no setup file was found in the current folder or above it in the checkout"
+#: The two notes. Each says where in the answer to look, by the envelope's own keys, and names
+#: nothing that was given.
+_NAME_NOTE = f"{_lines.NO_MATCH}; the nearest names are in the answer, under walk.not_on_map"
+_FILES_NOTE = (
+    "a file given is on no node of the map; the answer says which, "
+    "under walk.input.unmatched_paths and asked.unplaced"
+)
 
 #: Options that take one value, and whether each may be given more than once.
 _VALUED = {
@@ -371,6 +380,17 @@ def _written(answer: Answer, as_json: bool, at_terminal: bool) -> str:
     return to_json(answer) + "\n"
 
 
+def _note(answer: Answer) -> None:
+    """One `note:` line on standard error where a name asked about matches no node, or a file
+    given is on no node or in no repo the command was told of. A working-tree or pull-request
+    ask prints none: files outside every declared path are ordinary there."""
+    asked = answer.asked
+    if asked.ask == "node" and answer.walk.not_on_map:
+        _lines.say(f"note: {_NAME_NOTE}")
+    elif asked.ask == "files" and (answer.counts.unmatched_paths or asked.unplaced):
+        _lines.say(f"note: {_FILES_NOTE}")
+
+
 def _class(refused: DownstreamError) -> str:
     """The refusal's class by its public name: the nearest one this package names."""
     for known in (SetupError, RepoError, LayerError):
@@ -454,4 +474,8 @@ def _answer(argv: Sequence[str], as_json: bool) -> int:
     if not _lines.put(_written(answer, as_json, at_terminal)):
         _lines.error(_lines.OUTPUT_LOST)
         return FAILED
+    if not at_terminal:
+        # The plain lines say it themselves. The note comes after the answer was written, and
+        # not at all when it could not be.
+        _note(answer)
     return ANSWERED
