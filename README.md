@@ -198,8 +198,9 @@ What each key holds:
 - `writes`: the tables it writes to.
 - `serves`: the models, prompts, indexes and memory stores it stands in front of.
 - `uses`: the shared code it is built with.
-- `uses_release`: the shared code it takes at a pinned release, so that a change there reaches
-  it only when it moves the pin.
+- `uses_release`: the shared code it takes at a pinned release. A change to that code is not
+  followed on to this part, provided a citation under `cites` shows the pin in this part's own
+  files.
 - `cites`: the citations behind one edge, in a table named for the other end.
 - `core`: `true` for a part that every run goes through.
 - `role`: `"harness"`, for a part of how the agent is measured and not of the agent.
