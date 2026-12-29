@@ -47,6 +47,7 @@ from ._text import (
     need_pair_path,
     need_repo_name,
     need_utc,
+    whole_characters,
 )
 
 _DEFAULT_BASE = "refs/remotes/origin/HEAD"
@@ -458,8 +459,10 @@ class _Found:
     declaration_from: str = "file"
 
 
-def _place_files(given: _Given, known: Mapping[str, str]) -> _Found:
-    """Each file on disk to a repo's name and a path under its root; each pair as given."""
+def _place_files(given: _Given, place: _Place, known: Mapping[str, str]) -> _Found:
+    """Each file on disk to a repo's name and a path under its root; each pair as given. A byte of
+    a path that is not UTF-8 is written as U+FFFD, as it is in a path git printed. Two paths can be
+    written alike, so the setup file is looked for among the paths as they are."""
     touches: dict[str, set[str]] = {}
     unplaced = []
     for position, path in enumerate(given.files):
@@ -475,7 +478,14 @@ def _place_files(given: _Given, known: Mapping[str, str]) -> _Found:
         touches.setdefault(repo, set()).add(path)
     total = len(given.files) + len(given.pairs)
     return _Found(
-        touches=touches,
+        touches={
+            repo: {whole_characters(path) for path in paths} for repo, paths in touches.items()
+        },
+        declaration_changed=(
+            place.home is not None
+            and place.setup_under_home is not None
+            and place.setup_under_home in touches.get(place.home, set())
+        ),
         files={"given": total, "placed": total - len(unplaced), "unplaced": len(unplaced)},
         unplaced=tuple(unplaced),
         pair_repos=tuple(sorted({repo for repo, _ in given.pairs})),
@@ -774,12 +784,7 @@ def downstream(
             m = _with_layer(m, run_layer)
 
     if isinstance(ask, AskFiles):
-        found = _place_files(given, known)
-        found.declaration_changed = (
-            place.home is not None
-            and place.setup_under_home is not None
-            and place.setup_under_home in found.touches.get(place.home, set())
-        )
+        found = _place_files(given, place, known)
     elif isinstance(ask, AskWorkingTree):
         found = _read_working_tree(ask, place, declaration)
 

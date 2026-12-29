@@ -7,10 +7,10 @@ itself is checked here. No YAML library is a dependency: the files are read as t
 two-space indent and steps by their six-space dash.
 
 The release's own scripts are also run here: the check that the signed tag names the commit built,
-the choice of the newest push run of the tag, and the comparison of the built files with the files
-TestPyPI serves, with its wait for TestPyPI's index; and each step that runs pip against an index,
-which tries again until pip gets the version or its budget runs out. The sdist carries both
-workflow files.
+the check that the CHANGELOG has a dated entry for the version, the choice of the newest push run of
+the tag, and the comparison of the built files with the files TestPyPI serves, with its wait for
+TestPyPI's index; and each step that runs pip against an index, which tries again until pip gets the
+version or its budget runs out. The sdist carries both workflow files.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ import http.server
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -419,6 +420,21 @@ def test_the_check_refuses_a_signed_tag_that_does_not_name_the_commit_built(
     else:
         assert done.returncode == 1, done.stdout + done.stderr
         assert refused in done.stdout
+
+
+def test_the_changelog_has_a_dated_entry_for_the_version_as_the_release_will_ask() -> None:
+    """The tag's own check, run here on the files a pull request changes: a version with no dated
+    entry stops the release once its tag is signed and pushed."""
+    script = run_of(step_running("check", "CHANGELOG.md"))
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    version = project["project"]["version"]
+    python = f'python() {{ {shlex.quote(sys.executable)} "$@"; }}\n'
+    done = run_bash(
+        f"cd {shlex.quote(str(ROOT))}\n{python}{script}",
+        {**os.environ, "GITHUB_REF_NAME": f"v{version}"},
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert f"pyproject.toml {version}, CHANGELOG entry dated" in done.stdout
 
 
 def runs(*listed: tuple[int, int, str]) -> dict[str, object]:

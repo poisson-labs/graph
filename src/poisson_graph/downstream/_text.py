@@ -54,6 +54,13 @@ def sealed_id(text: str, schema: str) -> str | None:
     return begins.group(2)
 
 
+def whole_characters(text: str) -> str:
+    """A path as text for the walk: each half of a surrogate pair in it is written as U+FFFD.
+    Python holds each byte of a file's name that is not UTF-8 as such a half, and strict JSON has
+    no way to write one."""
+    return "".join("\N{REPLACEMENT CHARACTER}" if "\ud800" <= ch <= "\udfff" else ch for ch in text)
+
+
 def when(moment: datetime | None) -> str | None:
     """A time as the system map writes it: ISO 8601 in UTC with a `Z`, and a fraction only when
     it is not zero."""

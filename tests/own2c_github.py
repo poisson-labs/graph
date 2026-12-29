@@ -6,7 +6,8 @@ What is here:
 
 - `Fake`: the fake GitHub of `tests/own2_github.py`, unchanged, which also keeps
   every request's header lines as they were sent, repeats included, and can answer a request
-  late, or not at all until the test ends.
+  late, or not at all until the test ends. A test whose client gave up on an answer counts what
+  the fake was sent with `Fake.recorded`.
 - `Sockets`: watches every connection the source opens from this process, and the timeout each
   socket has when it connects and each time it reads; and can make a chosen request time out.
 - `moved`: the hand-written cases of `tests/own2_cases.py`, moved in time so that they sit in the
@@ -94,6 +95,10 @@ class Fake(gh.FakeGitHub):
       wait before answering it;
     - `never`: given the same, whether to answer it not at all. Such a request is held until the
       fake is closed, and then its connection is closed with no answer.
+
+    A request is recorded before it is answered, so a client that has its answer can count `sent`
+    at once. A client that gave up waiting goes on while its request may not be recorded yet: its
+    requests are counted with `recorded`.
     """
 
     def __init__(
@@ -109,6 +114,17 @@ class Fake(gh.FakeGitHub):
         self._late = late
         self._never = never
         self._closing = threading.Event()
+
+    def recorded(self, count: int, limit: float = 10.0) -> list[Sent]:
+        """The requests recorded, as soon as there are `count` of them. After `limit` seconds, the
+        ones there are, so that a request that was never sent is still found missing."""
+        deadline = time.monotonic() + limit
+        while True:
+            with self._lock:
+                sent = list(self.sent)
+            if len(sent) >= count or time.monotonic() >= deadline:
+                return sent
+            time.sleep(0.01)
 
     def _answer(self, handler: http.server.BaseHTTPRequestHandler) -> None:
         made = Sent(target=handler.path, lines=[(k, v) for k, v in handler.headers.items()])
