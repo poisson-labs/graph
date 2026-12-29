@@ -1,12 +1,17 @@
 """`poisson-graph downstream`, the command.
 
 A thin wrapper: it reads its arguments, makes each path absolute against its own current folder,
-calls `downstream`, and prints `to_json` of the answer as one line. Standard output holds the
-envelope and nothing else, and is empty on every exit but 0. With `--json` it holds one
-`poisson-graph.downstream/1` document instead, with the envelope inside it as `answer`, and a
-refusal, an interrupt and a failure each print their own document. Standard error holds plain
-words for a person: the command's own, which never repeat an argument, a path, a value read from
-a file or anything git printed.
+calls `downstream`, and prints the answer. Standard output is empty on every exit but 0.
+
+Where the answer goes decides its form. When standard output is a terminal it is the plain lines
+of `_plain.plain`, for a person. Sent to a pipe or a file it is `to_json` of the answer as one
+line, the envelope and nothing else. With `--json` it is one `poisson-graph.downstream/1`
+document wherever it goes, with the envelope inside it as `answer`, and a refusal, an interrupt
+and a failure each print their own document. Only standard output is asked whether it is a
+terminal, and nothing in the environment changes the choice.
+
+Standard error holds plain words for a person: the command's own, which never repeat an
+argument, a path, a value read from a file or anything git printed.
 
 Exit codes: 0 answered, a node ask whose name matches no node included; 1 refused: the setup
 file, the declaration, a map file, git or the run layer; 2 the arguments are wrong; 3 standard
@@ -25,6 +30,7 @@ output could not be written, or something failed that no case names; 130 interru
 from __future__ import annotations
 
 import os
+import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
@@ -36,6 +42,7 @@ from poisson_graph.map import InvalidMap
 from ._answer import downstream
 from ._envelope import to_json
 from ._objects import (
+    Answer,
     AskFiles,
     AskNode,
     AskPullRequest,
@@ -45,6 +52,7 @@ from ._objects import (
     RepoError,
     SetupError,
 )
+from ._plain import plain, verdict
 
 ANSWERED, REFUSED, WRONG, FAILED = _lines.DONE, _lines.REFUSED, _lines.WRONG, _lines.FAILED
 
@@ -56,6 +64,8 @@ OLD_LAYER_PLACE = (".poisson", "upstream", "layer.json")
 DEFAULT_ENVIRONMENT = "local"
 DEFAULT_AS_OF = datetime(1970, 1, 1, tzinfo=UTC)
 DEFAULT_MIN_RUNS = 30
+#: The width the plain lines are written at when the terminal's own cannot be read.
+DEFAULT_WIDTH = 80
 _NONE_FOUND = "no setup file was found in the current folder or above it in the checkout"
 
 #: Options that take one value, and whether each may be given more than once.
@@ -320,6 +330,47 @@ def _call(argv: Sequence[str]) -> tuple[dict[str, Any], bool]:
     return call, found is None
 
 
+def _at_terminal() -> bool:
+    """Whether standard output is a terminal. Standard error and standard input are not asked;
+    a stream that cannot say, a closed one among them, is not a terminal."""
+    try:
+        return bool(sys.stdout.isatty())
+    except (AttributeError, ValueError, OSError):
+        return False
+
+
+def _width() -> int:
+    """How many characters wide standard output's terminal is, read now and never kept. The
+    environment is not read."""
+    try:
+        return os.get_terminal_size(sys.stdout.fileno()).columns
+    except (AttributeError, ValueError, OSError):
+        return DEFAULT_WIDTH
+
+
+def _writable(text: str) -> str:
+    """The text as standard output can write it: a character its encoding does not have is
+    written as a backslash escape, as on standard error."""
+    try:
+        encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+        return text.encode(encoding, "backslashreplace").decode(encoding, "replace")
+    except LookupError:
+        return text
+
+
+def _written(answer: Answer, as_json: bool, at_terminal: bool) -> str:
+    """What standard output holds for an answer: the command document under `--json`, the plain
+    lines at a terminal, the envelope and a newline anywhere else."""
+    if as_json:
+        word, sentence = verdict(answer)
+        return _lines.document(
+            "downstream", word, sentence, members=_lines.member("answer", to_json(answer))
+        )
+    if at_terminal:
+        return _writable(plain(answer, _width()))
+    return to_json(answer) + "\n"
+
+
 def _class(refused: DownstreamError) -> str:
     """The refusal's class by its public name: the nearest one this package names."""
     for known in (SetupError, RepoError, LayerError):
@@ -341,8 +392,9 @@ def _refused(as_json: bool, kind: str, reason: str | None, words: str, hint: boo
 
 
 def run(argv: Sequence[str]) -> int:
-    """The `downstream` subcommand: the words after `downstream`. Prints the envelope as one
-    line and returns the exit code: 0 answered, a node ask whose name matches no node included;
+    """The `downstream` subcommand: the words after `downstream`. Prints the answer (plain
+    lines at a terminal, the envelope as one line anywhere else, the command document under
+    `--json`) and returns the exit code: 0 answered, a node ask whose name matches no node included;
     1 the setup file, the declaration, a map file, git or the run layer was refused; 2 the
     arguments are wrong; 3 standard output could not be written, or something failed that no
     case names; 130 interrupted. A `-h` or `--help` anywhere among the words prints the help on
@@ -398,25 +450,8 @@ def _answer(argv: Sequence[str], as_json: bool) -> int:
     except (ValueError, TypeError) as wrong:
         _lines.error(f"the arguments are not right: {wrong}", _lines.DOWNSTREAM_HELP)
         return WRONG
-    line = to_json(answer)
-    if as_json:
-        if isinstance(call["ask"], AskNode) and answer.walk.not_on_map:
-            verdict, sentence = "no match", _lines.NO_MATCH
-        else:
-            counts = answer.counts
-            verdict = "answered"
-            sentence = _lines.downstream_sentence(
-                counts.changed,
-                counts.scenarios["reached"],
-                counts.scenarios["total"],
-                counts.scenarios["unknown"],
-            )
-        written = _lines.document(
-            "downstream", verdict, sentence, members=_lines.member("answer", line)
-        )
-    else:
-        written = line + "\n"
-    if not _lines.put(written):
+    at_terminal = not as_json and _at_terminal()
+    if not _lines.put(_written(answer, as_json, at_terminal)):
         _lines.error(_lines.OUTPUT_LOST)
         return FAILED
     return ANSWERED
