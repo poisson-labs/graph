@@ -18,8 +18,10 @@ those changes and of what each one reaches:
 - **What is downstream of a change.** Given a node's name, some files, your uncommitted work or a
   pull request: which parts of the system and which of your scenarios the change reaches.
 
-    python3 -m venv .venv && source .venv/bin/activate
-    pip install poisson-graph
+```
+python3 -m venv .venv && source .venv/bin/activate
+pip install poisson-graph
+```
 
 - The standard library only: no dependency is installed with it.
 - It sends nothing anywhere on its own. Three things open a connection, each only when you set
