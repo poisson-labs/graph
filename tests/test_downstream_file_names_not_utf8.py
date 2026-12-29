@@ -33,6 +33,8 @@ paths = ["agent"]
 version_from = "git"
 cited = ["app:agent/main.py:1"]
 """
+#: What standard error holds after a files ask with a file on no node.
+FILES_NOTE = "note: a file given is on no node of the map; the answer says which, under walk.input.unmatched_paths and asked.unplaced\n"
 #: A name as Python holds it, and as the answer writes it.
 NAMES = {
     "one byte": ("caf\udce9", "caf\ufffd"),
@@ -136,9 +138,10 @@ if sys.platform == "linux":
         expected = ["app:caf\ufffd/notes.md"]
 
         def unmatched(*words: str) -> list[str]:
+            note = FILES_NOTE if words[0] == "--file" else ""
             words = ("downstream", *words)
             plain = c.process(words, here, launcher=launcher)
-            assert (plain.code, plain.err) == (0, "")
+            assert (plain.code, plain.err) == (0, note)
             answer = c.strict(plain.out.removesuffix("\n"))
             under = c.process(c.with_json(words), here, launcher=launcher)
             assert c.check_document("downstream", under)["answer"] == answer

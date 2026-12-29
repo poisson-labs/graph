@@ -46,7 +46,9 @@ FIX = b.FIX
 ERR_DEPLOY = "  next: poisson-graph deploy --help"
 ERR_DOWNSTREAM = "  next: poisson-graph downstream --help"
 WRONG = "error: the arguments are not right; see --help"
-NONE_FOUND = "error: no setup file was found in the current folder or above it in the checkout"
+NONE_FOUND = "error: no setup file (poisson.toml) was found in the current folder or above it in the checkout"
+NAME_NOTE = "note: the name matches no node on the map; the nearest names are in the answer, under walk.not_on_map"
+FILES_NOTE = "note: a file given is on no node of the map; the answer says which, under walk.input.unmatched_paths and asked.unplaced"
 
 
 @dataclass
@@ -371,6 +373,7 @@ def _rows() -> dict[str, Row]:
             "demo",
             0,
             "line",
+            err=[FILES_NOTE],
             verdict="answered",
         ),
         "downstream: a file nobody holds": Row(
@@ -378,6 +381,7 @@ def _rows() -> dict[str, Row]:
             "demo",
             0,
             "line",
+            err=[FILES_NOTE],
             verdict="answered",
         ),
         "downstream: a stored map": Row(
@@ -394,13 +398,19 @@ def _rows() -> dict[str, Row]:
             verdict="answered",
         ),
         "downstream: a name that matches no node": Row(
-            ["downstream", "pricng", "--here", "cs-agents"], "demo", 0, "line", verdict="no match"
+            ["downstream", "pricng", "--here", "cs-agents"],
+            "demo",
+            0,
+            "line",
+            err=[NAME_NOTE],
+            verdict="no match",
         ),
         "downstream: a scenario's name is no node": Row(
             ["downstream", "refund_request", "--here", "cs-agents"],
             "demo",
             0,
             "line",
+            err=[NAME_NOTE],
             verdict="no match",
         ),
         "downstream: no ask": Row(
@@ -425,13 +435,16 @@ def _rows() -> dict[str, Row]:
             ["downstream", "pricing", "--no-such-flag"],
             "demo",
             2,
-            err=["error: an option is not one of this command's; see the usage", ERR_DOWNSTREAM],
+            err=["error: an option given is not one of downstream's", ERR_DOWNSTREAM],
         ),
         "downstream: an abbreviated option": Row(
             ["downstream", "--work", "--here", "cs-agents"],
             "demo",
             2,
-            err=["error: an option is not one of this command's; see the usage", ERR_DOWNSTREAM],
+            err=[
+                "error: an option given is not one of downstream's; options are written in full: --working-tree",
+                ERR_DOWNSTREAM,
+            ],
         ),
         "downstream: an option with no value": Row(
             ["downstream", "pricing", "--setup"],
@@ -467,7 +480,7 @@ def _rows() -> dict[str, Row]:
             ["downstream", "pricing"],
             "empty",
             1,
-            err=[NONE_FOUND],
+            err=[NONE_FOUND, ERR_DOWNSTREAM],
             verdict="refused",
             refusal=("SetupError", "not_found"),
         ),
