@@ -4,7 +4,11 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 0.2.6 — 2026-12-29
+
+**Three things here can reach a script or a setup file that worked with 0.2.5:** a `note:` line on
+standard error beside an answer, new words in seven refusals, and a setup file that names a drive
+letter behind a dot, such as `./C:/agent`, which is now refused. Each is described below.
 
 ### Changed
 
@@ -16,6 +20,10 @@ All notable changes to Poisson Graph are written here. The format follows
   what was left out. A name that matches no node prints `no match`, the nearest names and what
   is on the map. The lines wrap to the terminal's width, hold no colour and no escape sequence,
   and are for a person: they may gain or change a line in any release.
+- **At a terminal the first line says so when no scenario was looked at**, which is when
+  `walk.connected` is false on a map that has scenarios: `1 changed node; no scenario was looked
+  at`. The `sentence` of the `--json` document for the same ask is as before, `1 changed node; 0 of
+  3 scenarios reached, 0 unknown`.
 - **For a script, an answer is unchanged.** Sent to a pipe or a file, standard output is the
   same `poisson.downstream/1` line, byte for byte, and under `--json` it is the same
   `poisson-graph.downstream/1` document, at a terminal too. No exit code changes and no document
@@ -77,6 +85,18 @@ All notable changes to Poisson Graph are written here. The format follows
 - The trace source's error and the README no longer say that Poisson Trace keeps no service
   versions: it has kept them since 0.7.0. `poisson_graph.otel:TraceSource` does not read them yet,
   so every poll of it is still an instrument error. `poisson_graph.otel.detect` is unchanged.
+- A setup file with a drive letter behind a dot, such as `paths = ["./C:/agent"]`, is refused where
+  it is read, with the sentence `C:/agent` gets. Before, such a path in `paths` or `files` loaded:
+  `check_setup` found nothing wrong with it, and `core_paths` or `watched_paths` could then raise.
+  In a citation it was refused already, with a sentence that named no table. **A file that holds
+  such a path stops loading**; write the path relative to the repo's root (#53).
+- `poisson-graph downstream --file` writes U+FFFD for each byte of a file's path that is not UTF-8,
+  as `--working-tree` and `--pr` do. Before, on Linux, a file in a folder with such a name put half
+  of a surrogate pair in the walk's `unmatched_paths`, which strict JSON readers refuse. The id of
+  a walk of such a file changes once; walks already written load as before (#54).
+- `poisson-graph downstream --help` says that `--here` takes the name of the repo the setup file is
+  in. It said "the repo the current folder is in", which is untrue when `--setup` names a file in
+  another checkout. What the option does is unchanged.
 
 ### Documentation
 

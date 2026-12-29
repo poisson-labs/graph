@@ -152,7 +152,7 @@ options:
                       (default: 1970-01-01T00:00:00Z)
   --repo NAME=PATH        where a repo's checkout is; may be given more than once
                       (no default)
-  --here NAME             the name of the repo the current folder is in (no default)
+  --here NAME             the name of the repo the setup file is in (no default)
   --layer FILE            the run layer to read
                       (default: .poisson/graph/layer.json beside the setup file, when it exists,
                       else .poisson/upstream/layer.json there, when it exists)
@@ -170,7 +170,8 @@ example:
 
 setup file:
   poisson.toml declares the agent, what it depends on and its scenarios. The README's
-  "A first run" has a whole one to start from, and lists the keys each table takes.
+  "A first run" has a whole one to start from, and "The setup file's tables" lists the
+  keys each table takes.
 """
 
 
