@@ -117,3 +117,37 @@ def test_a_node_the_map_does_not_list_is_printed_under_its_own_kind_and_not_drop
     walk = dataclasses.replace(answer.walk, changed=(*answer.walk.changed, ghost))
     got = lines.plain(dataclasses.replace(answer, walk=walk), 200)
     assert line_under(got, "changed") == "1 service: pricing; 1 job: nightly"
+
+
+ODD_PATHS = (
+    "app:docs/a\x1b[31mred.md",
+    "app:notes/new\nline.txt",
+    "app:src/tab\there.py",
+    "app:a\x00b\x7fc\x9bd\u200be/f.py",
+    "app:plain/file.py",
+    "app:more\r\n\x1b]0;title\x07.md",
+)
+
+
+@pytest.mark.parametrize("width", range(40, 101))
+def test_a_name_is_escaped_before_the_lines_are_laid_out(width: int) -> None:
+    # Escaped after the layout, a line is as long as its unescaped characters allowed: one past
+    # the window for each character whose escape is longer than it looked, or broken early.
+    answer = example(1)
+    inside = dataclasses.replace(
+        answer.walk.input, unmatched_paths=ODD_PATHS, unmatched_count=len(ODD_PATHS)
+    )
+    walk = dataclasses.replace(answer.walk, input=inside)
+    got = lines.plain(dataclasses.replace(answer, walk=walk), width)
+    assert all(one.isprintable() for one in got.replace("\n", "")), got
+    for odd in (r"a\x1b[31mred.md", r"new\nline.txt", r"tab\there.py", r"a\x00b\x7fc\x9bd\u200be"):
+        assert odd in got
+    held = got.split("\n")
+    first = next(i for i, line in enumerate(held) if line.startswith("  incomplete  "))
+    last = next(i for i, line in enumerate(held) if line.strip().startswith("what that reaches"))
+    listed = held[first:last]
+    assert " ".join(line.strip() for line in listed).count("app:") == len(ODD_PATHS)
+    for line, under in zip(listed, listed[1:], strict=False):
+        assert len(line) + 1 + len(under.split()[0]) > width, f"broken early:\n{got}"
+    for line in listed[1:]:
+        assert len(line) <= width or len(line.split()) == 1, f"past the window:\n{got}"
