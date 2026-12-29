@@ -6,12 +6,14 @@ A stand-in `git`, first on the path, writes down every call (its arguments, work
 config can name is planted in the repositories, each leaving a mark when run. Every checkout is
 hashed, file by file with its times, before and after.
 
-**Row G5, the read of tracked changes.** `git diff-index` under the git-environment rule runs
-the repo's clean filter on every tracked file whose recorded time is not earlier than the second
-its index was written. So tracked changes are read with the repo's filters switched off for that
-one call: row G5a lists the filter drivers, and G5 is given three settings for each. The tests at
-the end of this file hold both rows, in a checkout that was just written, and the case of a
-driver whose name holds `=`. The tests above them build every repository with no such entry.
+**Rows G5 and G5b, the read of tracked changes.** Row G5, `git diff-index --cached`, compares
+the commit with the index and opens no file. Row G5b, `git ls-files --modified --deleted`,
+compares the index with the files, and under the git-environment rule it runs the repo's clean
+filter on every tracked file whose recorded time is not earlier than the second its index was
+written. So G5b is run with the repo's filters switched off for that one call: row G5a lists the
+filter drivers, and G5b is given three settings for each. The tests at the end of this file hold
+the three rows, in a checkout that was just written, and the case of a driver whose name holds
+`=`. The tests above them build every repository with no such entry.
 """
 
 from __future__ import annotations
@@ -832,11 +834,19 @@ def test_dwn1_02_with_every_blocked_network_module_absent_every_ask_works(
     )
 
 
-# --- rows G5 and G5a: the read of tracked changes with the repo's filters switched off --------------
+# --- rows G5a, G5 and G5b: the read of tracked changes with the repo's filters switched off ---------
 # DWN1.22, DWN1.23 and DWN1.56 in a checkout that was just written, where every tracked file's
 # time is not earlier than its index's and git reads each one.
 
-G5_TAIL = ["diff-index", "--name-only", "-z", "--no-renames", "--ignore-submodules=dirty"]
+G5_TAIL = [
+    "diff-index",
+    "--cached",
+    "--name-only",
+    "-z",
+    "--no-renames",
+    "--ignore-submodules=dirty",
+]
+G5B = ["ls-files", "--modified", "--deleted", "-z"]
 SPY_OFF = [
     "-c",
     "filter.spy.clean=",
@@ -874,8 +884,8 @@ def _small(world: r.World, name: str, attributes: str, *, sub: str | None = None
     return repo
 
 
-def _plain_diff_index(world: r.World, root: Path, commit: str, *settings: str) -> int:
-    """Run row G5 with the real git under the git-environment rule, with these settings and no other."""
+def _plain_ls_files(world: r.World, root: Path, *settings: str) -> int:
+    """Run row G5b with the real git under the git-environment rule, with these settings and no other."""
     env = {
         **world.env(),
         **r.SET,
@@ -883,7 +893,7 @@ def _plain_diff_index(world: r.World, root: Path, commit: str, *settings: str) -
         **r.user_config_env(),
     }
     done = subprocess.run(
-        [world.real, *r.OPENING, *settings, *G5_TAIL, commit, "--"],
+        [world.real, *r.OPENING, *settings, *G5B],
         cwd=root,
         env=env,
         capture_output=True,
@@ -893,11 +903,13 @@ def _plain_diff_index(world: r.World, root: Path, commit: str, *settings: str) -
 
 
 def _reads(world: r.World, root: Path) -> list[list[str]]:
-    """Every recorded call in one folder that names `diff-index`, as its arguments after the opening."""
+    """Every recorded call in one folder that names `diff-index` or `ls-files --modified`, as its
+    arguments after the opening."""
     return [
         c["args"][4:]
         for c in world.calls()
-        if os.path.realpath(c["cwd"]) == str(root) and "diff-index" in c["args"]
+        if os.path.realpath(c["cwd"]) == str(root)
+        and ("diff-index" in c["args"] or "--modified" in c["args"])
     ]
 
 
@@ -905,38 +917,34 @@ def _rows(world: r.World, root: Path) -> list[str | None]:
     return [r.which_row(c) for c in world.calls() if os.path.realpath(c["cwd"]) == str(root)]
 
 
-def test_the_clean_filter_does_run_in_a_checkout_that_was_just_written_when_g5_is_given_no_setting(
+def test_the_clean_filter_does_run_in_a_checkout_that_was_just_written_when_g5b_is_given_no_setting(
     world: r.World,
 ) -> None:
-    """The control for this section: the state bites. Row G5 with no filter settings runs the
+    """The control for this section: the state bites. Row G5b with no filter settings runs the
     planted clean filter here, in the checkout and inside a submodule; with the three settings
     it runs nothing; with `required` left true git gives no answer."""
     solo = _just_written(world)
     inner = solo.subs["vendor/clean"]
-    assert (
-        _plain_diff_index(world, solo.root, solo.id("base")) == 0 and "solo-clean" in world.marks()
-    )
+    assert _plain_ls_files(world, solo.root) == 0 and "solo-clean" in world.marks()
     assert (
         inner.head is not None
-        and _plain_diff_index(world, inner.root, inner.head) == 0
+        and _plain_ls_files(world, inner.root) == 0
         and "solo-vendor-clean-clean" in world.marks()
     )
     world.clear_marks()
     assert world.drivers(solo.root) == ["spy"] == world.drivers(inner.root)
     assert (
-        _plain_diff_index(world, solo.root, solo.id("base"), *SPY_OFF) == 0
-        and _plain_diff_index(world, inner.root, inner.head, *SPY_OFF) == 0
+        _plain_ls_files(world, solo.root, *SPY_OFF) == 0
+        and _plain_ls_files(world, inner.root, *SPY_OFF) == 0
     )
     assert world.marks() == []
-    assert _plain_diff_index(world, solo.root, solo.id("base"), *SPY_OFF[:4]) != 0, (
-        "with required left true git stops"
-    )
+    assert _plain_ls_files(world, solo.root, *SPY_OFF[:4]) != 0, "with required left true git stops"
     assert world.marks() == []
 
 
 def test_dwn1_23_no_planted_filter_runs_in_a_checkout_that_was_just_built(world: r.World) -> None:
-    """DWN1.23, in the state the tests above keep away from. With row G5 given no filter
-    settings this fails: the marks are the repo's clean filter, run by `diff-index`."""
+    """DWN1.23, in the state the tests above keep away from. With row G5b given no filter
+    settings this fails: the marks are the repo's clean filter, run by `ls-files`."""
     solo = _just_written(world)
     for what in (b.tree(), b.tree("HEAD")):
         b.ask(what, setup=solo.root / "poisson.toml")
@@ -979,10 +987,10 @@ def test_dwn1_22_every_byte_is_as_it_was_in_a_checkout_that_was_just_built(world
         assert os.listdir(world.temporary) == []  # type: ignore[attr-defined]
 
 
-def test_dwn1_23_the_read_of_tracked_changes_is_rows_g5a_and_g5_as_documented(
+def test_dwn1_23_the_read_of_tracked_changes_is_rows_g5a_g5_and_g5b_as_documented(
     world: r.World,
 ) -> None:
-    """Rows G5a and G5, argument for argument, for every ask that runs git: the planted
+    """Rows G5a, G5 and G5b, argument for argument, for every ask that runs git: the planted
     repository (one driver, in it and in each submodule), three repos with no driver at all, and
     a planted checkout that was just written."""
     asks = git_asks(world)
@@ -1018,16 +1026,20 @@ def test_dwn1_23_the_read_of_tracked_changes_is_rows_g5a_and_g5_as_documented(
                     r"^filter\..*\.(clean|process|required)$",
                 ], f"{label}: {rest}"
             if row == "G5":
-                assert rest[-7:-2] == G5_TAIL and FULL.match(rest[-2]) and rest[-1] == "--", (
+                assert rest[:-2] == G5_TAIL and FULL.match(rest[-2]) and rest[-1] == "--", (
                     f"{label}: {rest}"
                 )
-                assert rest[:-7] in ([], SPY_OFF), f"{label}: {rest}"
+            if row == "G5b":
+                assert rest[-4:] == G5B, f"{label}: {rest}"
+                assert rest[:-4] in ([], SPY_OFF), f"{label}: {rest}"
                 with_settings, without = (
-                    with_settings + (rest[:-7] == SPY_OFF),
-                    without + (rest[:-7] == []),
+                    with_settings + (rest[:-4] == SPY_OFF),
+                    without + (rest[:-4] == []),
                 )
             if isinstance(what, type(b.pull())):
-                assert row not in ("G5", "G5a"), f"{label}: a pull request reads no work tree"
+                assert row not in ("G5", "G5a", "G5b"), (
+                    f"{label}: a pull request reads no work tree"
+                )
     assert rows == {
         "G1",
         "G2",
@@ -1035,6 +1047,7 @@ def test_dwn1_23_the_read_of_tracked_changes_is_rows_g5a_and_g5_as_documented(
         "G4",
         "G5a",
         "G5",
+        "G5b",
         "G6",
         "G7",
         "G8",
@@ -1044,30 +1057,32 @@ def test_dwn1_23_the_read_of_tracked_changes_is_rows_g5a_and_g5_as_documented(
         "G12",
     }, sorted(str(x) for x in rows)
     assert with_settings >= 12 and without >= 6, (
-        "G5 was seen with a driver's settings and with none"
+        "G5b was seen with a driver's settings and with none"
     )
     assert world.marks() == []
 
 
-def test_dwn1_23_the_planted_repository_s_own_g5_is_given_exactly_the_three_settings_for_its_one_driver(
+def test_dwn1_23_the_planted_repository_s_own_g5b_is_given_exactly_the_three_settings_for_its_one_driver(
     world: r.World,
 ) -> None:
     solo = _just_written(world)
     b.ask(b.tree(), setup=solo.root / "poisson.toml")
-    assert _reads(world, solo.root) == [[*SPY_OFF, *G5_TAIL, solo.id("base"), "--"]]
+    assert _reads(world, solo.root) == [[*G5_TAIL, solo.id("base"), "--"], [*SPY_OFF, *G5B]]
     for path in ("vendor/clean", "vendor/dirty", "vendor/deep-dirty", "vendor/deep-dirty/deep"):
         inside = _reads(world, solo.root / path)
-        assert len(inside) == 1 and inside[0][:6] == SPY_OFF and inside[0][6:11] == G5_TAIL, (
-            f"{path}: {inside}"
-        )
-        assert _rows(world, solo.root / path).index("G5a") < _rows(world, solo.root / path).index(
-            "G5"
-        ), path
+        assert (
+            len(inside) == 2
+            and inside[0][:6] == G5_TAIL
+            and len(inside[0]) == 8
+            and inside[1] == [*SPY_OFF, *G5B]
+        ), f"{path}: {inside}"
+        rows = _rows(world, solo.root / path)
+        assert rows.index("G5a") < rows.index("G5") < rows.index("G5b"), path
     assert not [
         c
         for c in world.calls()
-        if r.which_row(c) not in ("G5",) and [a for a in c["args"] if a.startswith("filter.")]
-    ], "only G5 is given a filter setting"
+        if r.which_row(c) not in ("G5b",) and [a for a in c["args"] if a.startswith("filter.")]
+    ], "only G5b is given a filter setting"
 
 
 def test_dwn1_23_no_long_running_filter_process_is_started_in_a_checkout_that_was_just_built(
@@ -1086,15 +1101,14 @@ def test_dwn1_23_no_long_running_filter_process_is_started_in_a_checkout_that_wa
         repo.config(key, value)
     (repo.root / "agent/main.py").write_text("main = 2\n")
     repo.unsettle()
-    _plain_diff_index(world, repo.root, repo.id("base"))
+    _plain_ls_files(world, repo.root)
     assert world.marks() == ["both-process", "proc-process"], (
-        "the control: as first written, G5 starts both filter processes"
+        "the control: with no setting, G5b starts both filter processes"
     )
     world.clear_marks()
-    _plain_diff_index(
+    _plain_ls_files(
         world,
         repo.root,
-        repo.id("base"),
         "-c",
         "filter.proc.clean=",
         "-c",
@@ -1116,6 +1130,7 @@ def test_dwn1_23_no_long_running_filter_process_is_started_in_a_checkout_that_wa
         "input"
     ]["unmatched_paths"] == [], "the edited file is listed and no other"
     assert _reads(world, repo.root) == [
+        [*G5_TAIL, repo.id("base"), "--"],
         [
             "-c",
             "filter.both.clean=",
@@ -1129,10 +1144,8 @@ def test_dwn1_23_no_long_running_filter_process_is_started_in_a_checkout_that_wa
             "filter.proc.process=",
             "-c",
             "filter.proc.required=false",
-            *G5_TAIL,
-            repo.id("base"),
-            "--",
-        ]
+            *G5B,
+        ],
     ]
     assert r.changed_between(before, r.tree_state(repo.root)) == []
 
@@ -1142,7 +1155,7 @@ def test_dwn1_23_every_driver_is_switched_off_wherever_it_is_named_and_whatever_
 ) -> None:
     """Drivers named in the repo's own config, in a file it includes and in the user's own config
     (where Git LFS puts its driver); names with a dot, a capital and a letter outside ASCII; and
-    one that only says `required`. G5 names every one, sorted, each once."""
+    one that only says `required`. G5b names every one, sorted, each once."""
     repo = _small(
         world,
         "solo",
@@ -1170,14 +1183,12 @@ def test_dwn1_23_every_driver_is_switched_off_wherever_it_is_named_and_whatever_
     repo.unsettle()
     names = ["Cap", "a.b", "inc", "lfs", "only", "spy", "spü"]
     assert world.drivers(repo.root) == names
-    _plain_diff_index(world, repo.root, repo.id("base"))
+    _plain_ls_files(world, repo.root)
     assert world.marks() == ["Cap-clean", "a.b-clean", "inc-clean", "lfs-process", "spy-clean"], (
-        "the control: as first written, G5 runs every one a file asks for"
+        "the control: with no setting, G5b runs every one a file asks for"
     )
     world.clear_marks()
-    _plain_diff_index(
-        world, repo.root, repo.id("base"), *r.switched_off([n for n in names if n != "inc"])
-    )
+    _plain_ls_files(world, repo.root, *r.switched_off([n for n in names if n != "inc"]))
     assert world.marks() == ["inc-clean"], "the control: one driver missed is one filter run"
     world.clear_marks()
     world.clear_calls()
@@ -1193,7 +1204,7 @@ def test_dwn1_23_every_driver_is_switched_off_wherever_it_is_named_and_whatever_
             "-c",
             f"filter.{name}.required=false",
         ]
-    assert _reads(world, repo.root) == [[*want, *G5_TAIL, repo.id("base"), "--"]]
+    assert _reads(world, repo.root) == [[*G5_TAIL, repo.id("base"), "--"], [*want, *G5B]]
     assert [c.node for c in answer.walk.changed] == ["agent:solo"] and b.doc(answer)["walk"][
         "input"
     ]["unmatched_paths"] == []
@@ -1250,14 +1261,14 @@ EQUALS_OFF = [
 
 
 @pytest.mark.parametrize("key", ["clean", "process"])
-def test_a_driver_whose_name_holds_an_equals_sign_does_run_though_g5_is_given_its_three_settings(
+def test_a_driver_whose_name_holds_an_equals_sign_does_run_though_g5b_is_given_its_three_settings(
     key: str, world: r.World
 ) -> None:
     """The control: git cuts `-c <name>=<value>` at the first `=`, so the settings reach no driver."""
     repo = _equals(world, "solo", key)
     repo.unsettle()
     assert world.drivers(repo.root) == ["a=b"]
-    _plain_diff_index(world, repo.root, repo.id("base"), *EQUALS_OFF)
+    _plain_ls_files(world, repo.root, *EQUALS_OFF)
     assert world.marks() == ["solo-equals"]
 
 
@@ -1277,7 +1288,7 @@ def test_dwn1_23_where_a_driver_s_name_holds_an_equals_sign_g5_is_not_run_and_th
         assert caught.value.reason == "git_failed"
     assert world.marks() == [], f"the driver's filter ran: {world.marks()}"
     assert "G5a" in _rows(world, repo.root) and _reads(world, repo.root) == [], (
-        "G5a ran there, and no `diff-index` in any form"
+        "G5a ran there, and neither `diff-index` nor `ls-files --modified` in any form"
     )
     assert not [c for c in world.calls() if [a for a in c["args"] if a.startswith("filter.")]], (
         "no setting is tried for such a driver"
@@ -1326,7 +1337,8 @@ def test_dwn1_56_23_a_submodule_with_such_a_driver_has_its_path_counted_as_chang
     world: r.World,
 ) -> None:
     """Nothing inside the submodule changed. Its path is still counted, the call does not fail,
-    and no `diff-index` is run inside it; the checkout itself is read as usual."""
+    and neither `diff-index` nor `ls-files --modified` is run inside it; the checkout itself is
+    read as usual."""
     world.build(
         "eqlib",
         [
@@ -1343,7 +1355,7 @@ def test_dwn1_56_23_a_submodule_with_such_a_driver_has_its_path_counted_as_chang
     home.config("filter.spy.clean", world.marker("home-clean", True))
     home.unsettle()
     assert inner.head is not None
-    _plain_diff_index(world, inner.root, inner.head, *EQUALS_OFF)
+    _plain_ls_files(world, inner.root, *EQUALS_OFF)
     assert world.marks() == ["inner-equals"], (
         "the control: inside the submodule the driver runs though it is given the settings"
     )
@@ -1356,9 +1368,9 @@ def test_dwn1_56_23_a_submodule_with_such_a_driver_has_its_path_counted_as_chang
     ]["unmatched_paths"] == []
     assert world.marks() == [], f"a filter ran: {world.marks()}"
     assert "G5a" in _rows(world, inner.root) and _reads(world, inner.root) == [], (
-        "G5a ran inside the submodule, and no `diff-index`"
+        "G5a ran inside the submodule, and neither `diff-index` nor `ls-files --modified`"
     )
-    assert _reads(world, home.root) == [[*SPY_OFF, *G5_TAIL, home.id("base"), "--"]]
+    assert _reads(world, home.root) == [[*G5_TAIL, home.id("base"), "--"], [*SPY_OFF, *G5B]]
     assert (
         r.filters_broken(world, world.calls()) == []
         and r.changed_between(before, r.tree_state(home.root)) == []

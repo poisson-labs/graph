@@ -13,11 +13,11 @@ clean filter, any tracked file whose recorded time is not earlier than the secon
 written. A just-built repository is in that state, so the builder dates every file it commits or
 stages in the past. A world built with `racy=True` skips that.
 
-**Rows G5 and G5a.** `Repo.unsettle` makes every index entry racily clean for certain, whatever
-second the builder ran in. `World.drivers` asks the real git which filter drivers a folder's
-config names. `which_row` names the row a call is; `which_command` answers "G5" for both of G5's
-calls, for the tests that name twelve commands. `filters_broken` holds a run's calls to the
-filter rule.
+**Rows G5a, G5 and G5b.** `Repo.unsettle` makes every index entry racily clean for certain,
+whatever second the builder ran in. `World.drivers` asks the real git which filter drivers a
+folder's config names. `which_row` names the row a call is; `which_command` answers "G5" for all
+three calls of the read of tracked changes, for the tests that name twelve commands.
+`filters_broken` holds a run's calls to the filter rule.
 """
 
 from __future__ import annotations
@@ -777,7 +777,7 @@ class World:
 FULL = r"(?:[0-9a-f]{40}|[0-9a-f]{64})"
 ANY = r"[^\x00]+"
 #: The table of commands: each command as one pattern per argument, after the opening.
-#: G5's row here is what follows its filter settings; `which_row` holds the settings.
+#: G5b's row here is what follows its filter settings; `which_row` holds the settings.
 TABLE: dict[str, list[str]] = {
     "G1": ["version"],
     "G2": ["rev-parse", "--show-toplevel"],
@@ -786,6 +786,7 @@ TABLE: dict[str, list[str]] = {
     "G5a": ["config", "--name-only", "-z", "--get-regexp", re.escape(FILTER_PATTERN)],
     "G5": [
         "diff-index",
+        "--cached",
         "--name-only",
         "-z",
         "--no-renames",
@@ -793,6 +794,7 @@ TABLE: dict[str, list[str]] = {
         FULL,
         "--",
     ],
+    "G5b": ["ls-files", "--modified", "--deleted", "-z"],
     "G6": ["ls-files", "--cached", "-z"],
     "G7": ["ls-files", "--others", "--exclude-standard", "-z"],
     "G8": ["ls-files", "--stage", "-z"],
@@ -829,7 +831,7 @@ def driver_names(printed: Iterable[str]) -> list[str]:
 
 
 def switched_off(names: Iterable[str]) -> list[str]:
-    """The settings G5 is given for these drivers: for each name once, the names sorted, its
+    """The settings G5b is given for these drivers: for each name once, the names sorted, its
     `clean` emptied, its `process` emptied and its `required` made false, in that order."""
     out: list[str] = []
     for name in sorted(set(names)):
@@ -864,10 +866,10 @@ def settings_given(rest: list[str]) -> tuple[list[str], list[str]] | None:
 
 
 def which_row(call: Mapping[str, Any]) -> str | None:
-    """The row of the table a recorded call is, "G5a" among them, or `None` for a call the
-    table does not hold. G5 is `diff-index` as its row writes it, after filter settings that are
-    whole and in order (for no driver at all, none). No other row carries a setting. Whether the
-    settings name the folder's own drivers is `filters_broken`'s to say."""
+    """The row of the table a recorded call is, "G5a" and "G5b" among them, or `None` for a
+    call the table does not hold. G5b is `ls-files` as its row writes it, after filter settings
+    that are whole and in order (for no driver at all, none). No other row carries a setting, G5
+    among them. Whether the settings name the folder's own drivers is `filters_broken`'s to say."""
     args = call["args"]
     if args[:4] != OPENING:
         return None
@@ -876,47 +878,62 @@ def which_row(call: Mapping[str, Any]) -> str | None:
     if given is None:
         return None
     names, tail = given
-    if matches(tail, TABLE["G5"]):
-        return "G5"
+    if matches(tail, TABLE["G5b"]):
+        return "G5b"
     if names:
         return None
     for name, row in TABLE.items():
-        if name != "G5" and matches(rest, row):
+        if name != "G5b" and matches(rest, row):
             return name
     return None
 
 
 def which_command(call: Mapping[str, Any]) -> str | None:
     """The command of the table's twelve a recorded call is, or `None` for a call the table does
-    not hold. The read of tracked changes is two calls, G5a and then G5, and this answers "G5"
-    for both, so a test that counts commands names twelve. `which_row` tells the two apart."""
+    not hold. The read of tracked changes is three calls, G5a, then G5, then G5b, and this
+    answers "G5" for each, so a test that counts commands names twelve. `which_row` tells the
+    three apart."""
     row = which_row(call)
-    return "G5" if row == "G5a" else row
+    return "G5" if row in ("G5a", "G5b") else row
 
 
 def filters_broken(world: World, calls: Iterable[Mapping[str, Any]]) -> list[str]:
     """Everything about one ask's recorded calls that breaks the filter rule: a `diff-index`
-    that is not row G5; a G5 with no G5a run before it in the same folder; a G5 whose settings
-    are not exactly the folder's own drivers; a G5 run at all where a driver's name holds `=`;
-    and a filter setting given to any other command."""
+    that is not row G5, which carries no setting; a G5 with no G5a run before it in the same
+    folder; an `ls-files --modified` that is not row G5b; a G5b with no G5 run before it in the
+    same folder; a G5b whose settings are not exactly the folder's own drivers; a G5 or a G5b
+    run at all where a driver's name holds `=`; and a filter setting given to any other
+    command."""
     out: list[str] = []
-    listed: set[str] = set()
+    listed: set[str] = set()  # G5a has run here, and G5 not yet
+    read: set[str] = set()  # G5 has run here, and G5b not yet
     for call in calls:
         cwd, rest, row = os.path.realpath(call["cwd"]), call["args"][4:], which_row(call)
         if row == "G5a":
             listed.add(cwd)
         elif "diff-index" in rest:
             want = world.drivers(cwd)
-            given = settings_given(rest)
-            if row != "G5" or given is None:
+            if row != "G5":
                 out.append(f"a read of tracked changes that is not row G5: {rest}")
             elif cwd not in listed:
                 out.append(f"G5 with no G5a before it in {cwd}")
             elif any("=" in name for name in want):
                 out.append(f"G5 was run where a driver's name holds an equals sign: {want}")
-            elif given[0] != want:
-                out.append(f"G5 switched off {given[0]} where the folder's drivers are {want}")
+            else:
+                read.add(cwd)
             listed.discard(cwd)
+        elif "--modified" in rest:
+            want = world.drivers(cwd)
+            given = settings_given(rest)
+            if row != "G5b" or given is None:
+                out.append(f"a read of tracked changes that is not row G5b: {rest}")
+            elif cwd not in read:
+                out.append(f"G5b with no G5 before it in {cwd}")
+            elif any("=" in name for name in want):
+                out.append(f"G5b was run where a driver's name holds an equals sign: {want}")
+            elif given[0] != want:
+                out.append(f"G5b switched off {given[0]} where the folder's drivers are {want}")
+            read.discard(cwd)
         elif [a for a in rest if a.startswith("filter.")]:
             out.append(f"a filter setting on another command: {rest}")
     return out
