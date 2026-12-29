@@ -217,9 +217,7 @@ def places(tmp_path_factory: pytest.TempPathFactory) -> Iterator[rows.Places]:
 
 
 HERE = [
-    name
-    for name, row in rows.ROWS.items()
-    if row.verb == "downstream" and row.sabotage is None and row.cwd != "partial"
+    name for name, row in rows.ROWS.items() if row.verb == "downstream" and row.sabotage is None
 ]
 
 
