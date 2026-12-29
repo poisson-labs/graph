@@ -160,6 +160,8 @@ def test_the_fake_answers_late_and_never_as_it_is_told(tmp_path: Path) -> None:
         assert time.monotonic() - started >= 1.0
         with pytest.raises(TimeoutError):
             _get(fake, path, AUTH, AGENT, timeout=1)
+        # The fake numbers a request when it records it, so the next one waits until this one is in.
+        assert len(fake.recorded(2)) == 2
         assert _get(fake, path, AUTH, AGENT)[0] == 200
     with o3.Fake(case.repos, never=lambda n, s: True) as fake:
         connection = http.client.HTTPConnection("127.0.0.1", fake.port, timeout=30)
@@ -186,7 +188,9 @@ def test_sockets_sees_the_client_side_only_with_its_timeouts_and_times_out_where
             with pytest.raises(TimeoutError):
                 _get(fake, path, AUTH, AGENT)
         assert _get(fake, path, AUTH, AGENT)[0] == 200
-        assert len(fake.sent) == 4, "the connection that timed out at its connect sent nothing"
+        assert len(fake.recorded(4)) == 4, (
+            "the connection that timed out at its connect sent nothing"
+        )
 
 
 def test_moved_moves_every_time_and_nothing_else(tmp_path: Path) -> None:
