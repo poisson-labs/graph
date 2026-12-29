@@ -193,13 +193,19 @@ def one_form(path: str) -> str | None:
     return "/".join(part for part in path.split("/") if part not in ("", ".")) or None
 
 
+def _is_relative(path: str) -> bool:
+    """Whether a path is relative with no `..` part, both as written and in its one form:
+    `./C:/agent` is kept as `C:/agent`, which begins with a drive letter."""
+    return relative_path(path) and relative_path(one_form(path) or path)
+
+
 def _paths(holder: Mapping[str, Any], key: str, refuse: _Refuse, shown_key: str) -> tuple[str, ...]:
     value = holder.get(key, [])
     if not isinstance(value, (list, tuple)) or not all(isinstance(v, str) for v in value):
         raise refuse(shown_key, f"{key} is not a list of paths")
     kept = set()
     for index, path in enumerate(value):
-        if not relative_path(path):
+        if not _is_relative(path):
             raise refuse(
                 shown_key,
                 f"the {_place(index)} entry of {key} is not a relative path with no .. part",
@@ -231,7 +237,7 @@ def _citations(value: object, end: str, refuse: _Refuse, key: str, what: str) ->
         path, line = rest.rsplit(":", 1)
         if not (line.isascii() and line.isdigit()) or int(line) < 1:
             raise fault
-        if not is_plain(repo) or not relative_path(path) or "://" in text:
+        if not is_plain(repo) or not _is_relative(path) or "://" in text:
             raise fault
         formed = one_form(path)
         if formed is None:
