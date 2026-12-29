@@ -296,13 +296,12 @@ def verdict(document: Mapping[str, Any]) -> tuple[str, str]:
         return "no match", NO_MATCH
     counts = document["counts"]
     of = counts["scenarios"]
-    nodes = "node" if counts["changed"] == 1 else "nodes"
+    changed = counted(counts["changed"], "changed node", "changed nodes")
     if not document["walk"]["connected"] and of["total"]:
-        return "answered", f"{counts['changed']:,} changed {nodes}; no scenario was looked at"
-    return "answered", (
-        f"{counts['changed']:,} changed {nodes}; {of['reached']:,} of {of['total']:,} scenarios"
-        f" reached, {of['unknown']:,} unknown"
-    )
+        return "answered", f"{changed}; no scenario was looked at"
+    reached = unit(f"{of['reached']:,} of {of['total']:,} scenarios")
+    unknown = unit(f"{of['unknown']:,} unknown")
+    return "answered", f"{changed}; {reached} reached, {unknown}"
 
 
 def expected(document: Mapping[str, Any], width: int | None = 80) -> str:

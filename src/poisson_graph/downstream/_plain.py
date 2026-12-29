@@ -22,6 +22,7 @@ JSON.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping, Sequence
 
 from poisson_graph import _cli_document as _lines
@@ -37,6 +38,9 @@ _INDENT = " " * (2 + _LABEL + 2)
 _SHOWN = 8
 #: Narrower terminals are written as this one.
 _NARROWEST = 40
+#: The units of the first line's sentence: a count with the word it counts (`1 changed node;`,
+#: `0 of 2 scenarios`, `2 unknown`), or one word.
+_FIRST_UNITS = re.compile(r"[\d,]+ (?:changed nodes?;|of [\d,]+ scenarios|unknown)|\S+")
 #: The time an answer carries when no time was asked for. It is not printed.
 _NO_DATE = "1970-01-01T00:00:00Z"
 
@@ -119,7 +123,7 @@ def plain(answer: Answer, width: int) -> str:
     """The answer as plain lines for a terminal `width` characters wide, ending in a newline."""
     width = max(width, _NARROWEST)
     word, sentence = _opening(answer)
-    lines = _laid(_words(sentence), width, f"{word}  ", "  ")
+    lines = _laid(_FIRST_UNITS.findall(sentence), width, f"{word}  ", "  ")
     lines.append("")
     for label, values in _statements(answer):
         lead = f"  {label:<{_LABEL}}  "
