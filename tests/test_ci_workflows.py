@@ -843,13 +843,15 @@ def test_each_pip_step_tries_again_until_pip_gets_the_version_without_pip_s_cach
 def test_each_pip_step_fails_with_a_clear_line_when_its_budget_runs_out(
     job: str, tmp_path: Path
 ) -> None:
+    # Each try starts a Python. With a budget of three seconds a second try follows on a machine
+    # that is slow to start a program.
     index_name = PIP_STEPS[job][1]
-    done, calls = run_pip_step(job, tmp_path, found_on=0, wait_minutes="0.004")
+    done, calls = run_pip_step(job, tmp_path, found_on=0, wait_minutes="0.05")
     assert done.returncode == 1, done.stdout + done.stderr
     assert len(calls) >= 2
     line = f"::error::pip did not get poisson-graph 1.2.3 from {index_name}: tried {len(calls)} times over"
     assert line in done.stdout + done.stderr
-    assert "every 0.05 s, within a budget of 0.004 minutes" in done.stdout + done.stderr
+    assert "every 0.05 s, within a budget of 0.05 minutes" in done.stdout + done.stderr
     assert not (tmp_path / "summary").exists()
 
 

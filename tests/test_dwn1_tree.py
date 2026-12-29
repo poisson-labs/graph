@@ -12,6 +12,7 @@ other state is tested at the end of `test_dwn1_git_calls.py`, with rows G5 and G
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,7 @@ from typing import Any
 import pytest
 
 from tests.support.dwn1_kit import build as b
+from tests.support.dwn1_kit import index
 from tests.support.dwn1_kit import reference as ref
 from tests.support.dwn1_kit import repos as r
 from tests.support.dwn1_kit.build import D
@@ -893,10 +895,15 @@ def test_dwn1_55_no_ask_opens_a_file_of_a_checkout_but_the_setup_file(
     assert opened == [] and after == before
 
 
-def test_dwn1_55_with_every_file_of_a_checkout_unreadable_every_answer_is_the_same(
+def test_dwn1_55_with_every_file_of_a_checkout_unreadable_a_tracked_file_is_listed_only_where_its_time_moved(
     world: r.World,
 ) -> None:
-    """Making a file unreadable moves its change time and its mode, which git's default settings
+    """Git compares the bytes of a tracked file only where the file's time is not the one its
+    index recorded, and lists one it cannot read. So with every file unreadable the files ask
+    and the node ask answer as they did, and the working-tree ask finds the paths it found
+    before together with the tracked files whose time moved, and no other path.
+
+    Making a file unreadable moves its change time and its mode, which git's default settings
     read as a change (such a file may be listed). So the tracked files are made unreadable in
     a checkout told to trust neither; the untracked and ignored ones need no such setting."""
     if os.geteuid() == 0:
@@ -923,6 +930,11 @@ def test_dwn1_55_with_every_file_of_a_checkout_unreadable_every_answer_is_the_sa
         "node": b.node("svc"),
     }
     before = {k: D().to_json(b.ask(v, setup=setup)) for k, v in asks.items()}
+    moved = index.times_moved(world, solo.root)
+    for top in repos[1:]:
+        inside = index.times_moved(world, top) | index.times_moved(world, top / "deep")
+        moved |= {str(top.relative_to(solo.root))} if inside else set()
+    assert "docs/same.md" in moved, "a file saved again with the same bytes"
     locked = []
     for path in solo._work_files():
         if (
@@ -939,7 +951,14 @@ def test_dwn1_55_with_every_file_of_a_checkout_unreadable_every_answer_is_the_sa
     finally:
         for path in locked:
             os.chmod(path, 0o644)
-    assert len(locked) > 15 and after == before
+    assert len(locked) > 15
+    assert after["files"] == before["files"] and after["node"] == before["node"]
+    was, now = json.loads(before["tree"]), json.loads(after["tree"])
+    assert unmatched(now, "solo") == unmatched(was, "solo") | {p for p in moved if not covered(p)}
+    assert {c["node"] for c in now["walk"]["changed"]} == {
+        c["node"] for c in was["walk"]["changed"]
+    } | {covered(p) for p in moved if covered(p)}
+    assert now["asked"] == was["asked"]
 
 
 def test_dwn1_55_a_path_with_a_part_that_is_not_utf_8_is_in_the_walk_with_each_bad_byte_as_the_replacement_character(
