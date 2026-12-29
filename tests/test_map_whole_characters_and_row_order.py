@@ -144,8 +144,8 @@ def _walk_of_a_file(path: str) -> Any:
 
 
 def test_the_walk_of_a_file_whose_name_is_not_utf_8_is_written_and_read_back() -> None:
-    # Python holds such a name's bytes as lone surrogates, and `poisson-graph downstream --file`
-    # has always written the walk of a file in a folder with such a name
+    # Python holds such a name's bytes as lone surrogates, and up to 0.2.5 `poisson-graph downstream
+    # --file` wrote them in the walk of a file in a folder with such a name: those walks still load
     w = _walk_of_a_file("caf\udce9/notes.md")
     assert w.input.unmatched_paths == ("app:caf\udce9/notes.md",)
     read = sysmap.from_json(sysmap.to_json(w))

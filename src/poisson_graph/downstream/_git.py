@@ -21,6 +21,7 @@ import re
 import subprocess
 
 from ._objects import RepoError
+from ._text import whole_characters
 
 MIN_GIT = (2, 24)
 #: `GIT_NO_LAZY_FETCH` is honoured from this version; before it a partial clone can fetch.
@@ -58,8 +59,7 @@ class NoAnswer(Exception):
 def shown(raw: bytes) -> str:
     """A path git printed, as text for the walk. Each byte that is not part of valid UTF-8 is
     written as U+FFFD, and the path is never dropped."""
-    text = raw.decode("utf-8", "surrogateescape")
-    return "".join("�" if "\udc80" <= ch <= "\udcff" else ch for ch in text)
+    return whole_characters(raw.decode("utf-8", "surrogateescape"))
 
 
 def _environment(root: str) -> dict[str, str]:
