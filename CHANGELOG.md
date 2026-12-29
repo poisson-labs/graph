@@ -7,7 +7,7 @@ All notable changes to Poisson Graph are written here. The format follows
 ## 0.2.6 — 2026-12-29
 
 **Three things here can reach a script or a setup file that worked with 0.2.5:** a `note:` line on
-standard error beside an answer, longer text in seven refusals, and a setup file that names a drive
+standard error beside an answer, new words in seven refusals, and a setup file that names a drive
 letter behind a dot, such as `./C:/agent`, which is now refused. Each is described below.
 
 ### Changed
