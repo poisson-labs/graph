@@ -1,10 +1,10 @@
 """The trace source, `poisson_graph.otel:TraceSource`, the passive path.
 
-It reads only what Trace keeps. Until Trace keeps the six facts of an `Observation` for
-the spans it imports, the source loads and describes itself, and every `poll` raises, which the
-core turns into an instrument error with one plain line: never an empty intake (CS2.35). The
-rules it will apply are `detect`'s, built and tested now. Until Trace settles the form it keeps
-observations in, the source is given a list of `Observation`s.
+Trace keeps a span's service, version and environment from 0.7.0, and this source does not read
+them yet. It loads and describes itself, and every `poll` raises, which the core turns into an
+instrument error with one plain line: never an empty intake (CS2.35). The rules it will apply are
+`detect`'s, built and tested. The source is given a list of `Observation`s, checks them, and
+reads no store.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ INFO = SourceInfo(
 
 
 class NotYetRead(Exception):
-    """Every poll, until Trace keeps the facts this source reads."""
+    """Every poll, until this source reads what Trace stores."""
 
 
 class TraceSource:
@@ -60,8 +60,8 @@ class TraceSource:
 
     def poll(self, *, since: datetime, until: datetime) -> list[Change]:
         raise NotYetRead(
-            "Trace does not yet keep service versions and models for the spans it imports, so"
-            " the trace source cannot read them"
+            "the trace source does not read Poisson Trace's store yet, so it cannot be polled;"
+            " poisson_graph.otel.detect gives the changes in a list of observations"
         )
 
     def pin(self, *, change: Change, side: str) -> Pin | None:

@@ -26,6 +26,9 @@ All notable changes to Poisson Graph are written here. The format follows
   path more than before can be listed: a file that git's index holds and the commit does not, and
   that is gone from disk, such as a new file added with `git add` and then deleted. It errs toward
   reaching more.
+- The trace source's error and the README no longer say that Poisson Trace keeps no service
+  versions: it has kept them since 0.7.0. `poisson_graph.otel:TraceSource` does not read them yet,
+  so every poll of it is still an instrument error. `poisson_graph.otel.detect` is unchanged.
 
 ## 0.2.5 — 2026-12-23
 

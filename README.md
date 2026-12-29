@@ -878,10 +878,9 @@ more than 90 days back is an instrument error, and nothing is asked of GitHub.
 The trace source takes `observations`, `settle` (how many observations in a row make a new
 version a change), `environment_when_missing`, `only` (`"all"`, or the names to report, after
 `names`: a name as the traces write it, or the hash a change carries for it) and `names` (a span's
-service name to the setup's). It reads its observations from Poisson Trace,
-which does not yet keep service versions and models for the spans it imports, so today every
-poll of it is an instrument error. Its rules are `poisson_graph.otel.detect`, which can be
-called today on a list of `Observation`s.
+service name to the setup's). It does not read Poisson Trace's store yet, so every poll of it is
+an instrument error, though Trace keeps each span's service, version and environment from 0.7.0.
+Its rules are `poisson_graph.otel.detect`, which can be called today on a list of `Observation`s.
 
 ### The clone's log, and how far back a poll reaches
 
