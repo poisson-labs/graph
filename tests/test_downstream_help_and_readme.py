@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # --- the help ---------------------------------------------------------------------------------------
 
-#: The three places that differ from the help of 0.2.5: the new words, and the old ones.
+#: The four places that differ from the help of 0.2.5: the new words, and the old ones.
 PLACES = [
     (
         "and git. At a terminal it prints the answer as a few plain lines. Sent to a pipe or a file,\n"
@@ -33,11 +33,15 @@ PLACES = [
         "  keys each table takes.\n",
         "",
     ),
+    (
+        "  --here NAME             the name of the repo the setup file is in (no default)\n",
+        "  --here NAME             the name of the repo the current folder is in (no default)\n",
+    ),
 ]
 HELP_OF_0_2_5 = "7d2efd125018f18a3802de912fc668766d487a26858f8bf6bd1370d4eaf2ecce"
 
 
-def test_the_help_differs_from_the_last_version_s_in_three_places(
+def test_the_help_differs_from_the_last_version_s_in_four_places(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     text = p.piped(capsys, "--help").out

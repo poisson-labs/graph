@@ -152,7 +152,7 @@ options:
                       (default: 1970-01-01T00:00:00Z)
   --repo NAME=PATH        where a repo's checkout is; may be given more than once
                       (no default)
-  --here NAME             the name of the repo the current folder is in (no default)
+  --here NAME             the name of the repo the setup file is in (no default)
   --layer FILE            the run layer to read
                       (default: .poisson/graph/layer.json beside the setup file, when it exists,
                       else .poisson/upstream/layer.json there, when it exists)
