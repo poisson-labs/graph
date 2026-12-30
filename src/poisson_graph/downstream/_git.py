@@ -5,15 +5,17 @@ and no other. Every call is a list of arguments with no shell, with nothing on i
 with the repo's root as its working folder, under the environment `_environment` builds, and
 begins with the two guards. What git prints on its error stream is read and dropped.
 
-The commands are chosen because they run no filter and no hook and write nothing. One does not
-meet that on its own: `ls-files --modified` (G5b) compares the bytes of a file whose time moved,
+The commands are chosen because they run no filter and no hook and change no content of any file.
+Git may freshen the time of its own shared index file under `.git` when it reads one
+(`core.splitIndex`), and no option of a call turns that off. One command runs a filter unless told
+not to: `ls-files --modified` (G5b) compares the bytes of a file whose time moved,
 or that git has just written, and can run the repo's clean filter on them first. So the folder's
 filter drivers are listed before it (G5a), and G5b is given three settings for each that switch it
 off for that one call. A driver whose name holds `=` cannot be switched off that way, and where one
 is named neither G5 nor G5b is run. `diff-index --cached` (G5) compares a commit with git's index
 and opens no file, so it needs no setting.
 
-Git's index is never brought up to date, because that writes under `.git`. So where every file's
+Git's index is never brought up to date, because that rewrites it. So where every file's
 time moved, as in a copied checkout, git reads every tracked file again on each ask.
 
 Nothing here opens a file of a checkout itself, writes anywhere, or opens a connection.

@@ -50,6 +50,12 @@ All notable changes to Poisson Graph are written here. The format follows
   downstream` refuses the file in the same words with exit 1, where it said the arguments were
   wrong and ended in exit 2.
 
+### Documentation
+
+- The README says what the two asks that use git can move under `.git`. It said that nothing there
+  is written. No content changes, but git may freshen the time of its own shared index file, which a
+  checkout with `core.splitIndex` has. What the command does is unchanged.
+
 ## 0.2.6 — 2026-12-29
 
 **Three things here can reach a script or a setup file that worked with 0.2.5:** a `note:` line on

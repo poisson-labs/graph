@@ -1058,7 +1058,9 @@ Things worth knowing before you use it:
   part last changed (`--core-changed-at`, `core_changed_at`): runs from before it no longer show
   that a scenario does not reach something.
 - **Git is only read.** The two asks that use it need git 2.24 or later, run a fixed list of
-  read-only commands, start no filter and no hook of the repo's, and write nothing under `.git`.
+  read-only commands, start no filter and no hook of the repo's, and change no content under
+  `.git`. Git itself may freshen the time of its own shared index file there, in a checkout that
+  has one (`core.splitIndex`).
   A tracked file whose bytes are the commit's is not listed, also when its time on disk moved (a
   copied checkout, a file saved again). Three cases still err toward reaching more: a file that
   one of the repo's own filters rewrites (Git LFS is one) is listed when its time moved, because

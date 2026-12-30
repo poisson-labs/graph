@@ -693,7 +693,8 @@ def downstream(
     root on this machine and may be empty; `home` names the home checkout.
 
     A node ask and a files ask start no program. The working-tree and pull-request asks run the
-    local `git` program, read-only. Nothing is written and no connection is opened.
+    local `git` program, read-only: git may freshen the time of its own shared index file, and no
+    content changes. Nothing is written and no connection is opened.
 
     Raises `ValueError` or `TypeError` for a wrong argument; `SetupError`, `RepoError` and
     `LayerError` with a `reason`; the system map's `InvalidMap` unchanged; the core's `NewerFormat`.
