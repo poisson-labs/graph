@@ -18,6 +18,8 @@ those changes and of what each one reaches:
 - **What is downstream of a change.** Given a node's name, some files, your uncommitted work or a
   pull request: which parts of the system and which of your scenarios the change reaches.
 
+Graph needs Python 3.11 or later, and the one that macOS ships is older.
+
 ```
 python3 -m venv .venv && source .venv/bin/activate
 pip install poisson-graph

@@ -148,6 +148,14 @@ def test_the_first_run_shows_a_script_reading_the_json_from_a_file() -> None:
     assert "Standard output is one line of JSON" not in text
 
 
+def test_the_readme_names_the_python_it_needs_right_above_the_install_lines() -> None:
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    before, _, _ = text.partition("```\npython3 -m venv .venv")
+    assert before.endswith(
+        "\n\nGraph needs Python 3.11 or later, and the one that macOS ships is older.\n\n"
+    )
+
+
 def test_the_first_run_leaves_nothing_that_its_last_question_would_list(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

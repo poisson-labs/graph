@@ -65,6 +65,8 @@ All notable changes to Poisson Graph are written here. The format follows
 - The README's first run writes `answer.json` beside the repository and not in it. The page's own
   file was an uncommitted change on no node of the map, so the next answer on the page opened with
   an `incomplete` line that the page did not speak of.
+- The README says above the install lines that Graph needs Python 3.11 or later, and that the one
+  macOS ships is older. With that Python, `pip` says only that it finds no version to install.
 
 ## 0.2.6 — 2026-12-29
 
