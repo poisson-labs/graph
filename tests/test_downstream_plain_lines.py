@@ -787,7 +787,11 @@ def long_list(place: str, size: int, many: Any) -> tuple[str, str, str]:
         line = shown(p.remade(many, asked=asked)).under("asked")[0]
         return line, "the uncommitted changes in ", "; environment local"
     if place == "repos not read":
-        asked = {"ask": "working_tree", "repos": tuple(p.repo(name, **unread) for name in repos)}
+        asked = {
+            "ask": "working_tree",
+            "home": repos[0],
+            "repos": tuple(p.repo(name, **unread) for name in repos),
+        }
         line = shown(p.remade(many, asked=asked)).under("incomplete")[0]
         return line, f"{size} repos not read (--repo NAME=PATH): ", end
     if place == "the map's repos":

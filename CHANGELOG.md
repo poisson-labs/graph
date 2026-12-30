@@ -53,6 +53,9 @@ All notable changes to Poisson Graph are written here. The format follows
   downstream` keep to the terminal's width. Such a character is written as an escape, such as
   `\xe9`, and the lines were wrapped before that, so a line could pass the edge. The escape is now
   written first. At a terminal that writes UTF-8 every line is as it was.
+- At a terminal, `poisson-graph downstream` says when the name given with `--here` is no repo of the
+  map. Every file of the checkout is then on no node, and the `incomplete` line said that and not
+  why. It now goes on: `; the map has no repo named box, it has: harbor`. The JSON is unchanged.
 
 ### Documentation
 

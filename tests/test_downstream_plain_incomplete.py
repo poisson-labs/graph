@@ -202,6 +202,10 @@ def two(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> p.TwoRepos:
     return made
 
 
+NO_AGENTS = [
+    "1 file on no node of the map: agents:agent/tools.py; the map has",
+    "no repo named agents, it has: pricing-service",
+]
 SAFE_LOOKING = [
     "1 scenario: order_status (0 of 40 runs)",
     "none of its recorded runs called what changed on the map or",
@@ -214,7 +218,7 @@ SAFE_LOOKING = [
     [
         (
             ["--path", "pricing-service:app/pricing.py", "--path", "agents:agent/tools.py"],
-            ["1 file on no node of the map: agents:agent/tools.py"],
+            NO_AGENTS,
         ),
         (
             ["--path", "pricing-service:app/pricing.py", "--file", "{stray}"],
@@ -223,7 +227,7 @@ SAFE_LOOKING = [
                 "--repo NAME=PATH); the map's repos: pricing-service",
             ],
         ),
-        (["--working-tree", "{both}"], ["1 file on no node of the map: agents:agent/tools.py"]),
+        (["--working-tree", "{both}"], NO_AGENTS),
     ],
     ids=["a file on no node", "a file in no known repo", "the working tree"],
 )

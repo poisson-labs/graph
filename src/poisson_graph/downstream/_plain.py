@@ -268,6 +268,7 @@ def _left_out(answer: Answer) -> list[list[str]]:
     asked = answer.asked
     items: list[list[str]] = []
     paths = answer.walk.input.unmatched_paths or ()
+    declared = [_shown(entry["repo"]) for entry in asked.repos if entry["declared"] is True]
     if paths:
         items.append(
             [
@@ -276,8 +277,9 @@ def _left_out(answer: Answer) -> list[list[str]]:
                 *_listed([_shown(path) for path in paths]),
             ]
         )
+        if any(path.startswith(f"{asked.home}:") for path in paths):
+            _say_no_such_repo(items[-1], asked, declared)
     if asked.unplaced:
-        declared = [_shown(entry["repo"]) for entry in asked.repos if entry["declared"] is True]
         item = [
             _counted(len(asked.unplaced), "file", "files"),
             *_words("in no repo this command was told of"),
@@ -299,7 +301,21 @@ def _left_out(answer: Answer) -> list[list[str]]:
                     *_listed(unread),
                 ]
             )
+            if not any(path.startswith(f"{asked.home}:") for path in paths):
+                _say_no_such_repo(items[-1], asked, declared)
     return items
+
+
+def _say_no_such_repo(item: list[str], asked: Asked, declared: Sequence[str]) -> None:
+    """Go on, after what was left out, to say that the name `--here` gave is no repo of the map,
+    and which the map has. Nothing is added where the name is one, or was not given."""
+    if asked.home is None or asked.home_from != "home" or _shown(asked.home) in declared:
+        return
+    item[-1] += ";"
+    item += [*_words("the map has no repo named"), _shown(asked.home)]
+    if declared:
+        item[-1] += ","
+        item += [*_words("it has:"), *_listed(declared)]
 
 
 def _asked(asked: Asked) -> list[str]:
