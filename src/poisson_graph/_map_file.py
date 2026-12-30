@@ -58,10 +58,10 @@ class SetupFile:
 def toml_of(data: bytes) -> dict[str, Any] | None:
     """The file's bytes decoded as UTF-8 and parsed as TOML; `None` when either step fails. A
     number of more digits than Python reads (4,300) is a plain `ValueError`, as both steps' own
-    errors are."""
+    errors are. Values nested deeper than Python follows are a `RecursionError`."""
     try:
         return tomllib.loads(data.decode("utf-8"))
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
 
 

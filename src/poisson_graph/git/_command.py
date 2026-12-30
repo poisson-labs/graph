@@ -220,12 +220,12 @@ def _when(text: str | None) -> datetime:
     if text is None:
         return datetime.now(UTC)
     try:
-        moment = datetime.fromisoformat(text)
+        moment = _lines.moment(text)
     except ValueError:
         raise _Stop(WRONG, "--at is not an ISO 8601 time") from None
-    if moment.utcoffset() is None:
+    if moment is None:
         raise _Stop(WRONG, "--at has no zone: give it a Z or an offset")
-    return moment.astimezone(UTC)
+    return moment
 
 
 def _scope(fraction_text: str | None, random_text: str | None) -> Scope:

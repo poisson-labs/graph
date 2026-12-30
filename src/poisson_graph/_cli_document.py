@@ -10,7 +10,8 @@ of a `poisson.<name>/1` document takes it for one.
 
 `flags` is the one walk that says whether `--json` and `--debug` were given. It gives the same
 answer as each subcommand's own parse for every command line that parse accepts, and it is what
-the command uses when it is interrupted, or fails, before the parse has run.
+the command uses when it is interrupted, or fails, before the parse has run. `moment` is the one
+rule for a time given as an option; each subcommand refuses with words of its own.
 
 Standard error holds four kinds of line and nothing else: `error: ...`, `  next: ...`,
 `note: ...` and `stopped  interrupted: ...`; with `--debug`, a traceback follows the line of an
@@ -23,8 +24,10 @@ names are private: no reader outside this package's own command and tests uses t
 from __future__ import annotations
 
 import json
+import re
 import sys
 from collections.abc import Sequence
+from datetime import UTC, datetime
 
 DEPLOY_SCHEMA = "poisson-graph.deploy/1"
 DOWNSTREAM_SCHEMA = "poisson-graph.downstream/1"
@@ -94,6 +97,9 @@ VALUED = {
     ),
 }
 
+#: The end of a time written with an offset: the offset's minutes, and its seconds where it has any.
+_OFFSET = re.compile(r"[+-][0-9]{2}:?([0-9]{2})(?::?([0-9]{2})(?:[.,][0-9]+)?)?\Z")
+
 
 # --- the words of the command line ----------------------------------------------------------------
 
@@ -128,6 +134,23 @@ def flags(verb: str, words: Sequence[object]) -> tuple[bool, bool]:
         elif word == "--debug":
             debug = True
     return as_json, debug
+
+
+def moment(text: str) -> datetime | None:
+    """A time given as an option, as a time in UTC; `None` for one that names no zone. Raises
+    `ValueError` for a text that is no time. Python takes an offset such as `+01:90` for `+02:30`,
+    so its minutes and seconds are looked at here. A time at either end of the calendar may have no
+    equal in UTC."""
+    read = datetime.fromisoformat(text)
+    if read.utcoffset() is None:
+        return None
+    offset = _OFFSET.search(text)
+    if offset is not None and any(part >= "60" for part in offset.groups() if part is not None):
+        raise ValueError("the offset's minutes or seconds pass 59")
+    try:
+        return read.astimezone(UTC)
+    except OverflowError:
+        raise ValueError("the time has no equal in UTC") from None
 
 
 def lead(args: Sequence[str]) -> tuple[list[str], bool]:

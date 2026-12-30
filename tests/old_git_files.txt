@@ -34,6 +34,7 @@ tests/test_cs2c_properties.py
 tests/test_cs2c_reference.py
 tests/test_cs2c_slow.py
 tests/test_declared_file_paths.py
+tests/test_deploy_times_that_are_not.py
 tests/test_downstream_file_names_not_utf8.py
 tests/test_downstream_git_read.py
 tests/test_downstream_help_and_readme.py
