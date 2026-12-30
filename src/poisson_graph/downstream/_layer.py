@@ -6,7 +6,8 @@ the writer writes nothing else and the reader takes nothing else.
 
 The writer checks every value before it touches the disk, merges entries equal in scenario, time
 and tools, keeps its folder out of git with an ignore file holding `*`, takes only a
-folder that is the layer's own, and writes through a temporary file and one rename.
+folder that is the layer's own, and writes through a temporary file and one rename. Two writers
+may work at once: each has a temporary file of its own.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import datetime
 from typing import Any
 
@@ -37,6 +38,7 @@ _KEYS = ("schema", "id", "system", "environment", "observes", "core_changed_at",
 _RUN_KEYS = ("scenario", "at", "tools", "count")
 IGNORE_NAME = ".gitignore"
 _IGNORE_TEXT = "*\n"
+_TEMPORARY = re.compile(r"\.poisson-[0-9a-f]{16}\.tmp")
 
 Entry = tuple[str, datetime, tuple[str, ...]]
 
@@ -248,6 +250,43 @@ def _is_ignore_file(path: str) -> bool:
         return False
 
 
+def _put(folder: str, text: str, place: Callable[[str], None]) -> None:
+    """Write a temporary file of this call's own in the folder, and have `place` put it where it
+    belongs. No other writer can open the file: its name is new, and it is opened only where no
+    file has that name. It is gone when this ends, however it ends."""
+    temporary = os.path.join(folder, f".poisson-{os.urandom(8).hex()}.tmp")
+    try:
+        with open(temporary, "x", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+        place(temporary)
+    except FileExistsError:
+        raise  # the file with that name is another writer's
+    except BaseException:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise
+
+
+def _put_ignore_file(folder: str) -> None:
+    """The ignore file, whole from the moment it is there, so that another writer who looks finds
+    it whole. One that another writer has put there meanwhile is left as it is."""
+    ignore = os.path.join(folder, IGNORE_NAME)
+
+    def place(temporary: str) -> None:
+        try:
+            os.link(temporary, ignore)
+        except FileExistsError:
+            pass
+        except OSError:  # a disk that makes no hard link
+            with open(ignore, "w", encoding="utf-8", newline="") as handle:
+                handle.write(_IGNORE_TEXT)
+        os.unlink(temporary)
+
+    _put(folder, _IGNORE_TEXT, place)
+
+
 def write_layer(
     path: str | os.PathLike[str],
     *,
@@ -262,7 +301,8 @@ def write_layer(
     not there, and must otherwise be the layer's own: empty, holding only a file of the layer's
     name, or already holding an ignore file whose whole content is `*` (`LayerError`,
     `folder_not_own`, otherwise, with nothing written). The ignore file is written before the
-    layer, and the layer through a temporary file and one rename in the same folder."""
+    layer, and the layer through a temporary file and one rename in the same folder. The temporary
+    file is this call's alone, so the id returned is that of the bytes this call put in place."""
     target = os.path.normpath(need_absolute(path, "path"))
     text = _text(*_checked(system, environment, core_changed_at, runs))
     read_id = sealed_id(text, LAYER_FORMAT)
@@ -270,33 +310,21 @@ def write_layer(
     folder, name = os.path.split(target)
     if not name or name == IGNORE_NAME:
         raise ValueError("path does not name a file for the run layer")
-    ignore = os.path.join(folder, IGNORE_NAME)
     try:
         held = set(os.listdir(folder))
     except FileNotFoundError:
-        os.makedirs(folder)
-        held = set()
+        os.makedirs(folder, exist_ok=True)
+        held = set(os.listdir(folder))
     except OSError:
         raise _not_own() from None
     if name in held and os.path.isdir(target):
         raise _not_own()
     if IGNORE_NAME in held:
-        if not _is_ignore_file(ignore):
+        if not _is_ignore_file(os.path.join(folder, IGNORE_NAME)):
             raise _not_own()
-    elif held - {name}:
+    elif any(entry != name and _TEMPORARY.fullmatch(entry) is None for entry in held):
         raise _not_own()
     else:
-        with open(ignore, "w", encoding="utf-8", newline="") as handle:
-            handle.write(_IGNORE_TEXT)
-    temporary = os.path.join(folder, f".{name}.{os.getpid()}.tmp")
-    try:
-        with open(temporary, "w", encoding="utf-8", newline="") as handle:
-            handle.write(text)
-        os.replace(temporary, target)
-    except BaseException:
-        try:
-            os.unlink(temporary)
-        except OSError:
-            pass
-        raise
+        _put_ignore_file(folder)
+    _put(folder, text, lambda temporary: os.replace(temporary, target))
     return read_id

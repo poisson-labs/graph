@@ -276,14 +276,14 @@ HELPS: list[tuple[str, list[str]]] = [
     ("downstream", ["downstream", "--file", "app.py", "-h"]),
     ("downstream", ["downstream", "--working-tree", "--since", "HEAD~1", "--help"]),
     ("downstream", ["downstream", "--no-such-flag", "--help"]),
-    ("downstream", ["downstream", "--", "--help"]),
+    ("downstream", ["downstream", "--help", "--"]),
     ("downstream", ["downstream", "--setup", "--help"]),
 ]
 
 
 def placed(words: list[str], flag: str, verb: str) -> list[list[str]]:
     """The words with the flag added at each place it is read as a flag: anywhere after the verb
-    for `downstream`, whose help is asked for by `--help` anywhere; anywhere after the verb but
+    for `downstream`, whose help is asked for by `--help` before a lone `--`; anywhere after the verb but
     between an option and its value for `deploy`; after the first word where there is no verb."""
     out = []
     valued = tables("deploy")[0] if verb == "deploy" else set()

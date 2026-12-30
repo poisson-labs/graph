@@ -175,6 +175,15 @@ def left_out(document: Mapping[str, Any]) -> list[str]:
         items.append(
             f"{counted(len(unread), 'repo', 'repos')} not read ({unit('--repo NAME=PATH')}): {listed([value(r) for r in unread])}"
         )
+    # the name `--here` gave, where it is no repo of the map: said once, of its own files first
+    repos = [entry["repo"] for entry in asked["repos"] if entry["declared"] is True]
+    if asked["home_from"] == "home" and asked["home"] not in repos:
+        tail = f"; the map has no repo named {value(asked['home'])}"
+        tail += f", it has: {listed([value(r) for r in repos])}" if repos else ""
+        if any(path.startswith(f"{asked['home']}:") for path in paths or ()):
+            items[0] += tail
+        elif unread:
+            items[-1] += tail
     return items
 
 

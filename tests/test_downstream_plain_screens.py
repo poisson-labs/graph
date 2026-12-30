@@ -81,7 +81,8 @@ answered  1 changed node; 1 of 2 scenarios reached, 0 unknown
 ONE_COVERED_ONE_NOT = """\
 answered  1 changed node; 1 of 2 scenarios reached, 0 unknown
 
-  incomplete   1 file on no node of the map: agents:agent/tools.py
+  incomplete   1 file on no node of the map: agents:agent/tools.py; the map has
+               no repo named agents, it has: pricing-service
                what that reaches is not known, so the lines below are not the
                whole answer
   asked        the uncommitted changes in agents, pricing-service; environment
@@ -100,7 +101,9 @@ answered  1 changed node; 1 of 2 scenarios
   reached, 0 unknown
 
   incomplete   1 file on no node of the map:
-               agents:agent/tools.py
+               agents:agent/tools.py; the map
+               has no repo named agents, it has:
+               pricing-service
                what that reaches is not known,
                so the lines below are not the
                whole answer
@@ -123,7 +126,8 @@ answered  1 changed node; 1 of 2 scenarios
 A_REPO_NOT_READ = """\
 answered  0 changed nodes; no scenario was looked at
 
-  incomplete   1 file on no node of the map: agents:agent/tools.py
+  incomplete   1 file on no node of the map: agents:agent/tools.py; the map has
+               no repo named agents, it has: pricing-service
                1 repo not read (--repo NAME=PATH): pricing-service
                what that reaches is not known, so the lines below are not the
                whole answer

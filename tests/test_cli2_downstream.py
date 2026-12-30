@@ -755,6 +755,11 @@ def test_the_answered_sentence_is_made_from_the_envelope_s_four_counts_for_every
         counts = document["answer"]["counts"]
         scenarios = counts["scenarios"]
         four = (counts["changed"], scenarios["reached"], scenarios["total"], scenarios["unknown"])
+        if not document["answer"]["walk"]["connected"] and four[2]:
+            noun = "node" if four[0] == 1 else "nodes"
+            assert document["sentence"] == f"{four[0]} changed {noun}; no scenario was looked at"
+            seen.add(four)
+            continue
         assert document["sentence"] == c.documents().downstream_sentence(*four)
         assert (
             document["sentence"]

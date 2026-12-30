@@ -4,7 +4,7 @@ A thin wrapper: it reads its arguments, makes each path absolute against its own
 calls `downstream`, and prints the answer. Standard output is empty on every exit but 0.
 
 Where the answer goes decides its form. When standard output is a terminal it is the plain lines
-of `_plain.plain`, for a person. Sent to a pipe or a file it is `to_json` of the answer as one
+of `_plain.plain_as`, for a person. Sent to a pipe or a file it is `to_json` of the answer as one
 line, the envelope and nothing else. With `--json` it is one `poisson-graph.downstream/1`
 document wherever it goes, with the envelope inside it as `answer`, and a refusal, an interrupt
 and a failure each print their own document. Only standard output is asked whether it is a
@@ -32,6 +32,7 @@ output could not be written, or something failed that no case names; 130 interru
 from __future__ import annotations
 
 import os
+import re
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -55,7 +56,7 @@ from ._objects import (
     RepoError,
     SetupError,
 )
-from ._plain import plain, verdict
+from ._plain import plain_as, verdict
 
 ANSWERED, REFUSED, WRONG, FAILED = _lines.DONE, _lines.REFUSED, _lines.WRONG, _lines.FAILED
 
@@ -105,6 +106,8 @@ _OPTIONS = tuple(sorted([*_VALUED, *_FLAGS, "--help"]))
 #: Words a person may type as an option in front of a node's name: the kinds of node, and two
 #: more. A node is asked about by its name alone.
 _NAME_WORDS = (frozenset(NODE_KINDS) - {"scenario"}) | {"node", "name"}
+#: The end of a time written with an offset: the offset's minutes, and its seconds where it has any.
+_OFFSET = re.compile(r"[+-][0-9]{2}:?([0-9]{2})(?::?([0-9]{2})(?:[.,][0-9]+)?)?\Z")
 #: How alike a word and an option must be, by `difflib`'s ratio, for the option to be offered.
 _NEAR = 0.8
 _NOT_AN_OPTION = "an option given is not one of downstream's"
@@ -247,14 +250,21 @@ def _not_an_option(word: str, valued: bool) -> str:
 
 
 def _moment(text: str, option: str) -> datetime:
-    """A time written with a `Z` or an offset, as a time in UTC."""
+    """A time written with a `Z` or an offset, as a time in UTC. Python takes an offset such as
+    `+01:90` for `+02:30`, so its minutes and seconds are looked at here. A time at either end of
+    the calendar may have no equal in UTC."""
+    wrong = _Wrong(f"{option} is not a time written with a Z or an offset")
     try:
         read = datetime.fromisoformat(text)
-    except ValueError:
-        raise _Wrong(f"{option} is not a time written with a Z or an offset") from None
-    if read.tzinfo is None or read.utcoffset() is None:
-        raise _Wrong(f"{option} is not a time written with a Z or an offset")
-    return read.astimezone(UTC)
+        if read.utcoffset() is None:
+            raise wrong
+        moment = read.astimezone(UTC)
+    except (ValueError, OverflowError):
+        raise wrong from None
+    offset = _OFFSET.search(text)
+    if offset is not None and any(part >= "60" for part in offset.groups() if part is not None):
+        raise wrong
+    return moment
 
 
 def _absolute(path: str, option: str) -> str:
@@ -428,7 +438,7 @@ def _written(answer: Answer, as_json: bool, at_terminal: bool) -> str:
             "downstream", word, sentence, members=_lines.member("answer", to_json(answer))
         )
     if at_terminal:
-        return _writable(plain(answer, _width()))
+        return plain_as(answer, _width(), _writable)
     return to_json(answer) + "\n"
 
 
@@ -469,8 +479,8 @@ def run(argv: Sequence[str]) -> int:
     `--json`) and returns the exit code: 0 answered, a node ask whose name matches no node included;
     1 the setup file, the declaration, a map file, git or the run layer was refused; 2 the
     arguments are wrong; 3 standard output could not be written, or something failed that no
-    case names; 130 interrupted. A `-h` or `--help` anywhere among the words prints the help on
-    standard output and returns 0."""
+    case names; 130 interrupted. A `-h` or `--help` anywhere before a lone `--` prints the help on
+    standard output and returns 0; after one, it is a name."""
     if not _lines.all_text(argv):
         return _lines.not_text()
     as_json, debug = _lines.flags("downstream", argv)
@@ -485,8 +495,21 @@ def run(argv: Sequence[str]) -> int:
         _lines.end()
 
 
+def _asks_for_help(argv: Sequence[str]) -> bool:
+    """Whether `-h` or `--help` is among the words, an option's value included, before a lone `--`:
+    after one, every word is a name. A `--` that is an option's value is not one."""
+    valued = False
+    for word in argv:
+        if word in ("-h", "--help"):
+            return True
+        if word == "--" and not valued:
+            return False
+        valued = not valued and isinstance(word, str) and word in _VALUED
+    return False
+
+
 def _answer(argv: Sequence[str], as_json: bool) -> int:
-    if any(word in ("-h", "--help") for word in argv):
+    if _asks_for_help(argv):
         if not _lines.put(HELP):
             _lines.error(_lines.OUTPUT_LOST)
             return FAILED

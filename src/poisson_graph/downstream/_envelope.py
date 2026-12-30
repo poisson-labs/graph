@@ -14,10 +14,12 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 import poisson_graph.map as sysmap
 from poisson_graph import KINDS, NewerFormat
+from poisson_graph._map_objects import COUNT_NAMES
 from poisson_graph.map import InvalidMap, SystemMap, Walk
 
 from ._layer import is_layer_text, layer_text, parse_layer
@@ -63,6 +65,10 @@ _SCENARIO_KEYS = (
     "with_runs",
 )
 _COUNT_FILES_KEYS = ("given", "placed", "repo_unknown")
+_RECEIPT_KEYS = (
+    *("walk", "map", "change_set", "door", "keys", "connected", "statuses", "not_on_map"),
+    *("outcomes", "nodes", "edges", "scenarios", "counts"),
+)
 _COUNT_REPOS_KEYS = ("declared", "known", "looked_at", "holds_node")
 
 
@@ -190,6 +196,23 @@ def _counts_doc(counts: Tally) -> dict[str, Any]:
     }
 
 
+def _embedded(answer: Answer) -> tuple[str, str, str]:
+    """The receipt, the walk and the map as they are written. An answer that was read may have held
+    a field this version does not know in its map or its walk. That document is written without it,
+    under another id, and what names it here then names the id it is written with."""
+    walk, map_text = answer.walk, sysmap.to_json(answer.map)
+    map_id = sealed_id(map_text, sysmap.MAP_FORMAT)
+    if walk.map == answer.map.id != map_id:
+        assert map_id is not None
+        walk = replace(walk, map=map_id)
+    walk_text = sysmap.to_json(walk)
+    walk_id = sealed_id(walk_text, sysmap.WALK_FORMAT)
+    if (answer.walk.id, answer.map.id) == (walk_id, map_id):
+        return answer.receipt, walk_text, map_text
+    receipt = {**json.loads(answer.receipt), "id": "", "walk": walk_id, "map": map_id}
+    return seal(dumps(receipt)), walk_text, map_text
+
+
 def answer_text(answer: Answer) -> str:
     """The envelope as one line of JSON, the same bytes for the same answer."""
     if not isinstance(answer, Answer):
@@ -209,16 +232,8 @@ def answer_text(answer: Answer) -> str:
             "declared": declared,
         }
     )
-    return seal(
-        head[:-1]
-        + ', "receipt": '
-        + answer.receipt
-        + ', "walk": '
-        + sysmap.to_json(answer.walk)
-        + ', "map": '
-        + sysmap.to_json(answer.map)
-        + "}"
-    )
+    receipt, walk, m = _embedded(answer)
+    return seal(head[:-1] + ', "receipt": ' + receipt + ', "walk": ' + walk + ', "map": ' + m + "}")
 
 
 def answer_id(answer: Answer) -> str:
@@ -458,13 +473,25 @@ def _read_declared(value: Any) -> dict[str, tuple[str, ...]] | None:
 
 
 def _read_receipt(raw: str, walk: Walk, m: SystemMap) -> None:
-    """The embedded receipt's id is its own, and it is this walk's and this map's."""
+    """The embedded receipt's id is its own, it holds every key of its format, each of its own
+    kind, and it is this walk's and this map's."""
     if sealed_id(raw, sysmap.RECEIPT_FORMAT) is None:
         raise _refuse("the receipt does not carry its own id")
-    held = json.loads(raw)
-    if not isinstance(held, dict):
-        raise _refuse("the receipt is not an object")
-    if held.get("walk") != (walk.full_id or walk.id) or held.get("map") != (m.full_id or m.id):
+    held = _object(json.loads(raw), "the receipt", _RECEIPT_KEYS)
+    _text_or_none(held["change_set"], "the receipt's change_set")
+    _word(held["door"], sysmap.DOORS, "the receipt's door")
+    if not isinstance(held["keys"], list) or not all(isinstance(k, str) for k in held["keys"]):
+        raise _refuse("the receipt's keys is not a list of texts")
+    _flag(held["connected"], "the receipt's connected")
+    for key in ("not_on_map", "nodes", "edges", "scenarios"):
+        _count(held[key], f"the receipt's {key}")
+    for key, names in (
+        ("statuses", sysmap.STATUSES),
+        ("outcomes", sysmap.OUTCOMES),
+        ("counts", (*COUNT_NAMES, "unmatched_count")),
+    ):
+        _counts_of(held[key], f"the receipt's {key}", names)
+    if held["walk"] != (walk.full_id or walk.id) or held["map"] != (m.full_id or m.id):
         raise _refuse("the receipt is not this walk's and this map's")
 
 

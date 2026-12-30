@@ -4,6 +4,80 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- `poisson-graph downstream` no longer names a service for a file that is not in it, where a byte
+  of the file's path is not UTF-8. The answer writes U+FFFD for such a byte, and the path was looked
+  up as it is written. So with a service in a folder whose own name holds U+FFFD, a file of another
+  folder whose name is written the same was placed on that service. A path is now placed by the
+  name it has, for `--file`, `--working-tree`, `--pr` and a pair given from Python, and U+FFFD is
+  only what the answer shows. A file with such a name in a folder a node does hold is placed on
+  that node, as before. The two ids of a walk that was wrong this way, the walk's and its
+  receipt's, change once.
+- `poisson_graph.downstream.write_layer` is safe when two calls write one run layer at the same
+  time. Both wrote through a temporary file of the same name when they were in one process, or in
+  two that had the same process id. So a layer cut short could be put in place, a call could return
+  the id of a layer it had not written, and a call could fail because its file was gone. Each call
+  now has a temporary file of its own that no other can open. Two calls that both make the layer's
+  folder no longer fail either: the second could be told that the folder holds other things, or
+  that it exists. A call that is stopped leaves the old layer whole and no temporary file.
+- `poisson-graph downstream --map` gives an answer that can be read back when the stored map holds a
+  field this version does not know. Such a map is read, and is written without the field, so its id
+  changes; the walk and the receipt named the id it was read with, and `from_json` refused the whole
+  answer. All three now name the map as the answer writes it. The same holds for an answer that is
+  read and written again. An answer from a map without such a field is unchanged, and a map read and
+  written on its own still carries the id of the text it was read from.
+- `poisson-graph downstream` refuses two kinds of time it took, or failed on, for `--as-of` and
+  `--core-changed-at`. An offset whose minutes or seconds pass 59, such as `+01:90`, was read as
+  another offset, here `+02:30`. A time at either end of the calendar that has no equal in UTC,
+  such as `9999-12-31T23:59:59-01:00`, ended in exit 3, the exit of a failure inside the command.
+  Both are now a wrong argument: exit 2, with the line for a time that is not one.
+- `poisson-graph downstream` answers a setup file whose `repo` is no text, such as `repo = ["app"]`,
+  as a declaration that is refused, with or without `--here`: exit 1, the sentence `[depends.bot],
+  repo: the repo's name does not meet the name rule`, and the document under `--json`. Without
+  `--here` it was a wrong argument: exit 2, `unhashable type: 'list'`, and no document. From Python,
+  `downstream` raises `InvalidMap` there, where it raised `TypeError`.
+- `poisson_graph.downstream.from_json` reads the receipt inside an answer by the receipt's whole
+  format. An answer whose receipt lacked a key, or held a `door` that is none, was read as good; it
+  is now refused with `InvalidMap`, as is one with a value of the wrong kind. A key the format does
+  not have is still ignored. Every answer that Graph wrote, in any version, loads as before.
+- `poisson_graph.map.check_setup` returns a problem, and `core_paths` raises `InvalidMap`, for a
+  setup file with a number of more than 4,300 digits, which Python does not read. Both raised a
+  bare `ValueError`. Such a line in a citation gets the sentence of a citation that is not
+  `repo:path:line`; such a number anywhere else gets `the setup file is not TOML`. `poisson-graph
+  downstream` refuses the file in the same words with exit 1, where it said the arguments were
+  wrong and ended in exit 2.
+- `poisson-graph downstream -- --help` asks about a node named `--help`, as `-- -h` does about one
+  named `-h`. After a lone `--` every word is a name; the two printed the help and exited 0, so such
+  a node could not be asked about. Anywhere before it they still print the help.
+- The `sentence` of `poisson-graph downstream --json` says so when no scenario was looked at, which
+  is when nothing that changed reaches the agent on the map: `1 changed node; no scenario was
+  looked at`, as the first line at a terminal does since 0.2.6. It read `1 changed node; 0 of 3
+  scenarios reached, 0 unknown`, which a program that reads the sentence alone takes for an
+  all-clear. No key and no count of the document changes.
+- At a terminal whose encoding lacks a character of a name, the plain lines of `poisson-graph
+  downstream` keep to the terminal's width. Such a character is written as an escape, such as
+  `\xe9`, and the lines were wrapped before that, so a line could pass the edge. The escape is now
+  written first. At a terminal that writes UTF-8 every line is as it was.
+- At a terminal, `poisson-graph downstream` says when the name given with `--here` is no repo of the
+  map. Every file of the checkout is then on no node, and the `incomplete` line said that and not
+  why. It now goes on: `; the map has no repo named box, it has: harbor`. The JSON is unchanged.
+
+### Documentation
+
+- The README says what the two asks that use git can move under `.git`. It said that nothing there
+  is written. No content changes, but git may freshen the time of its own shared index file, which a
+  checkout with `core.splitIndex` has. What the command does is unchanged.
+- The README's first run writes `answer.json` beside the repository and not in it. The page's own
+  file was an uncommitted change on no node of the map, so the next answer on the page opened with
+  an `incomplete` line that the page did not speak of.
+- The README says above the install lines that Graph needs Python 3.11 or later, and that the one
+  macOS ships is older. With that Python, `pip` says only that it finds no version to install.
+- The README says that an `incomplete` line comes right under the verdict line. It said that the
+  line comes first.
+
 ## 0.2.6 — 2026-12-29
 
 **Three things here can reach a script or a setup file that worked with 0.2.5:** a `note:` line on

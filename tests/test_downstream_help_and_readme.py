@@ -100,7 +100,7 @@ def test_the_readme_says_the_plain_lines_are_not_for_programs_and_may_change() -
 
 def test_the_readme_says_what_an_incomplete_line_means() -> None:
     said = one_that_holds(COMMAND, "`incomplete`")
-    assert "first" in said and "not the whole answer" in said
+    assert "comes right under the verdict line" in said and "not the whole answer" in said
 
 
 def test_the_readme_says_when_a_note_is_written() -> None:
@@ -144,8 +144,37 @@ def test_the_readme_says_which_unchanged_files_are_still_listed() -> None:
 
 def test_the_first_run_shows_a_script_reading_the_json_from_a_file() -> None:
     text = p.readme("## A first run")
-    assert "poisson-graph downstream pricing > answer.json" in p.typed(text)
+    assert "poisson-graph downstream pricing > ../answer.json" in p.typed(text)
     assert "Standard output is one line of JSON" not in text
+
+
+def test_the_readme_names_the_python_it_needs_right_above_the_install_lines() -> None:
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    before, _, _ = text.partition("```\npython3 -m venv .venv")
+    assert before.endswith(
+        "\n\nGraph needs Python 3.11 or later, and the one that macOS ships is older.\n\n"
+    )
+
+
+def test_the_first_run_leaves_nothing_that_its_last_question_would_list(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each step after the commit is done as the page writes it, and the last answer is the walk of
+    the first with nothing left out."""
+    folder = p.first_run(tmp_path / "work")
+    p.calm(monkeypatch, folder)
+    typed = p.typed(p.readme("## A first run").partition("```toml\n")[2])
+    first = p.page(p.at_terminal(capsys, monkeypatch, "pricing").out)
+    for line in typed:
+        if ">" in line and line.startswith("poisson-graph "):
+            words, _, target = line.partition(" > ")
+            (folder / target).write_text(p.piped(capsys, *words.split()[2:]).out)
+        elif line.startswith("echo "):
+            p.shell(folder, [line])
+    assert "poisson-graph downstream --working-tree" in typed
+    last = p.page(p.at_terminal(capsys, monkeypatch, "--working-tree").out)
+    assert "incomplete" not in last.labels
+    assert last.head == first.head and last.details[1:] == first.details[1:]
 
 
 # --- the notes on the look --------------------------------------------------------------------------
@@ -184,10 +213,10 @@ def test_the_other_four_notes_keep_their_dates() -> None:
 
 
 def entry() -> str:
-    """The entry of 0.2.6, or what is unreleased until it has its number."""
+    """The entry of 0.2.6."""
     text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    found = re.search(r"(?ms)^## \[?(?:0\.2\.6|Unreleased)\b.*?(?=^## |\Z)", text)
-    assert found, "the CHANGELOG has no entry after 0.2.5"
+    found = re.search(r"(?ms)^## \[?0\.2\.6\b.*?(?=^## |\Z)", text)
+    assert found, "the CHANGELOG has no entry for 0.2.6"
     return " ".join(found[0].split())
 
 

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
 
@@ -284,6 +284,9 @@ class _Declaration:
         """Every repo the declaration names."""
         return {table["repo"] for table in self.tables() if isinstance(table.get("repo"), str)}
 
+    def every_repo_is_text(self) -> bool:
+        return all(isinstance(table.get("repo", ""), str) for table in self.tables())
+
     def agent_repo(self) -> str | None:
         """The repo the home checkout is taken to be when nothing names it: the agent table's
         repo, when the declaration has an agent table with a repo and every repo in every table
@@ -293,8 +296,7 @@ class _Declaration:
             for table in self.tables()
             if table.get("kind") == "agent" and isinstance(table.get("repo"), str)
         }
-        named = {table.get("repo") for table in self.tables() if "repo" in table}
-        if len(agents) == 1 and named == agents:
+        if len(agents) == 1 and self.every_repo_is_text() and self.repos() == agents:
             return next(iter(agents))
         return None
 
@@ -460,9 +462,7 @@ class _Found:
 
 
 def _place_files(given: _Given, place: _Place, known: Mapping[str, str]) -> _Found:
-    """Each file on disk to a repo's name and a path under its root; each pair as given. A byte of
-    a path that is not UTF-8 is written as U+FFFD, as it is in a path git printed. Two paths can be
-    written alike, so the setup file is looked for among the paths as they are."""
+    """Each file on disk to a repo's name and a path under its root; each pair as given."""
     touches: dict[str, set[str]] = {}
     unplaced = []
     for position, path in enumerate(given.files):
@@ -478,9 +478,7 @@ def _place_files(given: _Given, place: _Place, known: Mapping[str, str]) -> _Fou
         touches.setdefault(repo, set()).add(path)
     total = len(given.files) + len(given.pairs)
     return _Found(
-        touches={
-            repo: {whole_characters(path) for path in paths} for repo, paths in touches.items()
-        },
+        touches=touches,
         declaration_changed=(
             place.home is not None
             and place.setup_under_home is not None
@@ -695,7 +693,8 @@ def downstream(
     root on this machine and may be empty; `home` names the home checkout.
 
     A node ask and a files ask start no program. The working-tree and pull-request asks run the
-    local `git` program, read-only. Nothing is written and no connection is opened.
+    local `git` program, read-only: git may freshen the time of its own shared index file, and no
+    content changes. Nothing is written and no connection is opened.
 
     Raises `ValueError` or `TypeError` for a wrong argument; `SetupError`, `RepoError` and
     `LayerError` with a `reason`; the system map's `InvalidMap` unchanged; the core's `NewerFormat`.
@@ -731,7 +730,10 @@ def downstream(
             raise InvalidMap("the map file holds a walk, not a system map")
         if read.form != "full":
             raise InvalidMap("the map file is in the public form, which is not walked")
-        stored = read
+        # A map read from a text carries that text's id. Where the text holds a field this version
+        # does not know, the map is written without it, under another id. The walk and the receipt
+        # name the map the answer writes, so the map is taken here without the id it was read with.
+        stored = replace(read)
     else:
         assert place.setup_file is not None
         # A pull request in the home checkout is walked on the declaration at its head, so the
@@ -739,6 +741,11 @@ def downstream(
         if not isinstance(ask, AskPullRequest) or place.home is None:
             declaration = _read_setup(place.setup_file)
         if place.home is None and declaration is not None:
+            if not declaration.every_repo_is_text():
+                # The map refuses this declaration, in its own words. It is asked before the home
+                # checkout is named, because a pull request with no name for it stops there.
+                assert isinstance(environment, str) and as_of is not None
+                _build_map(declaration, environment=environment, as_of=as_of, home=None)
             found_name = declaration.agent_repo()
             if found_name is not None:
                 if found_name in place.roots:
@@ -802,6 +809,9 @@ def downstream(
             if paths
         ]
         changed, unmatched = sysmap.changed_from_paths(m, touches=touches, services=())
+        # Two paths can be written alike, so a path is written for the answer only once the map
+        # has placed it by the name it has.
+        unmatched = tuple(sorted({whole_characters(path) for path in unmatched}))
     walk = sysmap.walk(
         m,
         door=door,

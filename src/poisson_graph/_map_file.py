@@ -56,10 +56,12 @@ class SetupFile:
 
 
 def toml_of(data: bytes) -> dict[str, Any] | None:
-    """The file's bytes decoded as UTF-8 and parsed as TOML; `None` when either step fails."""
+    """The file's bytes decoded as UTF-8 and parsed as TOML; `None` when either step fails. A
+    number of more digits than Python reads (4,300) is a plain `ValueError`, as both steps' own
+    errors are."""
     try:
         return tomllib.loads(data.decode("utf-8"))
-    except (UnicodeDecodeError, tomllib.TOMLDecodeError):
+    except ValueError:
         return None
 
 

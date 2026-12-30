@@ -3,8 +3,11 @@
 A file's name is bytes. Python holds each byte that is not UTF-8 as half of a surrogate pair, which
 strict JSON cannot write, so the answer writes U+FFFD in its place, as it does for a path git
 printed. The folders of the first tests are only named, never made: a files ask opens no file it is
-given. The last test makes one and runs the command inside it. Linux takes such a name and macOS
-refuses it, so that test is there on Linux only.
+given. The last tests make one and run the command on it. Linux takes such a name and macOS
+refuses it, so those tests are there on Linux only.
+
+U+FFFD is a character a folder's name can really hold. So a path is placed by the name it has, and
+the name it is written as places it nowhere.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ import pytest
 import poisson_graph.map as sysmap
 from tests import cli2_helpers as c
 from tests.support.dwn1_kit import build as b
+from tests.support.dwn1_kit import repos as r
 
 SETUP = """\
 [system]
@@ -120,6 +124,86 @@ def test_the_setup_file_is_known_by_its_own_name_not_by_the_one_written_for_it(
     assert _unmatched(answer) == ("app:caf\ufffd/poisson.toml",)
 
 
+# --- a node whose own path holds U+FFFD ------------------------------------------------------------
+
+#: A service in the folder `caf\ufffd`, a prompt that is one file of `docs`, and the agent.
+SHOWN = (
+    SETUP
+    + """
+[depends.pay]
+kind = "service"
+repo = "app"
+paths = ["caf\ufffd"]
+tools = ["charge"]
+version_from = "git"
+cited = ["app:agent/main.py:1"]
+
+[depends.note]
+kind = "prompt"
+repo = "app"
+files = ["docs/caf\ufffd.md"]
+version_from = "setup"
+read = "hash"
+cited = ["app:agent/main.py:1"]
+"""
+)
+#: A path as Python holds it, the node that holds it, and the path as it is written on no node.
+PLACED: dict[str, tuple[str, str | None, str | None]] = {
+    "a folder written like the service's": ("caf\udce9/p.py", None, "caf\ufffd/p.py"),
+    "a folder of another byte": ("caf\udce8/p.py", None, "caf\ufffd/p.py"),
+    "the service's own folder": ("caf\ufffd/p.py", "service:pay", None),
+    "a name not UTF-8 in the service's own folder": ("caf\ufffd/\udce9.py", "service:pay", None),
+    "a name not UTF-8 in a good folder": ("agent/caf\udce9.py", "agent:bot", None),
+    "a file written like the prompt's": ("docs/caf\udce9.md", None, "docs/caf\ufffd.md"),
+    "the prompt's own file": ("docs/caf\ufffd.md", "prompt:note", None),
+}
+
+
+def _placed(answer: Any) -> tuple[list[str], tuple[str, ...]]:
+    return [entry.node for entry in answer.walk.changed], _unmatched(answer)
+
+
+def _expected(node: str | None, written: str | None) -> tuple[list[str], tuple[str, ...]]:
+    return [] if node is None else [node], () if written is None else (f"app:{written}",)
+
+
+@pytest.mark.parametrize("case", PLACED)
+def test_a_file_is_placed_by_the_name_it_has(case: str, setup: Path) -> None:
+    held, node, written = PLACED[case]
+    setup.write_text(SHOWN, encoding="utf-8")
+    by_file = b.ask(b.files(setup.parent / held), setup=setup)
+    by_pair = b.ask(b.files(pairs=[("app", held)]), setup=setup)
+    assert _placed(by_file) == _placed(by_pair) == _expected(node, written)
+
+
+@pytest.mark.parametrize("case", PLACED)
+def test_a_path_git_prints_is_placed_by_the_name_it_has(
+    case: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The file is in git's index and never on disk, so every system can hold it."""
+    held, node, written = PLACED[case]
+    world = r.World(tmp_path / "world")
+    world.record(monkeypatch)
+    repo = world.build("app", [["write", "agent/main.py"], ["write", "poisson.toml", SHOWN]])
+    repo.commit("base")
+    repo.index_raw(os.fsencode(held).hex())
+    repo.commit("head")
+    setup = repo.root / "poisson.toml"
+    tree = b.ask(b.tree(), setup=setup)
+    pull = b.ask(b.pull(base=repo.id("base"), head=repo.id("head")), setup=setup)
+    assert _placed(tree) == _placed(pull) == _expected(node, written)
+
+
+def test_two_files_written_alike_are_one_path_on_no_node_and_the_service_s_own_still_lands(
+    setup: Path,
+) -> None:
+    setup.write_text(SHOWN, encoding="utf-8")
+    held = ["caf\udce9/p.py", "caf\udce8/p.py", "caf\ufffd/p.py"]
+    answer = b.ask(b.files(*[setup.parent / path for path in held]), setup=setup)
+    assert _placed(answer) == (["service:pay"], ("app:caf\ufffd/p.py",))
+    assert answer.asked.files == {"given": 3, "placed": 3, "unplaced": 0}
+
+
 if sys.platform == "linux":
 
     @pytest.mark.parametrize("launcher", c.LAUNCHERS)
@@ -150,3 +234,34 @@ if sys.platform == "linux":
 
         assert unmatched("--file", "notes.md") == expected
         assert unmatched("--working-tree") == [*expected, "app:poisson.toml"]
+
+    def test_a_real_file_written_like_a_service_s_folder_is_on_no_node(tmp_path: Path) -> None:
+        """Both folders are on disk, one named by the bytes of U+FFFD and one by a lone byte. Each
+        is asked about from inside it: a word of the command line has to be UTF-8 text."""
+        root = tmp_path / "app"
+        root.mkdir()
+        env = c.clean_environment()
+        (root / "poisson.toml").write_text(SHOWN, encoding="utf-8")
+        subprocess.run(["git", "init", "-q"], cwd=root, env=env, check=True)
+
+        def answered(folder: bytes, *words: str) -> tuple[list[str], list[str]]:
+            here = Path(os.fsdecode(os.path.join(os.fsencode(root), folder)))
+            done = c.process(("downstream", *words), here)
+            assert done.code in (0, 1), done.err
+            walk = c.strict(done.out.removesuffix("\n"))["walk"]
+            return [e["node"] for e in walk["changed"]], walk["input"]["unmatched_paths"]
+
+        def made(folder: bytes) -> bytes:
+            os.mkdir(os.path.join(os.fsencode(root), folder))
+            path = os.path.join(os.fsencode(root), folder, b"p.py")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write("x = 1\n")
+            return folder
+
+        shown = "app:caf\ufffd/p.py"
+        other = made(b"caf\xe9")
+        assert answered(other, "--file", "p.py") == ([], [shown])
+        assert answered(other, "--working-tree") == ([], [shown, "app:poisson.toml"])
+        own = made("caf\ufffd".encode())
+        assert answered(own, "--file", "p.py") == (["service:pay"], [])
+        assert answered(own, "--working-tree") == (["service:pay"], [shown, "app:poisson.toml"])

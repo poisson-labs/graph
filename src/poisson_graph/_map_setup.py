@@ -245,7 +245,11 @@ def _citations(value: object, end: str, refuse: _Refuse, key: str, what: str) ->
             raise fault
         repo, rest = text.split(":", 1)
         path, line = rest.rsplit(":", 1)
-        if not (line.isascii() and line.isdigit()) or int(line) < 1:
+        try:
+            number = int(line) if line.isascii() and line.isdigit() else 0
+        except ValueError:  # more digits than Python reads
+            number = 0
+        if number < 1:
             raise fault
         if not is_plain(repo) or not _is_relative(path) or "://" in text:
             raise fault
@@ -256,7 +260,7 @@ def _citations(value: object, end: str, refuse: _Refuse, key: str, what: str) ->
                 f"the path of the {_place(index)} entry of {what} has a backslash, or names "
                 "nothing under the repo's root",
             )
-        out.append(Citation(repo=repo, path=formed, line=int(line), end=end))
+        out.append(Citation(repo=repo, path=formed, line=number, end=end))
     return out
 
 
