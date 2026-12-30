@@ -236,30 +236,32 @@ if sys.platform == "linux":
         assert unmatched("--working-tree") == [*expected, "app:poisson.toml"]
 
     def test_a_real_file_written_like_a_service_s_folder_is_on_no_node(tmp_path: Path) -> None:
-        """Both folders are on disk, one named by the bytes of U+FFFD and one by a lone byte."""
+        """Both folders are on disk, one named by the bytes of U+FFFD and one by a lone byte. Each
+        is asked about from inside it: a word of the command line has to be UTF-8 text."""
         root = tmp_path / "app"
         root.mkdir()
         env = c.clean_environment()
         (root / "poisson.toml").write_text(SHOWN, encoding="utf-8")
         subprocess.run(["git", "init", "-q"], cwd=root, env=env, check=True)
 
-        def answered(*words: str | bytes) -> tuple[list[str], list[str]]:
-            done = c.process(("downstream", *words), root)
+        def answered(folder: bytes, *words: str) -> tuple[list[str], list[str]]:
+            here = Path(os.fsdecode(os.path.join(os.fsencode(root), folder)))
+            done = c.process(("downstream", *words), here)
             assert done.code in (0, 1), done.err
             walk = c.strict(done.out.removesuffix("\n"))["walk"]
             return [e["node"] for e in walk["changed"]], walk["input"]["unmatched_paths"]
 
         def made(folder: bytes) -> bytes:
             os.mkdir(os.path.join(os.fsencode(root), folder))
-            path = folder + b"/p.py"
-            with open(os.path.join(os.fsencode(root), path), "w", encoding="utf-8") as handle:
+            path = os.path.join(os.fsencode(root), folder, b"p.py")
+            with open(path, "w", encoding="utf-8") as handle:
                 handle.write("x = 1\n")
-            return path
+            return folder
 
         shown = "app:caf\ufffd/p.py"
         other = made(b"caf\xe9")
-        assert answered("--file", other) == ([], [shown])
-        assert answered("--working-tree") == ([], [shown, "app:poisson.toml"])
+        assert answered(other, "--file", "p.py") == ([], [shown])
+        assert answered(other, "--working-tree") == ([], [shown, "app:poisson.toml"])
         own = made("caf\ufffd".encode())
-        assert answered("--file", own) == (["service:pay"], [])
-        assert answered("--working-tree") == (["service:pay"], [shown, "app:poisson.toml"])
+        assert answered(own, "--file", "p.py") == (["service:pay"], [])
+        assert answered(own, "--working-tree") == (["service:pay"], [shown, "app:poisson.toml"])
