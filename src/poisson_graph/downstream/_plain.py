@@ -94,11 +94,15 @@ _JSON = "add --json, or pipe the output, to get the whole answer"
 
 
 def verdict(answer: Answer) -> tuple[str, str]:
-    """The verdict word and its sentence for an answer, as the `--json` document holds them. The
-    plain lines take them from here too, but for the one sentence of `_opening`."""
+    """The verdict word and its sentence for an answer: the first of the plain lines, and what the
+    `--json` document holds. Where there are scenarios and none was looked at, `0 of 3 scenarios
+    reached, 0 unknown` would read as an all-clear, so the sentence says that none was."""
     if answer.asked.ask == "node" and answer.walk.not_on_map:
         return "no match", _lines.NO_MATCH
     counts = answer.counts
+    if not answer.walk.connected and counts.scenarios["total"]:
+        changed = _counted(counts.changed, "changed node", "changed nodes")
+        return "answered", f"{changed}; {_NO_SCENARIO}"
     return "answered", _lines.downstream_sentence(
         counts.changed,
         counts.scenarios["reached"],
@@ -107,24 +111,12 @@ def verdict(answer: Answer) -> tuple[str, str]:
     )
 
 
-def _opening(answer: Answer) -> tuple[str, str]:
-    """The first line's verdict word and sentence. Where there are scenarios and none was looked
-    at, `0 of 3 scenarios reached, 0 unknown` would read as an all-clear, so the sentence says
-    that none was looked at."""
-    word, sentence = verdict(answer)
-    counts = answer.counts
-    if word == "answered" and not answer.walk.connected and counts.scenarios["total"]:
-        changed = _counted(counts.changed, "changed node", "changed nodes")
-        return word, f"{changed}; {_NO_SCENARIO}"
-    return word, sentence
-
-
 def plain(answer: Answer, width: int, writable: Callable[[str], str] = str) -> str:
     """The answer as plain lines for a terminal `width` characters wide, ending in a newline.
     `writable` gives a text as the terminal can write it, which may be longer, so it is asked
     before the lines are broken."""
     width = max(width, _NARROWEST)
-    word, sentence = _opening(answer)
+    word, sentence = verdict(answer)
     lines = _laid(_FIRST_UNITS.findall(sentence), width, f"{word}  ", "  ")
     lines.append("")
     for label, values in _statements(answer):

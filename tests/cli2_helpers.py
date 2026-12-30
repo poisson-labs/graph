@@ -366,12 +366,17 @@ def _check_downstream(got: dict[str, Any], text: str) -> None:
         )
         if verdict == "answered":
             scenarios = answer["counts"]["scenarios"]
-            assert sentence == documents().downstream_sentence(
-                answer["counts"]["changed"],
-                scenarios["reached"],
-                scenarios["total"],
-                scenarios["unknown"],
-            )
+            if answer["walk"]["connected"] or not scenarios["total"]:
+                assert sentence == documents().downstream_sentence(
+                    answer["counts"]["changed"],
+                    scenarios["reached"],
+                    scenarios["total"],
+                    scenarios["unknown"],
+                )
+            else:
+                noun = "node" if answer["counts"]["changed"] == 1 else "nodes"
+                changed = f"{answer['counts']['changed']:,} changed {noun}"
+                assert sentence == f"{changed}; no scenario was looked at"
         else:
             assert sentence == "the name matches no node on the map"
     if verdict == "stopped":

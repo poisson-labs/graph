@@ -4,7 +4,7 @@ is broken in a narrow window.
 At a terminal the first line is the verdict word and a sentence made of four counts, the one the
 `--json` document holds. Where the map has scenarios and no changed node reaches the agent, no
 scenario was looked at, and "0 of 3 scenarios reached, 0 unknown" would read as an all-clear. The
-first line says "no scenario was looked at" there. The `--json` document's sentence is as before.
+sentence says "no scenario was looked at" there, on the first line and in the document alike.
 
 A window too narrow for the line breaks it between two counts, and never between a count and the
 word it counts.
@@ -68,25 +68,22 @@ def in_json(answer: Any, at_terminal: bool) -> tuple[str, str]:
 
 
 NOT_LOOKED_AT = [
-    (counting(False, 0, 0, 1, 0), "0 changed nodes", "0 of 1 scenarios reached, 0 unknown"),
-    (counting(False, 1, 0, 3, 0), "1 changed node", "0 of 3 scenarios reached, 0 unknown"),
-    (counting(False, 2, 0, 14, 0), "2 changed nodes", "0 of 14 scenarios reached, 0 unknown"),
-    (
-        counting(False, 1_200, 0, 1_204, 0),
-        "1,200 changed nodes",
-        "0 of 1,204 scenarios reached, 0 unknown",
-    ),
+    (counting(False, 0, 0, 1, 0), "0 changed nodes"),
+    (counting(False, 1, 0, 3, 0), "1 changed node"),
+    (counting(False, 2, 0, 14, 0), "2 changed nodes"),
+    (counting(False, 1_200, 0, 1_204, 0), "1,200 changed nodes"),
 ]
 
 
-@pytest.mark.parametrize(("of", "changed", "rest"), NOT_LOOKED_AT)
-def test_where_no_scenario_was_looked_at_the_first_line_says_so_and_the_document_does_not_change(
-    of: dict[str, Any], changed: str, rest: str
+@pytest.mark.parametrize(("of", "changed"), NOT_LOOKED_AT)
+def test_where_no_scenario_was_looked_at_the_first_line_and_the_document_say_so(
+    of: dict[str, Any], changed: str
 ) -> None:
     answer = made(of)
-    assert first_line(answer) == f"answered  {changed}; no scenario was looked at"
+    sentence = f"{changed}; no scenario was looked at"
+    assert first_line(answer) == f"answered  {sentence}"
     for at_terminal in (True, False):
-        assert in_json(answer, at_terminal) == ("answered", f"{changed}; {rest}")
+        assert in_json(answer, at_terminal) == ("answered", sentence)
 
 
 @pytest.mark.parametrize(

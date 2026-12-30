@@ -52,6 +52,11 @@ All notable changes to Poisson Graph are written here. The format follows
 - `poisson-graph downstream -- --help` asks about a node named `--help`, as `-- -h` does about one
   named `-h`. After a lone `--` every word is a name; the two printed the help and exited 0, so such
   a node could not be asked about. Anywhere before it they still print the help.
+- The `sentence` of `poisson-graph downstream --json` says so when no scenario was looked at, which
+  is when nothing that changed reaches the agent on the map: `1 changed node; no scenario was
+  looked at`, as the first line at a terminal does since 0.2.6. It read `1 changed node; 0 of 3
+  scenarios reached, 0 unknown`, which a program that reads the sentence alone takes for an
+  all-clear. No key and no count of the document changes.
 - At a terminal whose encoding lacks a character of a name, the plain lines of `poisson-graph
   downstream` keep to the terminal's width. Such a character is written as an escape, such as
   `\xe9`, and the lines were wrapped before that, so a line could pass the edge. The escape is now
