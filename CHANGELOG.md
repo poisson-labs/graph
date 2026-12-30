@@ -4,7 +4,15 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 0.2.7 — 2026-12-30
+
+**Five things here can reach a script or a file that worked with 0.2.6.** Under `--json`, the
+`sentence` of an answer says so when no scenario was looked at.
+`poisson_graph.downstream.from_json` refuses an answer whose receipt lacks a part of its format,
+which no answer that Graph wrote does. `poisson-graph downstream -- --help` asks about a node named
+`--help`. An offset such as `+01:90` is refused, where it was taken for another time and
+`poisson-graph deploy --at` wrote a record with that time in it. And some wrong inputs that ended in
+exit 2 or 3 now end in 1 or 2. Each is described below.
 
 ### Fixed
 
@@ -34,6 +42,11 @@ All notable changes to Poisson Graph are written here. The format follows
   another offset, here `+02:30`. A time at either end of the calendar that has no equal in UTC,
   such as `9999-12-31T23:59:59-01:00`, ended in exit 3, the exit of a failure inside the command.
   Both are now a wrong argument: exit 2, with the line for a time that is not one.
+- `poisson-graph deploy --at` refuses the same two kinds of time. `--at 2026-01-01T02:00:00+01:90`
+  exited 0 and wrote a record that says `2025-12-31T23:30:00Z`, on standard output, to the file of
+  `--out` and to the URL of `--to`. A time at either end of the calendar that has no equal in UTC
+  ended in exit 3. Both now end in exit 2 with `--at is not an ISO 8601 time`, and no record is
+  written anywhere.
 - `poisson-graph downstream` answers a setup file whose `repo` is no text, such as `repo = ["app"]`,
   as a declaration that is refused, with or without `--here`: exit 1, the sentence `[depends.bot],
   repo: the repo's name does not meet the name rule`, and the document under `--json`. Without
@@ -49,6 +62,14 @@ All notable changes to Poisson Graph are written here. The format follows
   `repo:path:line`; such a number anywhere else gets `the setup file is not TOML`. `poisson-graph
   downstream` refuses the file in the same words with exit 1, where it said the arguments were
   wrong and ended in exit 2.
+- `poisson_graph.map.check_setup` returns a problem, and `core_paths` raises `InvalidMap`, for a
+  setup file whose values are nested deeper than Python follows, some hundreds of lists or tables
+  one inside another. Both raised `RecursionError`. The words are `the setup file is not TOML`, and
+  `poisson-graph downstream` refuses the file with them and exit 1, where it ended in exit 3.
+- `poisson_graph.map.from_json` raises `InvalidMap` for a stored map with a citation whose line has
+  more than 4,300 digits, with the sentence of a citation that is not `repo:path:line`. It raised a
+  bare `ValueError`. `poisson-graph downstream --map` refuses such a file with exit 1, where it said
+  the arguments were wrong and ended in exit 2.
 - `poisson-graph downstream -- --help` asks about a node named `--help`, as `-- -h` does about one
   named `-h`. After a lone `--` every word is a name; the two printed the help and exited 0, so such
   a node could not be asked about. Anywhere before it they still print the help.
