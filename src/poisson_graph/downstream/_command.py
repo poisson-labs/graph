@@ -438,7 +438,7 @@ def _written(answer: Answer, as_json: bool, at_terminal: bool) -> str:
             "downstream", word, sentence, members=_lines.member("answer", to_json(answer))
         )
     if at_terminal:
-        return _writable(plain(answer, _width()))
+        return plain(answer, _width(), _writable)
     return to_json(answer) + "\n"
 
 

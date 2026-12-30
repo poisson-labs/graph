@@ -23,7 +23,7 @@ JSON.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 
 from poisson_graph import _cli_document as _lines
 from poisson_graph._map_objects import UNKNOWN_REASONS, time_text
@@ -119,8 +119,10 @@ def _opening(answer: Answer) -> tuple[str, str]:
     return word, sentence
 
 
-def plain(answer: Answer, width: int) -> str:
-    """The answer as plain lines for a terminal `width` characters wide, ending in a newline."""
+def plain(answer: Answer, width: int, writable: Callable[[str], str] = str) -> str:
+    """The answer as plain lines for a terminal `width` characters wide, ending in a newline.
+    `writable` gives a text as the terminal can write it, which may be longer, so it is asked
+    before the lines are broken."""
     width = max(width, _NARROWEST)
     word, sentence = _opening(answer)
     lines = _laid(_FIRST_UNITS.findall(sentence), width, f"{word}  ", "  ")
@@ -128,7 +130,7 @@ def plain(answer: Answer, width: int) -> str:
     for label, values in _statements(answer):
         lead = f"  {label:<{_LABEL}}  "
         for value in values:
-            lines += _laid(value, width, lead, _INDENT)
+            lines += _laid([writable(unit) for unit in value], width, lead, _INDENT)
             lead = _INDENT
     return "\n".join(lines) + "\n"
 

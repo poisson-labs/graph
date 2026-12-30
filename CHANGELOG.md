@@ -49,6 +49,10 @@ All notable changes to Poisson Graph are written here. The format follows
   `repo:path:line`; such a number anywhere else gets `the setup file is not TOML`. `poisson-graph
   downstream` refuses the file in the same words with exit 1, where it said the arguments were
   wrong and ended in exit 2.
+- At a terminal whose encoding lacks a character of a name, the plain lines of `poisson-graph
+  downstream` keep to the terminal's width. Such a character is written as an escape, such as
+  `\xe9`, and the lines were wrapped before that, so a line could pass the edge. The escape is now
+  written first. At a terminal that writes UTF-8 every line is as it was.
 
 ### Documentation
 
