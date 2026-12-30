@@ -346,7 +346,11 @@ def _citation(entry: dict[str, Any], where: str) -> Citation:
     path, line = rest.rsplit(":", 1)
     if not line.isascii() or not line.isdigit():
         raise InvalidMap(f"{where}.at is not repo:path:line")
-    return Citation(repo=repo, path=path, line=int(line), end=end)
+    try:
+        number = int(line)
+    except ValueError:  # more digits than Python reads
+        raise InvalidMap(f"{where}.at is not repo:path:line") from None
+    return Citation(repo=repo, path=path, line=number, end=end)
 
 
 def _read_version(entry: dict[str, Any], public: bool) -> Version:
