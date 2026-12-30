@@ -111,10 +111,14 @@ def verdict(answer: Answer) -> tuple[str, str]:
     )
 
 
-def plain(answer: Answer, width: int, writable: Callable[[str], str] = str) -> str:
-    """The answer as plain lines for a terminal `width` characters wide, ending in a newline.
-    `writable` gives a text as the terminal can write it, which may be longer, so it is asked
-    before the lines are broken."""
+def plain(answer: Answer, width: int) -> str:
+    """The answer as plain lines for a terminal `width` characters wide, ending in a newline."""
+    return plain_as(answer, width, str)
+
+
+def plain_as(answer: Answer, width: int, writable: Callable[[str], str]) -> str:
+    """The plain lines, for a terminal that cannot write every character. `writable` gives a text
+    as it can be written there, which may be longer, so it is asked before the lines are broken."""
     width = max(width, _NARROWEST)
     word, sentence = verdict(answer)
     lines = _laid(_FIRST_UNITS.findall(sentence), width, f"{word}  ", "  ")

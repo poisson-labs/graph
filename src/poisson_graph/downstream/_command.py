@@ -4,7 +4,7 @@ A thin wrapper: it reads its arguments, makes each path absolute against its own
 calls `downstream`, and prints the answer. Standard output is empty on every exit but 0.
 
 Where the answer goes decides its form. When standard output is a terminal it is the plain lines
-of `_plain.plain`, for a person. Sent to a pipe or a file it is `to_json` of the answer as one
+of `_plain.plain_as`, for a person. Sent to a pipe or a file it is `to_json` of the answer as one
 line, the envelope and nothing else. With `--json` it is one `poisson-graph.downstream/1`
 document wherever it goes, with the envelope inside it as `answer`, and a refusal, an interrupt
 and a failure each print their own document. Only standard output is asked whether it is a
@@ -56,7 +56,7 @@ from ._objects import (
     RepoError,
     SetupError,
 )
-from ._plain import plain, verdict
+from ._plain import plain_as, verdict
 
 ANSWERED, REFUSED, WRONG, FAILED = _lines.DONE, _lines.REFUSED, _lines.WRONG, _lines.FAILED
 
@@ -438,7 +438,7 @@ def _written(answer: Answer, as_json: bool, at_terminal: bool) -> str:
             "downstream", word, sentence, members=_lines.member("answer", to_json(answer))
         )
     if at_terminal:
-        return plain(answer, _width(), _writable)
+        return plain_as(answer, _width(), _writable)
     return to_json(answer) + "\n"
 
 
