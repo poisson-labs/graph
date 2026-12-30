@@ -29,6 +29,11 @@ All notable changes to Poisson Graph are written here. The format follows
   answer. All three now name the map as the answer writes it. The same holds for an answer that is
   read and written again. An answer from a map without such a field is unchanged, and a map read and
   written on its own still carries the id of the text it was read from.
+- `poisson-graph downstream` refuses two kinds of time it took, or failed on, for `--as-of` and
+  `--core-changed-at`. An offset whose minutes or seconds pass 59, such as `+01:90`, was read as
+  another offset, here `+02:30`. A time at either end of the calendar that has no equal in UTC,
+  such as `9999-12-31T23:59:59-01:00`, ended in exit 3, the exit of a failure inside the command.
+  Both are now a wrong argument: exit 2, with the line for a time that is not one.
 
 ## 0.2.6 — 2026-12-29
 
