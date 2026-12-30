@@ -62,6 +62,9 @@ All notable changes to Poisson Graph are written here. The format follows
 - The README says what the two asks that use git can move under `.git`. It said that nothing there
   is written. No content changes, but git may freshen the time of its own shared index file, which a
   checkout with `core.splitIndex` has. What the command does is unchanged.
+- The README's first run writes `answer.json` beside the repository and not in it. The page's own
+  file was an uncommitted change on no node of the map, so the next answer on the page opened with
+  an `incomplete` line that the page did not speak of.
 
 ## 0.2.6 — 2026-12-29
 

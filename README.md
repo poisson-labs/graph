@@ -98,7 +98,7 @@ tool. The answer does not guess.
 Sent to a pipe or a file, the same command prints the whole answer as one line of JSON, the
 document `poisson.downstream/1`. A script reads that:
 
-    poisson-graph downstream pricing > answer.json
+    poisson-graph downstream pricing > ../answer.json
 
 Now change a file without committing it, and ask about your uncommitted work:
 
