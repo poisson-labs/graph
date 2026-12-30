@@ -479,8 +479,8 @@ def run(argv: Sequence[str]) -> int:
     `--json`) and returns the exit code: 0 answered, a node ask whose name matches no node included;
     1 the setup file, the declaration, a map file, git or the run layer was refused; 2 the
     arguments are wrong; 3 standard output could not be written, or something failed that no
-    case names; 130 interrupted. A `-h` or `--help` anywhere among the words prints the help on
-    standard output and returns 0."""
+    case names; 130 interrupted. A `-h` or `--help` anywhere before a lone `--` prints the help on
+    standard output and returns 0; after one, it is a name."""
     if not _lines.all_text(argv):
         return _lines.not_text()
     as_json, debug = _lines.flags("downstream", argv)
@@ -495,8 +495,21 @@ def run(argv: Sequence[str]) -> int:
         _lines.end()
 
 
+def _asks_for_help(argv: Sequence[str]) -> bool:
+    """Whether `-h` or `--help` is among the words, an option's value included, before a lone `--`:
+    after one, every word is a name. A `--` that is an option's value is not one."""
+    valued = False
+    for word in argv:
+        if word in ("-h", "--help"):
+            return True
+        if word == "--" and not valued:
+            return False
+        valued = not valued and isinstance(word, str) and word in _VALUED
+    return False
+
+
 def _answer(argv: Sequence[str], as_json: bool) -> int:
-    if any(word in ("-h", "--help") for word in argv):
+    if _asks_for_help(argv):
         if not _lines.put(HELP):
             _lines.error(_lines.OUTPUT_LOST)
             return FAILED
