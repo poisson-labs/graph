@@ -43,6 +43,12 @@ All notable changes to Poisson Graph are written here. The format follows
   format. An answer whose receipt lacked a key, or held a `door` that is none, was read as good; it
   is now refused with `InvalidMap`, as is one with a value of the wrong kind. A key the format does
   not have is still ignored. Every answer that Graph wrote, in any version, loads as before.
+- `poisson_graph.map.check_setup` returns a problem, and `core_paths` raises `InvalidMap`, for a
+  setup file with a number of more than 4,300 digits, which Python does not read. Both raised a
+  bare `ValueError`. Such a line in a citation gets the sentence of a citation that is not
+  `repo:path:line`; such a number anywhere else gets `the setup file is not TOML`. `poisson-graph
+  downstream` refuses the file in the same words with exit 1, where it said the arguments were
+  wrong and ended in exit 2.
 
 ## 0.2.6 — 2026-12-29
 
