@@ -284,6 +284,9 @@ class _Declaration:
         """Every repo the declaration names."""
         return {table["repo"] for table in self.tables() if isinstance(table.get("repo"), str)}
 
+    def every_repo_is_text(self) -> bool:
+        return all(isinstance(table.get("repo", ""), str) for table in self.tables())
+
     def agent_repo(self) -> str | None:
         """The repo the home checkout is taken to be when nothing names it: the agent table's
         repo, when the declaration has an agent table with a repo and every repo in every table
@@ -293,8 +296,7 @@ class _Declaration:
             for table in self.tables()
             if table.get("kind") == "agent" and isinstance(table.get("repo"), str)
         }
-        named = {table.get("repo") for table in self.tables() if "repo" in table}
-        if len(agents) == 1 and named == agents:
+        if len(agents) == 1 and self.every_repo_is_text() and self.repos() == agents:
             return next(iter(agents))
         return None
 
@@ -738,6 +740,11 @@ def downstream(
         if not isinstance(ask, AskPullRequest) or place.home is None:
             declaration = _read_setup(place.setup_file)
         if place.home is None and declaration is not None:
+            if not declaration.every_repo_is_text():
+                # The map refuses this declaration, in its own words. It is asked before the home
+                # checkout is named, because a pull request with no name for it stops there.
+                assert isinstance(environment, str) and as_of is not None
+                _build_map(declaration, environment=environment, as_of=as_of, home=None)
             found_name = declaration.agent_repo()
             if found_name is not None:
                 if found_name in place.roots:

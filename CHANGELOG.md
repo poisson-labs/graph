@@ -34,6 +34,11 @@ All notable changes to Poisson Graph are written here. The format follows
   another offset, here `+02:30`. A time at either end of the calendar that has no equal in UTC,
   such as `9999-12-31T23:59:59-01:00`, ended in exit 3, the exit of a failure inside the command.
   Both are now a wrong argument: exit 2, with the line for a time that is not one.
+- `poisson-graph downstream` answers a setup file whose `repo` is no text, such as `repo = ["app"]`,
+  as a declaration that is refused, with or without `--here`: exit 1, the sentence `[depends.bot],
+  repo: the repo's name does not meet the name rule`, and the document under `--json`. Without
+  `--here` it was a wrong argument: exit 2, `unhashable type: 'list'`, and no document. From Python,
+  `downstream` raises `InvalidMap` there, where it raised `TypeError`.
 
 ## 0.2.6 — 2026-12-29
 
