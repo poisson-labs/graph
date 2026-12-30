@@ -184,10 +184,10 @@ def test_the_other_four_notes_keep_their_dates() -> None:
 
 
 def entry() -> str:
-    """The entry of 0.2.6, or what is unreleased until it has its number."""
+    """The entry of 0.2.6."""
     text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    found = re.search(r"(?ms)^## \[?(?:0\.2\.6|Unreleased)\b.*?(?=^## |\Z)", text)
-    assert found, "the CHANGELOG has no entry after 0.2.5"
+    found = re.search(r"(?ms)^## \[?0\.2\.6\b.*?(?=^## |\Z)", text)
+    assert found, "the CHANGELOG has no entry for 0.2.6"
     return " ".join(found[0].split())
 
 

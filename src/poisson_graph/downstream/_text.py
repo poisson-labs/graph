@@ -55,9 +55,9 @@ def sealed_id(text: str, schema: str) -> str | None:
 
 
 def whole_characters(text: str) -> str:
-    """A path as text for the walk: each half of a surrogate pair in it is written as U+FFFD.
+    """A path as the answer writes it: each half of a surrogate pair in it is written as U+FFFD.
     Python holds each byte of a file's name that is not UTF-8 as such a half, and strict JSON has
-    no way to write one."""
+    no way to write one. Two paths can be written alike, so none is looked up by this text."""
     return "".join("\N{REPLACEMENT CHARACTER}" if "\ud800" <= ch <= "\udfff" else ch for ch in text)
 
 

@@ -4,6 +4,19 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- `poisson-graph downstream` no longer names a service for a file that is not in it, where a byte
+  of the file's path is not UTF-8. The answer writes U+FFFD for such a byte, and the path was looked
+  up as it is written. So with a service in a folder whose own name holds U+FFFD, a file of another
+  folder whose name is written the same was placed on that service. A path is now placed by the
+  name it has, for `--file`, `--working-tree`, `--pr` and a pair given from Python, and U+FFFD is
+  only what the answer shows. A file with such a name in a folder a node does hold is placed on
+  that node, as before. The two ids of a walk that was wrong this way, the walk's and its
+  receipt's, change once.
+
 ## 0.2.6 — 2026-12-29
 
 **Three things here can reach a script or a setup file that worked with 0.2.5:** a `note:` line on

@@ -26,7 +26,6 @@ import re
 import subprocess
 
 from ._objects import RepoError
-from ._text import whole_characters
 
 MIN_GIT = (2, 24)
 #: `GIT_NO_LAZY_FETCH` is honoured from this version; before it a partial clone can fetch.
@@ -61,10 +60,10 @@ class NoAnswer(Exception):
     """Git gave no answer to one command. It carries nothing: what git printed is dropped."""
 
 
-def shown(raw: bytes) -> str:
-    """A path git printed, as text for the walk. Each byte that is not part of valid UTF-8 is
-    written as U+FFFD, and the path is never dropped."""
-    return whole_characters(raw.decode("utf-8", "surrogateescape"))
+def path_of(raw: bytes) -> str:
+    """A path git printed, as Python holds one: each byte that is not part of valid UTF-8 is half
+    of a surrogate pair, so two paths are the same text only where they are the same path."""
+    return raw.decode("utf-8", "surrogateescape")
 
 
 def _environment(root: str) -> dict[str, str]:
@@ -270,7 +269,7 @@ class Git:
             inner = os.path.join(root, os.fsdecode(path))
             if os.path.lexists(os.path.join(inner, ".git")) and self.changed_inside(inner):
                 raw.add(path)
-        return {shown(path) for path in raw}
+        return {path_of(path) for path in raw}
 
     # --- G9 to G12: commits ---------------------------------------------------------------------
 
@@ -301,7 +300,7 @@ class Git:
                 "--",
             ],
         )
-        return {shown(path) for path in _listed(out)}
+        return {path_of(path) for path in _listed(out)}
 
     def file_at(self, root: str, commit: str, path: str) -> bytes | None:
         """G11, then G12: a file's bytes at a commit, or `None` when the commit does not hold

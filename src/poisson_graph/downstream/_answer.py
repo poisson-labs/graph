@@ -460,9 +460,7 @@ class _Found:
 
 
 def _place_files(given: _Given, place: _Place, known: Mapping[str, str]) -> _Found:
-    """Each file on disk to a repo's name and a path under its root; each pair as given. A byte of
-    a path that is not UTF-8 is written as U+FFFD, as it is in a path git printed. Two paths can be
-    written alike, so the setup file is looked for among the paths as they are."""
+    """Each file on disk to a repo's name and a path under its root; each pair as given."""
     touches: dict[str, set[str]] = {}
     unplaced = []
     for position, path in enumerate(given.files):
@@ -478,9 +476,7 @@ def _place_files(given: _Given, place: _Place, known: Mapping[str, str]) -> _Fou
         touches.setdefault(repo, set()).add(path)
     total = len(given.files) + len(given.pairs)
     return _Found(
-        touches={
-            repo: {whole_characters(path) for path in paths} for repo, paths in touches.items()
-        },
+        touches=touches,
         declaration_changed=(
             place.home is not None
             and place.setup_under_home is not None
@@ -802,6 +798,9 @@ def downstream(
             if paths
         ]
         changed, unmatched = sysmap.changed_from_paths(m, touches=touches, services=())
+        # Two paths can be written alike, so a path is written for the answer only once the map
+        # has placed it by the name it has.
+        unmatched = tuple(sorted({whole_characters(path) for path in unmatched}))
     walk = sysmap.walk(
         m,
         door=door,
