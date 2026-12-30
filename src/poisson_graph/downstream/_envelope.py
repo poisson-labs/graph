@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 import poisson_graph.map as sysmap
@@ -190,6 +191,23 @@ def _counts_doc(counts: Tally) -> dict[str, Any]:
     }
 
 
+def _embedded(answer: Answer) -> tuple[str, str, str]:
+    """The receipt, the walk and the map as they are written. An answer that was read may have held
+    a field this version does not know in its map or its walk. That document is written without it,
+    under another id, and what names it here then names the id it is written with."""
+    walk, map_text = answer.walk, sysmap.to_json(answer.map)
+    map_id = sealed_id(map_text, sysmap.MAP_FORMAT)
+    if walk.map == answer.map.id != map_id:
+        assert map_id is not None
+        walk = replace(walk, map=map_id)
+    walk_text = sysmap.to_json(walk)
+    walk_id = sealed_id(walk_text, sysmap.WALK_FORMAT)
+    if (answer.walk.id, answer.map.id) == (walk_id, map_id):
+        return answer.receipt, walk_text, map_text
+    receipt = {**json.loads(answer.receipt), "id": "", "walk": walk_id, "map": map_id}
+    return seal(dumps(receipt)), walk_text, map_text
+
+
 def answer_text(answer: Answer) -> str:
     """The envelope as one line of JSON, the same bytes for the same answer."""
     if not isinstance(answer, Answer):
@@ -209,16 +227,8 @@ def answer_text(answer: Answer) -> str:
             "declared": declared,
         }
     )
-    return seal(
-        head[:-1]
-        + ', "receipt": '
-        + answer.receipt
-        + ', "walk": '
-        + sysmap.to_json(answer.walk)
-        + ', "map": '
-        + sysmap.to_json(answer.map)
-        + "}"
-    )
+    receipt, walk, m = _embedded(answer)
+    return seal(head[:-1] + ', "receipt": ' + receipt + ', "walk": ' + walk + ', "map": ' + m + "}")
 
 
 def answer_id(answer: Answer) -> str:

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
 
@@ -727,7 +727,10 @@ def downstream(
             raise InvalidMap("the map file holds a walk, not a system map")
         if read.form != "full":
             raise InvalidMap("the map file is in the public form, which is not walked")
-        stored = read
+        # A map read from a text carries that text's id. Where the text holds a field this version
+        # does not know, the map is written without it, under another id. The walk and the receipt
+        # name the map the answer writes, so the map is taken here without the id it was read with.
+        stored = replace(read)
     else:
         assert place.setup_file is not None
         # A pull request in the home checkout is walked on the declaration at its head, so the

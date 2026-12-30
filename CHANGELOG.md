@@ -23,6 +23,12 @@ All notable changes to Poisson Graph are written here. The format follows
   now has a temporary file of its own that no other can open. Two calls that both make the layer's
   folder no longer fail either: the second could be told that the folder holds other things, or
   that it exists. A call that is stopped leaves the old layer whole and no temporary file.
+- `poisson-graph downstream --map` gives an answer that can be read back when the stored map holds a
+  field this version does not know. Such a map is read, and is written without the field, so its id
+  changes; the walk and the receipt named the id it was read with, and `from_json` refused the whole
+  answer. All three now name the map as the answer writes it. The same holds for an answer that is
+  read and written again. An answer from a map without such a field is unchanged, and a map read and
+  written on its own still carries the id of the text it was read from.
 
 ## 0.2.6 — 2026-12-29
 
