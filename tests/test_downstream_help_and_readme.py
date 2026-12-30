@@ -100,7 +100,7 @@ def test_the_readme_says_the_plain_lines_are_not_for_programs_and_may_change() -
 
 def test_the_readme_says_what_an_incomplete_line_means() -> None:
     said = one_that_holds(COMMAND, "`incomplete`")
-    assert "first" in said and "not the whole answer" in said
+    assert "comes right under the verdict line" in said and "not the whole answer" in said
 
 
 def test_the_readme_says_when_a_note_is_written() -> None:

@@ -256,10 +256,10 @@ output goes. The plain lines may gain or change a line in any release and are no
 script reads the JSON.
 
 When something could not be placed or read (a changed file on no node of the map, a file in no
-repo the command was told of, a repo that was not read), an `incomplete` line comes first and
-says what was left out: the lines below it are then not the whole answer. When the output is not
-a terminal, a name or a file given that matches nothing prints one `note:` line on standard
-error.
+repo the command was told of, a repo that was not read), an `incomplete` line comes right under
+the verdict line and says what was left out: the lines below it are then not the whole answer.
+When the output is not a terminal, a name or a file given that matches nothing prints one `note:`
+line on standard error.
 
 - **The working-tree and pull-request questions need a full clone.**
 - **A partial clone needs git 2.44 or newer and is refused on older git.**

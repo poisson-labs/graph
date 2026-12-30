@@ -67,6 +67,8 @@ All notable changes to Poisson Graph are written here. The format follows
   an `incomplete` line that the page did not speak of.
 - The README says above the install lines that Graph needs Python 3.11 or later, and that the one
   macOS ships is older. With that Python, `pip` says only that it finds no version to install.
+- The README says that an `incomplete` line comes right under the verdict line. It said that the
+  line comes first.
 
 ## 0.2.6 — 2026-12-29
 
