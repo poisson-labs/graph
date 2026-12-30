@@ -32,7 +32,6 @@ output could not be written, or something failed that no case names; 130 interru
 from __future__ import annotations
 
 import os
-import re
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -106,8 +105,6 @@ _OPTIONS = tuple(sorted([*_VALUED, *_FLAGS, "--help"]))
 #: Words a person may type as an option in front of a node's name: the kinds of node, and two
 #: more. A node is asked about by its name alone.
 _NAME_WORDS = (frozenset(NODE_KINDS) - {"scenario"}) | {"node", "name"}
-#: The end of a time written with an offset: the offset's minutes, and its seconds where it has any.
-_OFFSET = re.compile(r"[+-][0-9]{2}:?([0-9]{2})(?::?([0-9]{2})(?:[.,][0-9]+)?)?\Z")
 #: How alike a word and an option must be, by `difflib`'s ratio, for the option to be offered.
 _NEAR = 0.8
 _NOT_AN_OPTION = "an option given is not one of downstream's"
@@ -250,21 +247,14 @@ def _not_an_option(word: str, valued: bool) -> str:
 
 
 def _moment(text: str, option: str) -> datetime:
-    """A time written with a `Z` or an offset, as a time in UTC. Python takes an offset such as
-    `+01:90` for `+02:30`, so its minutes and seconds are looked at here. A time at either end of
-    the calendar may have no equal in UTC."""
-    wrong = _Wrong(f"{option} is not a time written with a Z or an offset")
+    """A time written with a `Z` or an offset, as a time in UTC."""
     try:
-        read = datetime.fromisoformat(text)
-        if read.utcoffset() is None:
-            raise wrong
-        moment = read.astimezone(UTC)
-    except (ValueError, OverflowError):
-        raise wrong from None
-    offset = _OFFSET.search(text)
-    if offset is not None and any(part >= "60" for part in offset.groups() if part is not None):
-        raise wrong
-    return moment
+        read = _lines.moment(text)
+    except ValueError:
+        read = None
+    if read is None:
+        raise _Wrong(f"{option} is not a time written with a Z or an offset")
+    return read
 
 
 def _absolute(path: str, option: str) -> str:
