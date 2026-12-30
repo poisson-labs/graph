@@ -16,6 +16,13 @@ All notable changes to Poisson Graph are written here. The format follows
   only what the answer shows. A file with such a name in a folder a node does hold is placed on
   that node, as before. The two ids of a walk that was wrong this way, the walk's and its
   receipt's, change once.
+- `poisson_graph.downstream.write_layer` is safe when two calls write one run layer at the same
+  time. Both wrote through a temporary file of the same name when they were in one process, or in
+  two that had the same process id. So a layer cut short could be put in place, a call could return
+  the id of a layer it had not written, and a call could fail because its file was gone. Each call
+  now has a temporary file of its own that no other can open. Two calls that both make the layer's
+  folder no longer fail either: the second could be told that the folder holds other things, or
+  that it exists. A call that is stopped leaves the old layer whole and no temporary file.
 
 ## 0.2.6 — 2026-12-29
 
