@@ -19,6 +19,7 @@ from typing import Any
 
 import poisson_graph.map as sysmap
 from poisson_graph import KINDS, NewerFormat
+from poisson_graph._map_objects import COUNT_NAMES
 from poisson_graph.map import InvalidMap, SystemMap, Walk
 
 from ._layer import is_layer_text, layer_text, parse_layer
@@ -64,6 +65,10 @@ _SCENARIO_KEYS = (
     "with_runs",
 )
 _COUNT_FILES_KEYS = ("given", "placed", "repo_unknown")
+_RECEIPT_KEYS = (
+    *("walk", "map", "change_set", "door", "keys", "connected", "statuses", "not_on_map"),
+    *("outcomes", "nodes", "edges", "scenarios", "counts"),
+)
 _COUNT_REPOS_KEYS = ("declared", "known", "looked_at", "holds_node")
 
 
@@ -468,13 +473,25 @@ def _read_declared(value: Any) -> dict[str, tuple[str, ...]] | None:
 
 
 def _read_receipt(raw: str, walk: Walk, m: SystemMap) -> None:
-    """The embedded receipt's id is its own, and it is this walk's and this map's."""
+    """The embedded receipt's id is its own, it holds every key of its format, each of its own
+    kind, and it is this walk's and this map's."""
     if sealed_id(raw, sysmap.RECEIPT_FORMAT) is None:
         raise _refuse("the receipt does not carry its own id")
-    held = json.loads(raw)
-    if not isinstance(held, dict):
-        raise _refuse("the receipt is not an object")
-    if held.get("walk") != (walk.full_id or walk.id) or held.get("map") != (m.full_id or m.id):
+    held = _object(json.loads(raw), "the receipt", _RECEIPT_KEYS)
+    _text_or_none(held["change_set"], "the receipt's change_set")
+    _word(held["door"], sysmap.DOORS, "the receipt's door")
+    if not isinstance(held["keys"], list) or not all(isinstance(k, str) for k in held["keys"]):
+        raise _refuse("the receipt's keys is not a list of texts")
+    _flag(held["connected"], "the receipt's connected")
+    for key in ("not_on_map", "nodes", "edges", "scenarios"):
+        _count(held[key], f"the receipt's {key}")
+    for key, names in (
+        ("statuses", sysmap.STATUSES),
+        ("outcomes", sysmap.OUTCOMES),
+        ("counts", (*COUNT_NAMES, "unmatched_count")),
+    ):
+        _counts_of(held[key], f"the receipt's {key}", names)
+    if held["walk"] != (walk.full_id or walk.id) or held["map"] != (m.full_id or m.id):
         raise _refuse("the receipt is not this walk's and this map's")
 
 

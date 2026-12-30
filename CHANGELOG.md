@@ -39,6 +39,10 @@ All notable changes to Poisson Graph are written here. The format follows
   repo: the repo's name does not meet the name rule`, and the document under `--json`. Without
   `--here` it was a wrong argument: exit 2, `unhashable type: 'list'`, and no document. From Python,
   `downstream` raises `InvalidMap` there, where it raised `TypeError`.
+- `poisson_graph.downstream.from_json` reads the receipt inside an answer by the receipt's whole
+  format. An answer whose receipt lacked a key, or held a `door` that is none, was read as good; it
+  is now refused with `InvalidMap`, as is one with a value of the wrong kind. A key the format does
+  not have is still ignored. Every answer that Graph wrote, in any version, loads as before.
 
 ## 0.2.6 — 2026-12-29
 
