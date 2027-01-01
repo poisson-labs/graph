@@ -11,14 +11,16 @@ of a `poisson.<name>/1` document takes it for one.
 `flags` is the one walk that says whether `--json` and `--debug` were given. It gives the same
 answer as each subcommand's own parse for every command line that parse accepts, and it is what
 the command uses when it is interrupted, or fails, before the parse has run. `moment` is the one
-rule for a time given as an option; each subcommand refuses with words of its own.
+rule for a time given as an option, and for one GitHub answers with; each caller refuses with words
+of its own.
 
 Standard error holds four kinds of line and nothing else: `error: ...`, `  next: ...`,
 `note: ...` and `stopped  interrupted: ...`; with `--debug`, a traceback follows the line of an
 unexpected failure.
 
 `import poisson_graph` does not import this module. It uses the standard library only, and its
-names are private: no reader outside this package's own command and tests uses them.
+names are private: no reader outside this package's own command, its GitHub source and its tests
+uses them.
 """
 
 from __future__ import annotations
@@ -137,7 +139,7 @@ def flags(verb: str, words: Sequence[object]) -> tuple[bool, bool]:
 
 
 def moment(text: str) -> datetime | None:
-    """A time given as an option, as a time in UTC; `None` for one that names no zone. Raises
+    """A time as it was written, as a time in UTC; `None` for one that names no zone. Raises
     `ValueError` for a text that is no time. Python takes an offset such as `+01:90` for `+02:30`,
     so its minutes and seconds are looked at here. A time at either end of the calendar may have no
     equal in UTC."""

@@ -49,6 +49,7 @@ from typing import Any
 from urllib.parse import urlencode, urlsplit
 
 from poisson_graph import Change, Pin, Scope, Sighting, SourceInfo
+from poisson_graph import _cli_document as _lines
 
 from ._branch import commit_pin
 from ._git import HEX, SHORTEST, Clone, Failed, guarded, is_full_id
@@ -227,12 +228,12 @@ def _time(value: object) -> datetime:
     if not isinstance(value, str):
         raise Failed("GitHub answered with a time that could not be read")
     try:
-        when = datetime.fromisoformat(value)
+        when = _lines.moment(value)
     except ValueError:
         raise Failed("GitHub answered with a time that could not be read") from None
-    if when.tzinfo is None:
+    if when is None:
         raise Failed("GitHub answered with a time that names no zone")
-    return when.astimezone(UTC)
+    return when
 
 
 def _text(value: object) -> str:
