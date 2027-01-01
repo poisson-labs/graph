@@ -4,6 +4,24 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- `poisson_graph.from_json` raises `InvalidChange`, and `poisson_graph.sets.from_json` raises
+  `InvalidChangeSet`, for a format version of more than 4,300 digits, which Python does not read.
+  Both raised a bare `ValueError` in Python's own words. The sentence is the one for a `schema` that
+  is not the format's, as the readers of the map, the answer and the run layer say already. A
+  version that can be read is answered as before.
+- `poisson-graph downstream --min-runs` with a number of more than 4,300 digits says `--min-runs has
+  more digits than can be read`. It printed Python's own words, which tell the reader to raise a
+  limit inside Python. The exit code is 2, as before.
+- The GitHub source refuses a time with an offset past 59 minutes or seconds, and one at either end
+  of the calendar that has no equal in UTC, with the sentence of a time that could not be read. It
+  took `+01:90` for `+02:30` and reported a deployment at another time, and the other ended in an
+  error that did not say what was wrong. GitHub writes its times with a `Z`, and those are read as
+  before.
+
 ## 0.2.7 — 2026-12-30
 
 **Five things here can reach a script or a file that worked with 0.2.6.** Under `--json`, the

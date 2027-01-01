@@ -122,7 +122,10 @@ def from_json(text: str) -> Change:
     matched = _SCHEMA.fullmatch(schema) if isinstance(schema, str) else None
     if matched is None:
         raise InvalidChange(f"schema is not {_FORMAT_NAME}/<n>")
-    major = int(matched.group(1))
+    try:
+        major = int(matched.group(1))
+    except ValueError:  # more digits than Python reads
+        raise InvalidChange(f"schema is not {_FORMAT_NAME}/<n>") from None
     if major > _MAJOR:
         raise NewerFormat(
             f"the change is written in format {_FORMAT_NAME}/{major}, "
