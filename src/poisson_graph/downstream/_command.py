@@ -349,7 +349,10 @@ def _call(argv: Sequence[str]) -> tuple[dict[str, Any], bool]:
     if given_runs is not None:
         if not (given_runs.isascii() and given_runs.isdigit()):
             raise _Wrong("--min-runs is not a whole number from 1")
-        min_runs = int(given_runs)
+        try:
+            min_runs = int(given_runs)
+        except ValueError:  # more digits than Python reads
+            raise ValueError("--min-runs has more digits than can be read") from None
     as_of = one("--as-of")
     changed_at = one("--core-changed-at")
     layer = one("--layer")

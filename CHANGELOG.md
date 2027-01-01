@@ -13,6 +13,9 @@ All notable changes to Poisson Graph are written here. The format follows
   Both raised a bare `ValueError` in Python's own words. The sentence is the one for a `schema` that
   is not the format's, as the readers of the map, the answer and the run layer say already. A
   version that can be read is answered as before.
+- `poisson-graph downstream --min-runs` with a number of more than 4,300 digits says `--min-runs has
+  more digits than can be read`. It printed Python's own words, which tell the reader to raise a
+  limit inside Python. The exit code is 2, as before.
 
 ## 0.2.7 — 2026-12-30
 
