@@ -4,6 +4,16 @@ All notable changes to Poisson Graph are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- `poisson_graph.from_json` raises `InvalidChange`, and `poisson_graph.sets.from_json` raises
+  `InvalidChangeSet`, for a format version of more than 4,300 digits, which Python does not read.
+  Both raised a bare `ValueError` in Python's own words. The sentence is the one for a `schema` that
+  is not the format's, as the readers of the map, the answer and the run layer say already. A
+  version that can be read is answered as before.
+
 ## 0.2.7 — 2026-12-30
 
 **Five things here can reach a script or a file that worked with 0.2.6.** Under `--json`, the
